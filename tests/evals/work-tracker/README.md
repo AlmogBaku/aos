@@ -28,10 +28,10 @@ Two rules these sets follow, both from the
 Same invocation as kb's sets — see `tests/evals/kb/README.md`:
 
 ```bash
-cd .agents/skills/skill-creator
+cd <aos_home>/vendor/anthropic-skills/skills/skill-creator
 python -m scripts.run_eval \
-  --eval-set ../../../tests/evals/work-tracker/commitment-space.json \
-  --skill-path ../../../capabilities/work-tracker/skills/capture \
+  --eval-set <aos_home>/upstream/tests/evals/work-tracker/commitment-space.json \
+  --skill-path <aos_home>/upstream/capabilities/work-tracker/skills/capture \
   --runs-per-query 1 --verbose
 ```
 

@@ -123,7 +123,7 @@ translation is a **document, not code** — a mapping of every concept onto that
 primitives, plus six sections teaching its own LLM how to apply it. No adapter, no plugin,
 and with no document at all your agent works the mapping out itself.
 
-**Written for five harnesses, verified end to end on one.** A capability lists a harness only once
+**Written for six harnesses, verified end to end on two.** A capability lists a harness only once
 someone has actually run it there, which is why exactly one row below is bold.
 
 | Harness | Status |
@@ -174,5 +174,4 @@ deep-dives. Main is the kit you install; spec is the paper it's built against.
 | [docs/INSTALL.md](docs/INSTALL.md) | What actually happens when I install this? |
 | [docs/USAGE.md](docs/USAGE.md) | How do I use it day to day? |
 | [docs/TESTING.md](docs/TESTING.md) | How is any of this tested without a runtime? |
-| [docs/BUILD-GAPS.md](docs/BUILD-GAPS.md) | Where has building diverged from the spec? |
 | [BOOTSTRAP.md](BOOTSTRAP.md) | (For your agent) the exact install sequence |

@@ -169,8 +169,8 @@ instead of stopping.
 
 **b. Every artifact created must name its reader.** The rule the kit already states: *a queue
 file is only justified when the work item has no artifact of its own*. Generalised — if
-nothing reads what you write, delete the writer, not the reader. This is the single most
-repeated defect in the kit's build-gap ledger (`<aos_home>/upstream/docs/BUILD-GAPS.md`).
+nothing reads what you write, delete the writer, not the reader. This has been the kit's
+single most repeated defect.
 
 **c. Verify guardrail claims by reproduction, never by reading.** When prose says the tool
 enforces, refuses, checks or scopes something, prove it on a throwaway fixture. Claims that a

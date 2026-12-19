@@ -36,7 +36,7 @@ Paste into your agent:
    and `~/aos/personal` is created as your own private repo (a private remote is
    offered, never required).
 3. **The lifecycle capability installs itself.** One inline install puts the whole
-   lifecycle — install, upgrade, remove, onboard, import, build, contribute, evolve — plus
+   lifecycle — install, upgrade, remove, onboard, import, build, contribute, evolve, review — plus
    the `aos-cap` tool into your harness, after recording which harness you run
    (`~/aos/.aos/harness.yml`). From here on, "install X" is a skill, and the lockfile
    (`~/aos/.aos/installs.lock.yaml`, the record of everything materialized) is written by

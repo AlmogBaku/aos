@@ -51,7 +51,6 @@ from ..repo import REPO_ROOT, list_capabilities, walk_repo
 #     e2e and never hand-edited. This entry retires with that run.
 ALLOW_PREFIX = [
     "tests/transcripts/",
-    "docs/BUILD-GAPS.md",
     # NOT capabilities/kb/tool/ wholesale — see OLD_PATTERN_OK below. A whole-directory
     # exemption there hid nine source files from every token, which is the shape this gate's
     # own header warns about.

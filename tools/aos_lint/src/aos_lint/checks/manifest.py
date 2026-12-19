@@ -54,7 +54,7 @@ def check_manifests(ctx) -> None:
         if not (cap.dir / "README.md").exists():
             ctx.report("error", "manifest/readme", file,
                        "README.md is required (humans + PR review, ARCHITECTURE §2.1)")
-        # BUILD-GAPS G3: MOD.example.md is presence-paired with ONBOARDING.md.
+        # MOD.example.md is presence-paired with ONBOARDING.md.
         if (cap.dir / "ONBOARDING.md").exists() and not (cap.dir / "MOD.example.md").exists():
             ctx.report("error", "manifest/mod-example", file,
                        "ONBOARDING.md present but MOD.example.md missing (they are "

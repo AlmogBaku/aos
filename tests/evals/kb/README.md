@@ -22,10 +22,10 @@ Two rules these sets follow, both from the
 ## Running
 
 ```bash
-cd .agents/skills/skill-creator
+cd <aos_home>/vendor/anthropic-skills/skills/skill-creator
 python -m scripts.run_eval \
-  --eval-set ../../../tests/evals/kb/capture-space.json \
-  --skill-path ../../../capabilities/kb/skills/capture \
+  --eval-set <aos_home>/upstream/tests/evals/kb/capture-space.json \
+  --skill-path <aos_home>/upstream/capabilities/kb/skills/capture \
   --runs-per-query 1 --verbose
 ```
 

@@ -123,8 +123,6 @@ def main(argv=None) -> int:
             continue
         if rel.startswith(f"{CAP}/tool/"):
             continue      # the tool documents itself
-        if rel == "docs/BUILD-GAPS.md":
-            continue      # append-only rows quote commands as they were
         if not rel.endswith(".md") and not rel.endswith(".yaml"):
             continue
         abs_path = REPO_ROOT / rel
