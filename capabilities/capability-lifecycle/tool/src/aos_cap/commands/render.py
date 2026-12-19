@@ -13,7 +13,6 @@ from typing import Annotated
 import typer
 import yaml
 
-from ..constants import LEGACY_ORIGIN_KEY
 from ..errors import Exit, fail
 from ..household import find_home_soft
 from ..manifest import skill_rows
@@ -51,7 +50,6 @@ def stamp_render(path: Path, name: str, origin: str) -> None:
         fail(Exit.MANIFEST_INVALID, f"{path}: frontmatter has no name: field")
 
     data["name"] = name
-    data.pop(LEGACY_ORIGIN_KEY, None)     # never inherit a stale top-level tag
     meta = data.get("metadata")
     if not isinstance(meta, dict):
         meta = {}
@@ -85,10 +83,7 @@ def cmd_render(
         fail(Exit.NO_ENTRY, f"{cap_dir.name}: no declared skill '{skill}'")
     src = cap_dir / "skills" / skill
     dest = Path(out).expanduser() / row["installed_name"]
-    # `--out` must never point inside the package being rendered. Two distinct failures
-    # live here, and a capability that `capability-build` or `capability-import` wrote hits
-    # them on its FIRST upgrade, because it lives in `personal/capabilities/<id>/` — which
-    # is exactly where install and upgrade said to render before 0.7.0:
+    # `--out` must never point inside the package being rendered. Two distinct failures:
     #
     #   1. DATA LOSS, when dest lands on the source itself (the entry skill, whose id
     #      equals the capability's, so `installed_name == skill`). The rmtree below
@@ -112,19 +107,15 @@ def cmd_render(
     # where the gate can diff it before `aos-cap swap` puts it live. An allow rule, not a
     # block list: `--force` below is rmtree-then-copy, so `--out rendered/<id>/skills`
     # would replace a live render (hook scripts, gate plugins) with no gate and no trash,
-    # and `--out personal/…` is the pre-0.7.0 layout. Decided on resolved paths, so a
+    # and `personal/` holds source only. Decided on resolved paths, so a
     # `.staging/../<id>` or a symlinked `.staging/<id>` lands where it really points.
     # Outside the household (a golden snapshot re-render, a scratch dir) stays allowed.
     home = find_home_soft(ctx.obj)
     if home is not None and is_under(dest.parent, home) and not (
             staging_root(home).resolve() in dest_r.parents):
-        hint = (" Renders left personal/ in capability-lifecycle 0.7.0: reload the "
-                "capability-upgrade skill and run its renders migration (`aos-cap migrate "
-                "rendered`) before rendering anything else." if is_under(dest.parent, home / "personal")
-                else "")
         fail(Exit.WRONG_PLACE,
              f"--out {out} is inside the household but not under {staging_root(home)}/<id>/ "
-             f"— a render is written to staging and put live by `aos-cap swap`.{hint}")
+             f"— a render is written to staging and put live by `aos-cap swap`.")
     if dest.is_symlink():
         # A link where the render belongs is someone else's artifact, not ours to rmtree.
         fail(Exit.GENERIC,

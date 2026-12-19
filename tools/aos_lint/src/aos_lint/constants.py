@@ -49,11 +49,10 @@ STATE_DIR = f".{KIT_NAME}/"  # machine-local state, gitignored (ARCHITECTURE §3
 # `metadata` extension hatch, because that schema is EXTERNAL and we are a vendor in it —
 # a top-level `x-aos-origin` was us reserving namespace in somebody else's house. `x-*` stays
 # reserved in CAPABILITY.md, which is ours, for THIRD parties. ORIGIN_PATH/ORIGIN_KEY come
-# from aos_cap.constants above; only the retired spelling and the jobs.json form are ours.
+# from aos_cap.constants above; only the retired spelling is ours.
 ORIGIN_FRONTMATTER_PATH = ORIGIN_PATH
 ORIGIN_FRONTMATTER_KEY = ORIGIN_KEY                     # display form
 LEGACY_ORIGIN_FRONTMATTER_KEY = f"x-{KIT_NAME}-origin"  # retired; must not ship
-ORIGIN_JOB_PREFIX = f"{KIT_NAME}:"   # jobs.json entries: origin: aos:<cap>@<ver>
 
 # Upstream never contains these, each for its own reason: MOD.md is the user-owned overlay
 # family (ARCHITECTURE §3.1); kb's registry is machine-local state, `<aos_home>/.aos/`.

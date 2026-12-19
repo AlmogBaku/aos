@@ -1,6 +1,6 @@
 ---
 id: capability-lifecycle
-version: 0.7.2
+version: 0.8.0
 tags: [infra]
 summary: The capability lifecycle as one capability — install, upgrade, remove, onboard, import, build, contribute, evolve, and review as skills for the front agent; the MOD.md overlay with its promote/retire exit side; the household layout with unversioned renders under rendered/ and symlink installs; the per-harness cheat-sheets; and the aos-cap tool that owns the lockfile and computes every skill's installed name.
 skill_prefix: capability-
@@ -209,44 +209,6 @@ and `<aos_home>/vendor` for third-party skills this capability references.
   interview questions and the user's own MOD.md, exactly the mechanism/nuance split
   `capability-import` performs in reverse.
 - Small evolve-feedback is applied directly and summarized afterward, never silently.
-
-## Upgrading from the pre-merge layout
-
-A household installed before 0.3.0 has four lockfile entries where there is now one
-(`capability-lifecycle`, `onboarding`, `importer`, `capability-builder`) and skills under
-the old names. `capability-upgrade` walks it: unlink the absorbed capabilities' skill
-links, `aos-cap remove <capability>` each absorbed entry, then render and record the
-merged one. The old `aos:capability-builder@…` marker is replaced by the single
-mode-boundary block above; `aos:onboarding@…` — the distilled identity block — is
-**removed outright, not renamed** (item 4: the harness owns user context). This is a
-documented walk, not an automated migration — no released users exist yet.
-
-## Upgrading to 0.4.0 — consumer links
-
-0.4.0 adds `uses` (a consumer's agent loading another capability's skill) and one owner per
-lockfile link. **Reinstall the tool first** (`uv cache clean aos-cap`, then `uv tool install
---force`): a 0.3.x `record` does not know `--uses-link` and drops `uses_links` from any entry
-it rewrites. A household that hand-linked a provider's skill into a consumer's agent has
-that link recorded on the **provider's** entry; once the consumer declares `uses`, move it —
-re-record the provider without it, then record it on the consumer with `--uses-link` (exit
-19 refuses the other order). `capability-upgrade`'s reconcile step finds these: a recorded
-link the provider no longer declares is shown and asked about, never dropped.
-
-## Upgrading to 0.7.0 — renders leave `personal/`
-
-0.7.0 moves every render out of the user's repo into `<aos_home>/rendered/<id>/`. The
-installed 0.6.x upgrade skill knows nothing about this, and it reinstalls `aos-cap` only after
-it re-renders, so the order matters:
-
-1. Upgrade **capability-lifecycle alone**, with the skill you have. It renders 0.7.0 where
-   0.6.x renders, then reinstalls the 0.7.0 `aos-cap`.
-2. Reload the capability-upgrade skill and run its renders migration (`aos-cap migrate
-   rendered`: plan, `--apply`, fix each outside reference, prove the gates, `--finish`).
-3. Upgrade everything else with the reloaded skill.
-
-From step 1 on, `aos-cap render` refuses an `--out` under `personal/`, and its message says
-to run the migration. A second machine gets its renders by re-installing, as it got its
-lockfile before.
 
 ## Removal
 

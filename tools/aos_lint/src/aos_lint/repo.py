@@ -14,9 +14,9 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 # .claude/.agents/.venv/__pycache__: local harness/tooling state and build artifacts, never
 # kit content. __pycache__ matters because these walks do not read .gitignore, so a compiled
 # .pyc would otherwise be scanned as a source file — and a token check reads its string table.
-SKIP_DIRS = {".git", "node_modules", ".sandbox", ".claude", ".agents", ".venv",
+SKIP_DIRS = {".git", ".sandbox", ".claude", ".agents", ".venv",
              "__pycache__"}
-SKIP_PREFIXES = ["tools/lint/selftest/", "tools/aos_lint/selftest/"]
+SKIP_PREFIXES = ["tools/lint/selftest/"]
 
 
 def walk_repo(root=None) -> list[str]:

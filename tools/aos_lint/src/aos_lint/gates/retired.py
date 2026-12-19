@@ -205,9 +205,6 @@ OLD_PATTERN_OK = {
     # the old package name has it on PATH, where it shadows the new command and both appear to
     # work. The instruction has to NAME the retired package to remove it.
     "docs/INSTALL.md": {"aos-base"},
-    # The renders migration has to NAME the old layout in order to move it out of personal/.
-    "capabilities/capability-lifecycle/tool/src/aos_cap/commands/migrate.py": {"personal" "/renders", "renders" "/<id>"},
-    "tests/tool/test_cap.py": {"personal" "/renders"},
 }
 
 # Descriptions are injected into the system prompt, so the authoring guide is explicit that a

@@ -17,15 +17,14 @@ Verbs: `manifest <dir>` · `skills <dir> [--check] [--harness-skills DIR]× [--j
 `record <cap> --version … --source-root upstream|personal|<org> --artifact …× --link …× --uses-link …× --job …× --config-key …× --env-line …× --script …×` ·
 `rehash <cap>` (refresh recorded hashes in place) · `verify [<cap>]` · `show <cap>` ·
 `list` · `remove <cap>` · `harness set <runtime> [--source PATH] [--sheet PATH]` · `harness show` ·
-`swap <cap>` · `discard <cap>` · `migrate rendered [--apply|--finish] [--scan DIR]× [--ignore GLOB]×`. Household discovery: `--home` > `$AOS_HOME` > `~/aos`. Exit codes: 0 ok · 1 generic (init over an existing lockfile) · 12 manifest
+`swap <cap>` · `discard <cap>`. Household discovery: `--home` > `$AOS_HOME` > `~/aos`. Exit codes: 0 ok · 1 generic (init over an existing lockfile) · 12 manifest
 invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing / not a symlink ·
 17 skill- or agent-name collision · 18 unresolvable `{{skill:}}`/`{{agent:}}` slot ·
 19 a link another entry already records · 20 no harness recorded · 21 not a capability id,
 or a symlinked render directory · 22 nothing staged · 23 the staged render bakes its own
-staging path or drops a linked target · 24 a path the layout forbids there · 25 migrate
-refused · 26 an interrupted swap was put back.
+staging path or drops a linked target · 24 a path the layout forbids there · 26 an interrupted swap was put back.
 
-## The rendered tree — `swap`, `discard`, `migrate rendered`
+## The rendered tree — `swap`, `discard`
 
 Every render lives at `<aos_home>/rendered/<id>/`: unversioned, machine-local build output,
 and every harness link points into it. Inside the household, `render` writes only under
@@ -44,22 +43,6 @@ the household stays allowed). `record` and `rehash` refuse a staged path (**24**
   A `.replaced/<id>` left by a crash is trashed when a live render exists, and put back live
   (**26**) when none does.
 - `discard <id>` sends the staged render to the trash; the live one is untouched.
-- `migrate rendered` moves a pre-0.7.0 household's renders out of `personal/` in three
-  steps, the old paths resolving until the last:
-  - the plan writes nothing but its state, `.aos/migrate-rendered.yaml`: the scan set and
-    the old renders it found, which the next two steps read rather than re-derive;
-  - `--apply` copies (no bytecode; old paths rewritten in UTF-8 text only), re-points every
-    link, and rewrites the lockfile and `harness.yml`, recording every moved file;
-  - `--finish` refuses (**25**) while any outside reference or link still names an old
-    render, then trashes them.
-
-  `--apply` refuses (**25**) while a render has drift or uncommitted changes, a recorded
-  link into it is not what the lockfile says, a link into it dangles, or git cannot answer.
-  An old path is found in every spelling a script might use: absolute (and resolved),
-  `~/`, `$HOME/`, `${HOME}/`, `$AOS_HOME/`, `${AOS_HOME}/` and `<aos_home>/`. `--finish`
-  also scans `rendered/` itself. References are printed as `path:line` only: the scan reads
-  harness homes, which hold keys. An `--ignore` glob applies to every scanned root, and the
-  plan prints the ones in force.
 
 ## The harness record
 

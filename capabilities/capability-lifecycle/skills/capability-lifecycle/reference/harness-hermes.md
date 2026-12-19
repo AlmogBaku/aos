@@ -71,7 +71,6 @@ mapping:
 - Introspection guide
 - Secrets
 - Removal
-- Renders migration (capability-lifecycle 0.7.0)
 - Feature notes
 
 
@@ -239,50 +238,6 @@ Drive everything from the lockfile entry, in order:
    installed — before its script goes.
 8. Recorded `scripts/` and `hooks/` files of each profile: delete.
 9. Remove the lockfile entry; verify per the contract (re-run Introspection).
-
-## Renders migration (capability-lifecycle 0.7.0)
-
-The capability-upgrade skill's renders migration, on Hermes:
-
-- **Scan:** `aos-cap migrate rendered --scan ~/.hermes` with `--ignore` for each of
-  `sessions`, `request_dump_*`, `cron/output`, `backups`, `*.bak-*`, `cache`,
-  `skills/.archive`, `.curator_backups`, `state-snapshots`, `logs`. Those hold transcripts
-  and history, not live configuration. A hook's old approval in `shell-hooks-allowlist.json`
-  is listed too; its own `hooks revoke` (below) clears it.
-- **A shell hook** (`hooks:` in a profile's `config.yaml`) that names an old render path is
-  switched without a moment unapproved, because Hermes skips an unapproved hook even when it
-  is `fail_closed`. Each switch is its own gate. The migrate plan shows references as
-  `path:line` only, so the user has not yet seen what they are consenting to. Before writing
-  anything, show the profile, the event, the old and the new exact command (from
-  `hermes -p <profile> config get hooks`) and the allowlist entry you will add, and wait for
-  the go-ahead. Then:
-  1. Approve the new command first: one `approvals` entry in the profile's
-     `shell-hooks-allowlist.json` with `event`, `command`, `approved_at` and
-     `script_mtime_at_approval` (the script's mtime), so `hooks doctor` can tell a changed
-     script.
-  2. Switch only the command, in one write:
-     `hermes -p <profile> config set hooks.<event>.<index>.command <new path>`. The index is
-     dotted. `hooks.<event>[<index>]` writes a bogus key and leaves the hook unchanged.
-  3. Compare `hermes -p <profile> config get hooks` before and after. Everything except
-     `command` must be identical: `hooks list` does not show `fail_closed`, and a missing one
-     reads as false.
-  4. `hermes -p <profile> hooks list` shows it allowed, and `hooks doctor` passes.
-  5. `hermes -p <profile> hooks revoke <old command>`.
-- **The dashboard keeps old hooks.** The gateway drops a hook removed from `config.yaml` on
-  its own. The dashboard (`hermes dashboard`) runs sessions too, but keeps every hook it
-  registered until it restarts. Before `--finish`, restart the dashboard once its sessions are
-  idle, with the user's go-ahead. Then check each switched profile's `logs/agent.log`: after
-  the restart it shows `shell hook registered` for the new command only. If you skip this,
-  `--finish` trashes the old script and the dashboard's `fail_closed` copy blocks its tool in
-  every dashboard session (`failed closed: command not found`).
-- **Plugins** (`~/.hermes/plugins/*`) load at gateway start. Before `--finish`, restart the
-  gateway (`hermes gateway restart`) once its work is idle and with the user's go-ahead. Then
-  confirm each plugin actually loaded from its re-pointed link:
-  - `hermes [-p <profile>] plugins list` lists it enabled, for the root and every profile
-    that enables it;
-  - the gateway log shows its load line after the restart, with no load error.
-
-  A gate plugin that fails to load is simply absent, so "no crash line" proves nothing.
 
 ## Feature notes
 

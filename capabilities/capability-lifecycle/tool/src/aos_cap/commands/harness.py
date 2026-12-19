@@ -26,7 +26,7 @@ app.add_typer(harness_app, name="harness")
 
 RUNTIME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 SHEET_REL = Path("capabilities/capability-lifecycle/skills/capability-lifecycle/reference")
-# The installed sheet is the lifecycle capability's live render (0.7.0: renders left personal/).
+# The installed sheet is the lifecycle capability's live render.
 RENDERED_SHEET_REL = Path("rendered/capability-lifecycle/skills/capability-lifecycle/reference")
 
 

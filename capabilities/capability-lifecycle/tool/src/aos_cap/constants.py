@@ -2,16 +2,13 @@
 that recognise a version and a cron line, the Agent Skills name limits, and where the
 provenance stamp lives.
 
-This is now the SINGLE definition, not a copy: the kit-side lint (`tools/aos_lint`) imports
-these names from here rather than restating them. It used to keep its own copies in
-`tools/lib/constants.mjs` under a comment saying the two "must agree", with nothing testing
-the agreement — so a schema the installer and the linter disagreed about was undetectable.
-Changing a value here therefore changes what CI enforces, which is the point."""
+This is the single definition: the kit-side lint (`tools/aos_lint`) imports these names
+from here, so changing a value changes what CI enforces."""
 
 import re
 from pathlib import Path
 
-VERSION = "0.7.2"                       # tracks the capability-lifecycle version
+VERSION = "0.8.0"                       # tracks the capability-lifecycle version
 LOCK_REL = Path(".aos") / "installs.lock.yaml"
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 CRON5 = re.compile(r"^\S+\s+\S+\s+\S+\s+\S+\s+\S+$")
@@ -45,7 +42,6 @@ CHEATSHEET_SUPPORT = {"via", "none", "unknown"}
 # What `aos-session` reads from `mapping.session`: two command templates, the regex that finds
 # the new session id on stderr, and the stderr regex that means the session is gone.
 SESSION_KEYS = ("open", "continue", "id", "missing")
-SESSION_PLACEHOLDERS = ("<profile>", "<title>", "<file>", "<session_id>", "<workdir>", "<skills>")
 HARNESS_REL = Path(".aos") / "harness.yml"
 
 # Agent Skills spec (agentskills.io/specification): the shipped `name` is what a harness
@@ -60,4 +56,3 @@ RESERVED_NAME_WORDS = ("anthropic", "claude")
 # CAPABILITY.md, which is ours, for THIRD parties.
 ORIGIN_PATH = ("metadata", "aos", "origin")
 ORIGIN_KEY = "metadata.aos.origin"          # display form, for messages
-LEGACY_ORIGIN_KEY = "x-aos-origin"          # stripped from renders; never written

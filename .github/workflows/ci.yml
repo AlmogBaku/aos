@@ -19,6 +19,7 @@ jobs:
         run: |
           uv run --quiet tests/tool/test_kb.py
           uv run --quiet tests/tool/test_cap.py
+          uv run --quiet tests/tool/test_session.py
           # A fresh, empty aos home: the fixture's verdict must not depend on a household
           # the machine happens to have. Lint needs no identity. Same as tools/check.sh.
           AOS_HOME="$(mktemp -d)" \
