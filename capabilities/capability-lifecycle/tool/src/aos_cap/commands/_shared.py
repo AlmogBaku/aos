@@ -8,10 +8,7 @@ that must accept one — it is what creates the directory, and so it alone refus
 `~/aos` default and wants the household named. An eager callback that resolved `--home`
 itself would reject a fresh clone before `init`'s own body ever ran.
 
-`GlobalOpts` keeps the attribute name `home` that `find_home()`/`find_home_soft()`
-already read (they were written against an argparse `Namespace`), so passing a
-`GlobalOpts` instance wherever the old code passed the namespace works with no change to
-those functions."""
+`GlobalOpts.home` is the attribute `find_home()`/`find_home_soft()` read."""
 
 from dataclasses import dataclass
 
@@ -27,8 +24,6 @@ class GlobalOpts:
 
 def version_callback(value: bool) -> None:
     if value:
-        # argparse's `action="version"` prints to stdout and exits 0 immediately, before
-        # subcommand dispatch — typer.echo() defaults to stdout too, and the eager option
-        # fires before click even checks for a subcommand.
+        # Eager: prints to stdout and exits 0 before click checks for a subcommand.
         typer.echo(f"aos-cap {VERSION}")
         raise typer.Exit()

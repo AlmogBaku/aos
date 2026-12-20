@@ -14,7 +14,6 @@
 # exemption). kb-registry.yaml is machine-local state in .aos/ (already gitignored above).
 
 # build tooling + scratch test area
-node_modules/
 tests/.sandbox/
 __pycache__/
 *.pyc

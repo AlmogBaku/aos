@@ -20,46 +20,10 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
    branch, and say how to resume upstream updates
    (`git -C <aos_home>/upstream switch main`). A capability
    needs work when its manifest version (`aos-cap manifest`) ≠ its lockfile version.
-   Migration note: overlay files found *inside* the clone (a pre-household install) →
-   offer the one-time move into `personal/` before anything else. Referenced third-party
+   Referenced third-party
    skills come along: for each recorded link into `<aos_home>/vendor`, `git -C <vendor-clone>
    pull --ff-only` (or the harness's plugin update), then re-`record` so the hashes match.
    Offline or a dirty clone → say so and continue; a stale reference is never a blocker.
-   **Renders still in `personal/`** (a household from before capability-lifecycle 0.7.0:
-   `aos-cap migrate rendered` lists moves) → upgrade `capability-lifecycle` alone first,
-   with the skill you have, then reload this skill and run the migration before anything
-   else — every later render goes to `rendered/`, and the tool refuses an `--out` under
-   `personal/`:
-   1. **Plan.** `aos-cap migrate rendered --scan <harness home>…` with each harness home
-      and each `--ignore` glob of its skip list the cheat-sheet names. It writes nothing
-      but its state — the scan set and the old renders — which the next two steps read. Show the user the whole plan —
-      moves, link re-points, the text the copy rewrites, drift, outside references — and
-      get approval. Fold any drift first (step 3a); `--apply` refuses while any remains.
-      A recorded link that is missing or re-pointed may be the user's own change — a skill
-      taken back from a profile others can reach. Ask before re-creating it; the other fix
-      is to re-record the entry without it.
-   2. **Apply.** First pause any agent whose hook compares paths (a command wall), and
-      wait out a live guest session on it: between this step and the hook switch, its
-      walls would refuse legitimate work. Then `aos-cap migrate rendered --apply`. It copies
-      each render, re-points every link and rewrites the lockfile. The old renders stay in
-      place, so every old path still resolves.
-   3. **Fix each outside reference through its owner.** A `MOD.md` answer goes through
-      {{skill: evolve}}. One of the user's own packages that bakes the path gets the edit in
-      its source, then a re-render through staging and the gate. A harness file is changed
-      through the cheat-sheet's steps — its CLI, and only the consent file it names. A hook
-      is its own gate: show the user the old and new exact command and the approval you
-      will write, and wait. Then re-approve it by its new exact command before the config
-      points at it, check it, and revoke the old approval (the cheat-sheet's order). Change
-      hooks last, once their scripts are final.
-   4. **Prove the gates before anything old goes.** Run every security plugin's and
-      wall's own synthetic check against the new copies. Restart the harness, with the
-      user's go-ahead, once its work is idle, and confirm each plugin loaded from its
-      re-pointed link (the cheat-sheet's check). On any failure, re-point that link back:
-      its old render is still there.
-   5. **Finish.** `aos-cap migrate rendered --finish` refuses while anything still names
-      an old render path or links into one, and otherwise sends the old renders to the
-      trash. Resume what you paused, then commit `personal/` (dated message) — the
-      renders' removal from it is that commit.
 3. Per capability needing work:
    a. `aos-cap verify <id>` — two classes, two responses. *Artifact drift*
       (a render file's hash changed = the user's hand-edit) → fold each into
@@ -126,17 +90,6 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       covers a MOD statement — a new interview question over its subject, or the
       behavior baked in → offer to retire it (diff-shown; written only through
       {{skill: evolve}}).
-4. **Absorbed capabilities.** A lockfile entry whose capability no longer exists upstream
-   was folded into another one (0.3.0 absorbed `onboarding`, `importer`, and
-   `capability-builder` into `capability-lifecycle`). Say what happened, then: unlink that
-   entry's skill links, `aos-cap remove <absorbed-id>`, and let the absorbing capability's
-   own upgrade render the replacements. Retired context-block markers
-   (`aos:onboarding@…`, `aos:capability-builder@…`) come out in the same pass — the
-   mode-boundary block carries its own marker. A pre-0.3.0 install also has an identity
-   block distilled from the global MOD: remove it, say why (the harness owns user context;
-   `MOD.md` remains the authoritative store), and write nothing in its place. `MOD.md` files never move on their own: if the absorbing
-   capability's interview covers the same questions, offer the merge; otherwise leave the
-   file and say it is now unused.
-5. Report per capability: upstream changes taken, MOD statements re-applied, statements
-   retired, anything folded in step a, any skill renamed or capability absorbed — and at
+4. Report per capability: upstream changes taken, MOD statements re-applied, statements
+   retired, anything folded in step a, any skill renamed — and at
    most one promotion offer, if a fold qualified.
