@@ -25,7 +25,7 @@ GOLDEN_DIR = REPO_ROOT / "tests" / "golden" / "hermes"
 def live_roots(exp):
     home = Path.home()
     roots = {
-        "front": home / ".hermes" / "profiles" / "aos-test",
+        "front": home / ".hermes" / "profiles" / "aos-e2e",
         "home": REPO_ROOT / "tests" / ".sandbox" / "aos-home",
         # The harness ROOT, for the dirs no aos-* profile owns (`main`'s ~/.hermes/scripts/; a
         # profile's own `--script` files live in its scripts/ — the cheat-sheet's Materialization

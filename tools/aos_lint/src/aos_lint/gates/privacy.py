@@ -58,7 +58,7 @@ GENERIC = {
 PATTERNS = [
     ("privacy/home-path",
      # Not preceded by a word char, dot, dollar, quote, slash or dash — so `$HOME/...`,
-     # `<HOME>/...`, `~/...` and `profiles/aos-test/home/...` are all untouched. The ban is
+     # `<HOME>/...`, `~/...` and `profiles/aos-e2e/home/...` are all untouched. The ban is
      # on an ABSOLUTE path naming a person, not on the word "home".
      re.compile(r"(?<![\w.$'\"/-])/(?:home|Users)/([A-Za-z_][A-Za-z0-9_.-]*)"),
      (1,),

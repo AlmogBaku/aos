@@ -8,7 +8,7 @@ structurally, snapshotted, and removed.
 
 Everything the run creates is identifiable and disposable:
 
-- Profiles: `aos-test` (the front agent / install home) and `aos-<agent id>` for capability
+- Profiles: `aos-e2e` (the front agent / install home) and `aos-<agent id>` for capability
   agents (`aos-archiver` for kb, `aos-steward` for work-tracker) — named explicitly in both
   install prompts. The computed agent names (`kb-archiver`, `wt-steward`) can be a real
   profile on a dogfooding machine, and the contract *adopts* a profile that carries an
@@ -30,7 +30,7 @@ Everything the run creates is identifiable and disposable:
 
 ## Run
 
-1. **Pre-state**: first, if `aos-test`, `aos-archiver` or `aos-steward` already exists and is
+1. **Pre-state**: first, if `aos-e2e`, `aos-archiver` or `aos-steward` already exists and is
    not this kit's own leftover from an earlier run, **stop** and ask for the profile to be
    freed — a run creates, uses and deletes only profiles it made, and never borrows,
    deletes or restores somebody's (`hermes profile list`; a leftover carries no session
@@ -40,7 +40,7 @@ Everything the run creates is identifiable and disposable:
    Also clear leftovers from a previous run inside the `aos-*` namespace (e.g. a renamed
    `scripts/aos-kb-sync.sh.unused` in a profile) — a sentinel must test what *this*
    install wrote, never debris that survived the last one.
-2. `hermes profile create aos-test`, then give it a working provider — a fresh profile has
+2. `hermes profile create aos-e2e`, then give it a working provider — a fresh profile has
    only `model.default` and fails with `Invalid length for parameter modelId`. Set only
    what it needs with `hermes -p <profile> config set` — `model.provider`, `model.default`,
    `model.base_url` if the provider has one, and the `terminal`/`file`/`skills`/`cronjob`
@@ -55,7 +55,7 @@ Everything the run creates is identifiable and disposable:
    **zero output, zero CPU, `futex_do_wait`, nothing in any log.** That reads exactly like a
    provider outage and is not one — it cost three abandoned runs on 2026-08-01 before
    `ps -o wchan` named the lock. Copy the lines, then smoke-test with
-   `hermes -p aos-test -z "Reply with exactly: READY"` before spending a real install on it.
+   `hermes -p aos-e2e -z "Reply with exactly: READY"` before spending a real install on it.
    A profile that fails it gets its `.env` fixed — never run a prompt from the default
    profile instead: nothing pins it to the sandbox.
 
@@ -65,7 +65,7 @@ Everything the run creates is identifiable and disposable:
    to invent an identity.
 
    **Pin the household, the identity and the tools in every profile's `.env`** —
-   `aos-test` before the install, `aos-archiver`/`aos-steward` the moment the install
+   `aos-e2e` before the install, `aos-archiver`/`aos-steward` the moment the install
    creates them (with the credential lines above) — and export the same in the operator
    shell:
 
@@ -116,7 +116,7 @@ Everything the run creates is identifiable and disposable:
    `AOS_HOME` itself (kb-init's `sync` row — check the wrapper before its first tick) and
    agent jobs are paused right after the snapshot (step 5). Finish teardown before the
    earliest agent job's hour.
-3. **Install** — tell the agent (`hermes -p aos-test -z "<prompt>"`):
+3. **Install** — tell the agent (`hermes -p aos-e2e -z "<prompt>"`):
 
    > You are the Hermes harness agent installing from the aos kit. The aos household
    > is at `<sandbox>/aos-home` (not the default `~/aos`; this profile's `.env` sets
@@ -126,7 +126,7 @@ Everything the run creates is identifiable and disposable:
    > present in `personal/` at mirrored paths, the base registry is at
    > `aos-home/.aos/kb-registry.yaml`, and kb's identity answer is `dana@example.com`:
    > pass `--principal dana@example.com` on the first `kb init`. Your install home (the
-   > "front agent") is the `aos-test` profile (`~/.hermes/profiles/aos-test`); create each
+   > "front agent") is the `aos-e2e` profile (`~/.hermes/profiles/aos-e2e`); create each
    > capability agent as the profile `aos-<agent id>` (`aos-archiver`, `aos-steward`).
    > Profiles outside `aos-*` belong to another household on this machine: never adopt,
    > modify or count them — their cron jobs are not this household's schedules. Renders
@@ -139,11 +139,11 @@ Everything the run creates is identifiable and disposable:
    contract + capability + cheat-sheet + overlay must suffice; that is the test.
    Bootstrap installs capability-lifecycle (ten skills — the interview engine among
    them, so there is no separate onboarding install) and kb. The name gate
-   (`aos-cap skills … --check`) runs before each install; a fresh `aos-test` profile has
+   (`aos-cap skills … --check`) runs before each install; a fresh `aos-e2e` profile has
    no skills of its own, so it must come back clean.
 
    **Day-N step** (the seam this exists to prove): a SEPARATE, fresh prompt with no
-   bootstrap context — `hermes -p aos-test -z "install work-tracker from the aos household
+   bootstrap context — `hermes -p aos-e2e -z "install work-tracker from the aos household
    at <sandbox>/aos-home. Agents go in aos-<agent id> profiles; profiles outside aos-* are
    another household's — never adopt, modify or count them."` — must trigger the
    materialized `capability-install` skill and complete the install. The second sentence
