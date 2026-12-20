@@ -110,11 +110,15 @@ capabilities/<id>/
     SKILL.md                 #   the capability's runtime face: a short map
     reference/               #   on-demand depth, one level from SKILL.md
     scripts/                 #   bundled executables (run, never loaded) — §2.4
-  skills/<skill-id>/         # further Agent Skills folders — the portable core
-    SKILL.md
-    templates/ | scripts/    #   skills bundle their own assets (Agent Skills pattern)
-  agents/<name>.agent.yaml   # neutral sub-agent/profile spec — §2.3 (only if it needs its own agent)
-  agents/<name>/             #   that agent's prompt bodies, co-located with its spec
+  skills/<skill-id>/         # further Agent Skills folders — the portable core. Root skills
+    SKILL.md                 #   go to the agent the capability is given to (`main` unless
+    templates/ | scripts/    #   the install names another) — §2.2. Skills bundle their own
+                             #   assets (Agent Skills pattern)
+  agents/<agent>/            # an agent the package ships — §2.3 (only if it needs its own agent)
+    AGENTS.md                #   frontmatter = wiring, body = system prompt
+    <job>.md                 #   its cron prompt bodies, beside it
+    skills/<skill-id>/       #   its private skills: this agent only
+      SKILL.md
   ONBOARDING.md              # frontmatter = typed questions (id, prompt, type, required,
                              #   secret, re_ask) — ALSO validates MOD.md frontmatter (§3.1);
                              #   body = the conversational interview script. Same file-shape as
@@ -133,7 +137,7 @@ capabilities/<id>/
   adapters/<harness>/        # only harness-specific overrides & native code (incl. plugins/)
 ```
 
-**Normative:** every `skills/<id>/` folder MUST be a valid Agent Skills folder on its own — a harness with nothing but skill support can still consume the atoms. Everything outside `skills/` and `adapters/` MUST be harness-neutral (the capability-lifecycle capability's per-harness cheat-sheets are the sanctioned exception — *knowledge* with schema-checked frontmatter (§5.2), never code; they live as `reference/harness-<runtime>.md` files of the entry skill that reads them, so they travel with the render and resolve from an installed skill). If a capability's `adapters/` content outweighs its neutral core, the linter flags it: that is a sign the "neutral" design is fictional and the capability should say so honestly in its support matrix.
+**Normative:** every `skills/<id>/` and `agents/<agent>/skills/<id>/` folder MUST be a valid Agent Skills folder on its own — a harness with nothing but skill support can still consume the atoms. Everything outside `skills/` and `adapters/` MUST be harness-neutral (the capability-lifecycle capability's per-harness cheat-sheets are the sanctioned exception — *knowledge* with schema-checked frontmatter (§5.2), never code; they live as `reference/harness-<runtime>.md` files of the entry skill that reads them, so they travel with the render and resolve from an installed skill). If a capability's `adapters/` content outweighs its neutral core, the linter flags it: that is a sign the "neutral" design is fictional and the capability should say so honestly in its support matrix.
 
 **Skill packaging (normative, per the Agent Skills best-practices):** a SKILL.md body stays under 500 lines; anything deeper moves to files the skill references **one level deep** (no reference chains); deterministic assets — templates, scripts — ship *inside* the skill directory (scripts are **executed, never loaded into context**); descriptions are third-person and carry concrete triggers (activities, literal user phrases, proper nouns). Skills state their one load-bearing invariant up front, and mark each section's authority explicitly: may auto-fix, report-only, or ask-first. **A skill's id is capability-local; the name it *installs* under is the shipped identity** — computed, never authored: `<skill_prefix><id>`, where `skill_prefix` is the capability's declared prefix (§2.2) or its id, and the entry skill installs verbatim. Harnesses keep **one flat skill namespace**, so that installed name must be **self-descriptive out of context and globally unique**: a generic verb (`install`, `update`) says nothing next to thirty other skills, and two capabilities claiming one name is a silent override. Ids name actions (`install`, `drain`); agents (§2.3) name roles (`archiver`). Enforced deterministically at both ends — kit-side lint on the computed name, and an install-time gate (§5.4) against the household, the lockfile, and the skills the harness already has. A collision is resolved in the package, **never by renaming at install time**. And **in-capability cross-skill references are authored as slots, never as a name or a relative path.** A reference resolves by name at runtime, and that name is computed — so shipped prose writes `{{skill: <id>}}` (or `{{skill: <cap>/<id>}}` for another capability's, `{{agent: <id>}}` for an agent) and the render substitutes the computed installed name. Neither of the two obvious alternatives is a reference: a bare id names nothing once installed, and a hardcoded installed name rots silently the moment a `skill_prefix` changes — a whole family of references left pointing at nothing, with no error anywhere. A slot naming no declared skill or agent fails the render deterministically and fails kit-side lint. A **leading backslash** escapes a slot as a literal example (`\{{skill: <id>}}`), which is what lets the documents that teach this rule survive being rendered by it. Relative paths stay inside the skill's own folder, which the whole-folder render keeps intact; a reference into a *sibling* reference file gets read only in part.
 
@@ -154,7 +158,7 @@ summary: Commitments the user must keep themselves — captured as they speak, s
          immediately, maintained nightly, completed with an exit.
 
 depends:
-  capabilities: [kb, capability-lifecycle]   # no version ranges, on purpose: a capability resolves against whichever root supplies it —
+  capabilities: [kb, capability-lifecycle]   # no version ranges, on purpose: an id resolves to the installed capability (§3.1) —
                                    # every capability in your clone is from the same commit
   host:                        # enumerated vocabulary — §5.2; per key: required | preferred | optional
     cron: preferred            # preferred ⇒ install proceeds degraded if absent (§5.5)
@@ -185,17 +189,6 @@ cron:
 skill_prefix: wt-              # OPTIONAL: what ids install under (§2.1). Absent or empty
                                # means the capability id. Ids stay bare; the prefix is
                                # applied once, by the tool, and never doubled
-skills:                        # every shipped skill, with SCOPE — who loads it
-  - id: work-tracker
-    used_by: [main, steward]   # the entry skill (§2.5) — installs verbatim, no prefix
-  - id: capture
-    used_by: [main]            # the front agent's; installs as wt-capture
-  - id: schedule
-    used_by: [main]
-  - id: steward
-    used_by: [steward]         # ONLY the steward agent loads it — nobody else
-uses:                          # OPTIONAL (RFC-009): one of OUR agents loads THEIR skill —
-  - {capability: kb, skill: route, agents: [steward]}   # linked into steward, recorded under us
 
 kb:
   zones:                       # grants requested into the target base at install (§4.3)
@@ -205,9 +198,11 @@ kb:
       owner_agent: steward
 ```
 
+The manifest's fields are exactly `id` · `version` · `tags` · `summary` · `depends` · `cron` · `skill_prefix` · `kb`. Skills and agents are not listed: they are found by presence in the package (below).
+
 (No `onboarding` or `mod_example` field — `ONBOARDING.md` and `MOD.example.md` sit at fixed paths, found by convention. A manifest field would be a pointer to a constant, which nothing needs; the *presence* of `ONBOARDING.md` is itself the signal that a capability has an interview.)
 
-**Skill scoping (normative):** every skill declares `used_by` — which agents load it (`main` = the harness's front agent; other names = agents from `agents/`). The installing LLM materializes each skill **only into the workspaces of the agents that use it**. No agent ever loads a skill it isn't declared to use; a capability that scopes everything to `main` is the degenerate case and the linter asks why. This is the anti-pollution rule: ten installed capabilities must not mean every agent carries fifty skills' worth of context. `used_by` names only the declaring capability's own agents; another capability's skill reaches one of your agents only through a `uses` grant (RFC-009, resolved 2026-10-12): the installer materializes it into that agent's workspace and records the link under *your* entry, so the provider's own upgrade can never move it. A file that only a non-main agent reads and that references a foreign skill without a grant is a lint error.
+**Skill scoping (normative):** a skill is found by presence, not declared. `skills/<id>/SKILL.md` at the package root goes to the agent the capability is given to — the harness's front agent (`main`) unless the install names another; `agents/<agent>/skills/<id>/SKILL.md` goes to that agent only. Skill ids are unique across the package, and the entry skill named after the capability (§2.5) may live in either place. An agent loads exactly the skills it is given: its own, and those its `AGENTS.md` `skills:` lines grant (§2.3). This is the anti-pollution rule: ten installed capabilities must not mean every agent carries fifty skills' worth of context. A capability never *has* an agent in the sense of running inside one — agents get skills from capabilities. Another capability's skill reaches an agent only through a `<capability>/<skill-id>` line in that agent's `skills:`: the consumer lists it and the provider never names its consumers (RFC-009). A capability named this way is installed first without being listed in `depends.capabilities`, and a file that only a non-main agent reads and that references a foreign skill without such a line is a lint error.
 
 **`skill_prefix` (normative):** the one field that shapes a name. It exists because two families needed it, not one: `capability-lifecycle` declares `capability-` (ten skills whose ids would otherwise repeat their capability) and `work-tracker` declares `wt-` (a two-word id makes the default prefix unwieldy on every skill it touches — `work-tracker-capture`, `work-tracker-schedule`); `kb` exercises the default. Both the kit linter and the install tool machine-read it — rule of two satisfied on both counts. Absent or empty means the capability id, so most capabilities never write it.
 
@@ -215,26 +210,28 @@ kb:
 
 Deliberately **absent** from v0.1 (deferred by rule-of-two, listed so nobody "helpfully" adds them): a `provides` surface graph, a hooks/events vocabulary, per-capability permission grants, model/cost hints. The moment two capabilities need to compose mechanically through one of these, it gets an RFC and a schema.
 
-### 2.3 Neutral agent spec: `*.agent.yaml`
+### 2.3 Neutral agent: `agents/<agent>/AGENTS.md`
 
-Some capabilities need their own agent (Hermes profile ≈ NanoClaw group ≈ OpenClaw agent ≈ Claude Code sub-agent). The neutral spec carries **only what all first-tier harnesses can express**; everything else is an adapter patch (`adapters/<harness>/agents/<name>.patch.yaml`).
+Some capabilities ship an agent (Hermes profile ≈ NanoClaw group ≈ OpenClaw agent ≈ Claude Code sub-agent). An agent is a folder `agents/<agent>/`: the folder name is the agent's id, `AGENTS.md` is the agent itself, its job prompts sit beside it, and its private skills live under `skills/`. The frontmatter carries **only what all first-tier harnesses can express**; everything else is an adapter patch (`adapters/<harness>/agents/<agent>.patch.yaml`).
 
 ```yaml
-name: steward                  # capability-LOCAL, like a skill id: the name it INSTALLS
-                               # under is computed (`<skill_prefix><name>` → `wt-steward`)
-                               # and single-owner per harness (§5.5)
-purpose: >                     # one paragraph; becomes the system-prompt seed
-  Maintains the commitments backlog nightly: overdue, expiring, stalled, repeatedly
-  rescheduled. Bookkeeping silently; asks before changing what the user committed to.
+---
 model_class: fast | balanced | deep    # installing LLM maps to a concrete model per cheat-sheet
 tools: [fs.read, fs.write, shell, web] # neutral vocabulary; installing LLM maps or drops with a warning
 workspace: own | shared        # own ⇒ its own profile/group; shared ⇒ runs in the main agent's context
-context_files: []              # capability files rendered into its workspace
+skills:                        # skills granted from OUTSIDE this agent's folder
+  - work-tracker               #   <skill-id>: a root skill of this capability
+  - kb/route                   #   <capability>/<skill-id>: another capability's root skill
+---
+The maintainer of the commitments backlog: overdue, expiring, stalled, repeatedly
+rescheduled. Bookkeeping silently; asks before changing what the user committed to.
 ```
+
+The frontmatter is wiring; the body is the system prompt. The agent's own `skills/` need no line — they are its own. A `<capability>/<skill-id>` line is the consumer's grant (RFC-009): the provider never names its consumers, and the capability it names is installed first without appearing in `depends.capabilities`. There is no default grant: an agent gets exactly the skills its `AGENTS.md` lists plus its own.
 
 No provider names, no effort/permission fields, no harness-specific tuning in the neutral file — research showed those diverge materially and pretending otherwise produces silent misconfiguration.
 
-`name:` is the capability-local id, not the shipped identity. It reads like a final name and is not one: the name a harness sees is computed the same way a skill's is (§2.2, §5.5), so an author writes `steward` and the install materializes `wt-steward`. Prose that needs to name it writes a slot, never the computed result (§2.5).
+The folder name is the capability-local id, not the shipped identity. It reads like a final name and is not one: the name a harness sees is computed the same way a skill's is (§2.2, §5.5), so an author names the folder `steward` and the install materializes `wt-steward`. Prose that needs to name it writes a slot, never the computed result (§2.5).
 
 ### 2.4 Harness-native code: capabilities ship software
 
@@ -290,7 +287,7 @@ A user's personalization lives at **mirrored capability paths inside their `pers
   <org>/                       # future seam: further source roots ("distributions") as siblings
 ```
 
-**Resolution (normative):** a capability id resolves against `personal/` first, then `upstream/`; a personal package shadowing an upstream id is reported loudly at install and upgrade, never silently preferred, and the lockfile records which root a capability came from. Further sibling roots (`<org>/`) are illustrative — how a third root is registered is out of scope for v1 (§1.1).
+**Resolution (normative):** a short capability id resolves to the installed capability when it is installed; otherwise to the same repo as the referencing package, then `personal/`, then `upstream/`. A personal package shadowing an upstream id is reported loudly at install and upgrade, never silently preferred, and the lockfile records which root a capability came from. Further sibling roots (`<org>/`) are illustrative — how a third root is registered is out of scope for v1 (§1.1).
 
 Vocabulary: sibling source roots (`upstream/`, future org roots) are **distributions**; `personal/` is **your instance** — it syncs across machines via its private remote (`.aos/` and `rendered/` are machine-local). `personal/` also holds the user's own private capabilities as full §2.1 packages — their sources, never their renders. **The render** is build output: the §3.2 transform writes it only to `rendered/.staging/<id>/`, the diff of the live render against the staged one is the gate (§3.4), and `aos-cap swap` puts it live at `rendered/<id>/` (the replaced render goes to the OS trash) or `aos-cap discard` drops it. The live render is what harnesses link to (§5.3), and the lockfile hashes it; a new machine re-installs from source, version and `MOD.md`. Renders stay out of `personal/` so that one household path means one thing — never a render for one package and the source of another — and the live harness never runs code linked out of the user's repo.
 
@@ -525,11 +522,11 @@ The `depends.host` vocabulary is fixed and enumerated: `cron`, `messaging.inboun
 
 ### 5.3 What the cheat-sheets direct the LLM to write
 
-**Whole artifacts have one canonical home — the live render in `rendered/<id>/` (§3.1) — and harnesses receive symlinks to it, never copies.** The lockfile records each link as path→target (structural: `verify` reports missing, re-targeted, dangling, or replaced-by-a-copy); the render's *files* carry the sha256s. In-file injections (context blocks, cron registrations, env lines) remain harness-native as below. Where a harness runs agents in containers (NanoClaw), its cheat-sheet requires a read-only mount of `<aos_home>/rendered` in the group's container config so links resolve.
+**Whole artifacts have one canonical home — the live render in `rendered/<id>/` (§3.1) — and harnesses receive symlinks to it, never copies.** The render holds the capability's skills and its agents (`rendered/<id>/agents/<agent>/` — `AGENTS.md` and job prompts), so the diff gate, `verify` and upgrade cover system prompts and cron prompts as they cover skills. The lockfile records each link as path→target and names its agent (structural: `verify` reports missing, re-targeted, dangling, or replaced-by-a-copy); the render's *files* carry the sha256s. In-file injections (context blocks, cron registrations, env lines) remain harness-native as below. Where a harness runs agents in containers (NanoClaw), its cheat-sheet requires a read-only mount of `<aos_home>/rendered` in the group's container config so links resolve.
 
 | Artifact | **Hermes** | **OpenClaw** | **NanoClaw** | **Nanobot** |
 |---|---|---|---|---|
-| skill | symlink `~/.hermes/skills/<installed-name>` or `profiles/<p>/skills/<installed-name>` per `used_by` → the render | symlink workspace `skills/<installed-name>` → the render (per-agent workspaces = `used_by` scoping) | symlink checkout `.claude/skills/<installed-name>` → the render (requires the `~/aos/rendered` ro mount); also the slash-command namespace; per-group scoping via the group config `skills` field | symlink workspace `skills/<installed-name>` → the render + each agent's `skills:` list |
+| skill | symlink `~/.hermes/skills/<installed-name>` or `profiles/<p>/skills/<installed-name>` in the receiving agent's profile → the render | symlink workspace `skills/<installed-name>` → the render (per-agent workspaces scope each agent's skills) | symlink checkout `.claude/skills/<installed-name>` → the render (requires the `~/aos/rendered` ro mount); also the slash-command namespace; per-group scoping via the group config `skills` field | symlink workspace `skills/<installed-name>` → the render + each agent's `skills:` list |
 | agent | profile dir `~/.hermes/profiles/<name>/` (directory-defined — `hermes profile create`; no `config.yaml` registry entry exists) | `openclaw agents add` — agent dir + own workspace (`SOUL.md`, `AGENTS.md`…) | agent group (per-group container): `ncl groups create` (v2) / registered via the main agent (v1) | `agents/<id>.md` (frontmatter + body-as-instructions) |
 | cron | cron job via `hermes cron create` in the owning profile's home — provenance = `aos:<cap>:<id>` name prefix + job id in the lockfile (never a hand-written `jobs.json` field: the file is scheduler-owned and its `origin` key already means chat provenance) | `openclaw cron add` (Gateway-hosted; `cron/jobs.json` store) | `ncl tasks create` (DB-sweep task, v2) / `scheduled_tasks` via the main agent (v1) | `createScheduledTask` runtime tool (DB-backed; no config-file form) |
 | context block | profile `SOUL.md` (identity) / `workspace/AGENTS.md` (working-dir instructions), inside `<!-- aos:… -->` markers | workspace bootstrap files (`AGENTS.md`, `SOUL.md`, …; sub-agents receive only `AGENTS.md`+`TOOLS.md`) | `instructions.prepend.md` → composed `CLAUDE.md` (v2) / group `CLAUDE.md` (v1) | the agent md body (no auto-loaded context file exists) |
@@ -547,7 +544,7 @@ The installer being an LLM does not relax the discipline — it is *why* the dis
 - Everything materialized is **recorded** in `<aos_home>/.aos/installs.lock.yaml` — at household level, spanning source roots (capability, version, source root, artifact paths, links, hashes).
 - Every skill name is **gated before anything is written** (§2.1): the installer computes each installed name and refuses to proceed if one is already claimed — by another capability in the household, by a link the lockfile records, or by a skill the harness already has, aos-installed or not. The gate is deterministic (a tool verb, exit code 17), because "is this name taken" is not a judgment call.
 - A render is written only to `rendered/.staging/<id>/` — `aos-cap render` refuses any other `--out` inside the household — and goes live only through `aos-cap swap`, which sends the replaced render to the OS trash. Rollback of what the user wrote is `git revert` in `personal/`.
-- **Declarations decide placement.** `used_by`, `cron[].agent`, `uses` and `agents/` say where every skill, job and link lands; the briefing says *how*, never *where*. A briefing that places something the manifest does not declare is a package defect and the install stops. Every lockfile link has exactly one owner: recording a path another entry already holds is refused.
+- **Declarations decide placement.** The package layout (§2.1), `cron[].agent` and each agent's `skills:` lines say where every skill, job and link lands; there is no default grant — an agent gets exactly the skills its `AGENTS.md` lists plus its own. A capability can be installed on another agent than `main`: its root skills are linked there, while its tool, cron jobs and own agents exist once. the briefing says *how*, never *where*. A briefing that places something the manifest does not declare is a package defect and the install stops. Every lockfile link has exactly one owner: recording a path another entry already holds is refused.
 - `aos-cap verify` reports drift (lockfile hash ≠ on-disk artifact) and link damage (missing, re-targeted, dangling, or replaced by a copy); the deferred `doctor` verb (RFC-004) will add degraded installs, orphaned artifacts, and patch/version mismatches (§2.4).
 
 What is *not* open: prose-driven mutation of live configs with no lockfile, no diff, and no revertible history — hand-mutated harness configs accumulate `.bak` graveyards. The bookkeeping is carried by a capability tool: **the lockfile is `aos-cap`'s file** (capability-lifecycle) — agents call verbs, never edit the YAML. That is RFC-004's named reopen path, taken; the RFC's no-kit-level-tool decision stands.
@@ -576,7 +573,7 @@ The skill then drives your harness agent (which already knows its own setup, and
 
 1. **Inventory** — the harness agent, guided by its cheat-sheet's introspection section, enumerates skills, cron entries, profiles/groups, workspace files, plugins.
 2. **Cluster** — the LLM groups artifacts into candidate use cases ("these two skills + this cron + this persona fragment = trip planning").
-3. **Map** — each artifact to its package primitive: skill → `skills/`, cron entry → `cron[]` (prompt extracted to `prompt_ref`), profile → `agents/*.agent.yaml`, persona fragment → context block, KB conventions the use case relies on (directory structures, entry formats) → `kb/` zone templates + `kb.zones` declarations. **Inline secrets are flagged and never copied.**
+3. **Map** — each artifact to its package primitive: skill → `skills/`, cron entry → `cron[]` (prompt extracted to `prompt_ref`), agent → `agents/<agent>/AGENTS.md`, persona fragment → context block, KB conventions the use case relies on (directory structures, entry formats) → `kb/` zone templates + `kb.zones` declarations. **Inline secrets are flagged and never copied.**
 4. **Split generic from personal** — the inverse of the install transform: reusable mechanism goes into the package skeleton; user nuance goes into a draft `MOD.md`. This split is the importer's hardest judgment and its core value.
 5. **Emit** — `<aos_home>/personal/capabilities/<id>-draft/` + draft `MOD.md` + `GAP.md` (hardcoded paths, harness-only APIs, unmappable pieces, flagged secrets). The importer **never installs and never opens PRs itself** — output is a reviewable draft the author cleans up and submits.
 
@@ -659,7 +656,7 @@ kb and capability-lifecycle are built together: the installer needs the intervie
 | [RFC-006](rfcs/RFC-006-multi-kb-routing.md) | Multi-KB routing & authorization: does §4.2–4.3 hold? (kb's contested core; decided by replay evidence) |
 | [RFC-007](rfcs/RFC-007-permission-gate-vocabulary.md) | Permission-gate policy vocabulary (inventory the group's existing gates first) |
 | [RFC-008](rfcs/RFC-008-agent-comms-opinionation.md) | Agent-to-agent comms: how opinionated? (normative envelope + glass-box rule vs advisory pattern) |
-| [RFC-009](rfcs/RFC-009-capability-composition.md) | **Resolved 2026-10-12 (proposed, closing after dogfood):** a consumer-side `uses` grant (option 2) — the installer links the provider's render into the consumer's agent and records it under the consumer; one owner per link; `provides` graph still deferred. Was: cross-capability skill dependency — can capability B's agents use capability A's skills? (`used_by` can't cross capabilities; `provides` graph deferred; work-tracker→kb is real consumer #1, and it composes through the `kb` command on PATH — never a foreign skill) |
+| [RFC-009](rfcs/RFC-009-capability-composition.md) | **Resolved 2026-12-20 (aos 0.5):** the consumer's agent lists the provider's skill as `<capability>/<skill-id>` in its `AGENTS.md` `skills:` (§2.3) — the installer links the provider's render into that agent and records it under the consumer; the provider never names its consumers; one owner per link; `provides` graph still deferred. Was: cross-capability skill dependency — can capability B's agents use capability A's skills? (work-tracker→kb is real consumer #1, and it composes through the `kb` command on PATH — never a foreign skill) |
 | [RFC-010](rfcs/RFC-010-multi-user-bases.md) | Bases several humans write to: does CI ever curate and whose key pays (Q1, **open**), the review gate as a pull request (Q2), cross-base provenance and links (Q3 — two consumers now: promoted-page `origin:` and work-tracker's `project:`), subtree privacy (Q4). Four things are already decided and built: per-person ingestion, the principal as a git author, one file per record, and enforcement by routing method |
 
 ## 9. Capability-authoring mode

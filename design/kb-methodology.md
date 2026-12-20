@@ -683,16 +683,17 @@ subdirectory:
 ```
 capabilities/kb/
   CAPABILITY.md  README.md  ONBOARDING.md  MOD.example.md
-  tool/            # the `base` tool — installable uv package (pyproject + src/)
+  tool/            # the `kb` tool — installable uv package (pyproject + src/)
   skills/
-    kb/            # ENTRY skill (used_by: main + archiver): the map + reference/
+    kb/            # ENTRY skill (root: main; the archiver's AGENTS.md lists it): the map + reference/
     route/         # write-path judgment (kb-authorization.md §4.2)
     recall/        # read-path judgment (§8)
     init/          # interview → `.kb/base.yml` → `kb init`; templates/ bundled
     adopt/         # `kb adopt` + divergence conversation
   agents/
-    archiver.agent.yaml
-    archiver/      # promote.md · lint.md — its prompt bodies, co-located
+    archiver/
+      AGENTS.md    # frontmatter = wiring, body = system prompt
+      promote.md · lint.md   # its cron prompts, beside it
 ```
 
 Schedules: `nightly-promote` (agent), `weekly-lint` (agent), `sync` (**exec** — the harness

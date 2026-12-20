@@ -40,7 +40,7 @@ sequenceDiagram
     O->>H: [A] MOD.md written (frontmatter answers + prose nuances)
     H->>H: [D] aos-cap render per skill → the installed name, frontmatter name, origin tag
     H->>H: [A] TRANSFORM: fill {{mod}} slots in the render, bake the household path
-    H->>H: [A] translate declarations per cheat-sheet<br/>(agent→profile, schedule→jobs.json, skills scoped by used_by)
+    H->>H: [A] translate declarations per cheat-sheet<br/>(agent→profile, schedule→jobs.json, skills placed per agent)
     H->>U: [D] present full diff of everything about to be written
     U->>H: approve
     H->>HA: [D] aos-cap swap puts the staged render live · create symlinks · write native injections, origin-tagged

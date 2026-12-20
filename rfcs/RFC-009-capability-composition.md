@@ -1,31 +1,32 @@
 # RFC-009: Cross-capability skill dependency
 
-**Status:** resolved 2026-10-12 (proposed — closes after the dogfood period) · **Decides:** whether and how capability B's agents may use capability A's skills
+**Status:** resolved 2026-12-20 (aos 0.5) · **Decides:** whether and how capability B's agents may use capability A's skills
 
-## Resolution: option 2 — a consumer-side `uses` grant
+## Resolution: option 2 — the consumer's agent lists the skill
 
-A capability whose **own** agent loads another capability's skill declares the grant itself:
+A capability whose **own** agent loads another capability's skill names it in that agent's `AGENTS.md` frontmatter:
 
 ```yaml
-uses:
-  - {capability: kb, skill: route, agents: [steward]}
+skills:
+  - work-tracker      # a root skill of the same capability
+  - kb/route          # <capability>/<skill-id>: another capability's root skill
 ```
 
-The installer links the provider's existing render into each listed agent's skill location, under the provider's *installed* name, and records that link under the **consumer's** lockfile entry (`uses_links`, kept apart from the consumer's own `links` because link basenames are name claims). The provider's install, upgrade and removal never create, move or delete it; every lockfile link has exactly one owner, and recording a path another entry already holds is refused. `used_by` keeps naming only the declaring capability's own agents. A file that only a non-main agent reads and that references a foreign skill without a grant is a lint error; a file `main` also reads stays silent, because `main` composes through the provider's own `used_by: [main]` link. The `provides` surface graph stays on §2.2's absent list — `uses` is the narrow grant, not a graph.
+The installer links the provider's existing render into that agent's skill location, under the provider's *installed* name, and records that link under the **consumer's** lockfile entry (`uses_links`, kept apart from the consumer's own `links` because link basenames are name claims), naming the agent. A capability named this way is installed first without being listed in `depends.capabilities`. The provider's install, upgrade and removal never create, move or delete the link; every lockfile link has exactly one owner, and recording a path another entry already holds is refused. An agent gets exactly the skills its `AGENTS.md` lists plus its own — there is no default grant. A file that only a non-main agent reads and that references a foreign skill without such a line is a lint error; a file `main` also reads stays silent, because `main` composes through the provider's own root-skill link. The `provides` surface graph stays on §2.2's absent list — the `skills:` line is the narrow grant, not a graph.
 
 **Why the consumer and not the provider (option 1).** A provider should not have to know its consumers: option 1 turns every new consumer into an edit to the provider, and the incident below was precisely a provider's own bookkeeping deciding where a consumer's link lived.
 
-**Evidence, first question** — *does any agent actually need a foreign skill?* Yes. A use-case capability's own agent ran scheduled jobs that load a session-opening skill from one infra capability and an interview skill from another; mediating through `main` was not what happened in practice. With no way to declare the grant, the links were made by hand and recorded on the providers' entries. A provider upgrade then re-derived its links from its own `used_by: [main]`, moved the link to the front agent, and the consumer's jobs reported success for about two weeks while opening nothing (`docs/BUILD-GAPS.md`, 2026-10-05, on `main`).
+**Evidence, first question** — *does any agent actually need a foreign skill?* Yes. A use-case capability's own agent ran scheduled jobs that load a session-opening skill from one infra capability and an interview skill from another; mediating through `main` was not what happened in practice. With no way to declare the grant, the links were made by hand and recorded on the providers' entries. A provider upgrade then re-derived its links from its own placement of skills on the front agent, moved the link to the front agent, and the consumer's jobs reported success for about two weeks while opening nothing.
 
-**Evidence, second question** — *can a harness load a skill from another capability's directory without copying?* Yes on Hermes: a profile reads only its own `skills/` directory and follows symlinks there, so a grant is one more symlink into the grantee's profile. The other harnesses scope `used_by` either by directory or by a per-agent `skills:` list, and `uses` is materialized the same way `used_by` is on each.
+**Evidence, second question** — *can a harness load a skill from another capability's directory without copying?* Yes on Hermes: a profile reads only its own `skills/` directory and follows symlinks there, so a grant is one more symlink into the grantee's profile. The other harnesses scope an agent's skills either by directory or by a per-agent `skills:` list, and a grant is materialized the same way an agent's own skills are on each.
 
-**Rule of two.** Two machine readers exist on `main` (`aos-cap manifest`/`record` and the `uses/*` lint family, capability-lifecycle 0.4.0). The first in-repo declarer is the contributed ghostwriter capability, once it declares its agent. Built ahead of this resolution, on a branch, as a documented gap — which is what this section closes.
+**Rule of two.** Two machine readers exist (`aos-cap manifest`/`record` and the `uses/*` lint family). The first in-repo declarer is the contributed ghostwriter capability. Built ahead of this resolution, on a branch, as a documented gap — which is what this section closes.
 
 ## Question
 
-Capabilities can depend on each other (`depends.capabilities: [kb]`), and some skills are written for foreign consumption — kb's `route` skill says "use when **any capability** captures or files content." But composition currently works only by **coincidence of agent**: route is `used_by: [main]` and gtd-capture's capture skill is `used_by: [main]`, so the main agent happens to hold both. There is no vocabulary for "my capability's agent needs *your* capability's skill":
+Capabilities can depend on each other (`depends.capabilities: [kb]`), and some skills are written for foreign consumption — kb's `route` skill says "use when **any capability** captures or files content." But composition then worked only by **coincidence of agent**: route and work-tracker's capture skill are both main-agent skills, so the main agent happens to hold both. There is no vocabulary for "my capability's agent needs *your* capability's skill":
 
-- `used_by` may only name the declaring capability's own agents (ARCHITECTURE §2.2). If work-tracker's steward agent needed kb's route skill, nothing could express it.
+- The manifest's `used_by` could only name the declaring capability's own agents (ARCHITECTURE §2.2). If work-tracker's steward agent needed kb's route skill, nothing could express it.
 - The `provides` surface graph is on §2.2's deliberately-absent list, deferred by rule-of-two.
 
 work-tracker→kb is real consumer #1 (its capture flow invokes kb's routing; its steward consumes kb's pending-capture view). The rule-of-two clock is ticking but has not struck: no second *cross-agent* consumer exists yet.
@@ -34,8 +35,8 @@ work-tracker→kb is real consumer #1 (its capture flow invokes kb's routing; it
 
 ## Options (sketch — to be developed when this RFC is worked)
 
-1. **Extend `used_by`** to accept qualified names (`kb/route → used_by: [main, work-tracker:steward]`) — grants expressed by the *providing* capability. Awkward: the provider must know its consumers.
-2. **A `uses` declaration on the consumer** (`work-tracker` manifest: `uses: [{capability: kb, skill: route, agents: [drainer]}]`) — the installing LLM materializes the referenced skill into the consumer's agent workspaces. Provider stays ignorant; installer does the join.
+1. **Extend the provider's `used_by`** to accept qualified names (`kb/route → used_by: [main, work-tracker:steward]`) — grants expressed by the *providing* capability. Awkward: the provider must know its consumers.
+2. **A grant on the consumer** (a `work-tracker` agent lists `kb/route` in its `skills:`) — the installing LLM materializes the referenced skill into the consumer's agent workspaces. Provider stays ignorant; installer does the join.
 3. **Do nothing** — composition stays main-agent-mediated; document the constraint honestly.
 
 ## Evidence to gather before deciding
