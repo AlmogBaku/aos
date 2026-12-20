@@ -3,8 +3,7 @@
 This page *explains*; it never *specifies*. Every contract mentioned here is normative
 only in [ARCHITECTURE.md on the `spec`
 branch](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md) — section links
-below. If this page and the spec ever disagree, the spec wins (and that's a bug worth a
-[BUILD-GAPS](BUILD-GAPS.md) row).
+below. If this page and the spec ever disagree, the spec wins (and that's a bug).
 
 ## The big picture
 
@@ -356,8 +355,7 @@ Every design decision is either a **firm position** (has a rationale and a secti
 number; challenge it with an issue *plus a counter-proposal*) or an **open RFC** (the
 eight contested cores — naming, multi-KB routing, permission vocabulary, …). Building
 against the current text is always allowed; resolving an RFC quietly inside a doc never
-is. When building reveals the spec is wrong, the spec gets fixed — the
-[BUILD-GAPS ledger](BUILD-GAPS.md) is the audit trail of every such fix.
+is. When building reveals the spec is wrong, the spec gets fixed.
 
 ## Glossary
 

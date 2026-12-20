@@ -188,7 +188,7 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   declared degraded mode: `manual` = materialize the prompt as an invocable skill
   (`mapping.skill.where`) and tell the user how to run it · `inline` = append it (inside
   markers) to an existing aos-owned job (`mapping.cron.edit`) · `skip` = skip it, say so in the install summary, and record it in
-  your report — the deferred `doctor` verb (RFC-004) will make skips queryable.
+  your report.
 - **Context blocks** are appended only inside
   `<!-- aos:<capability>@<version> begin -->` … `<!-- aos:<capability>@<version> end -->`
   markers; never touch text outside them. A capability that owns more than one block

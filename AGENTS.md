@@ -7,7 +7,7 @@ one, never replace the symlink with a copy.
 
 1. **`bash tools/check.sh` before every commit.** The one gate; runs exactly what CI runs.
 2. **Never commit to `main` or `spec`** — branch-protected, maintainers included. Branch, then PR.
-3. **Sign every commit** (`git commit -s`). Retrofitting DCO rewrites every SHA, and `docs/BUILD-GAPS.md` cites SHAs.
+3. **Sign every commit** (`git commit -s`). Retrofitting DCO rewrites every SHA.
 4. **Never push, fork, open a PR or file an issue without the user's explicit approval.**
 
 Full rules: [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -28,8 +28,8 @@ harness, personalize via an interview, and survive upgrades.
 | `capability-lifecycle` | infra | ten lifecycle skills + the `aos-cap` tool |
 | `session` | infra | one skill + the `aos-session` tool — open or continue the person's session |
 
-Hermes is e2e-verified. NanoClaw, OpenClaw, Nanobot, Claude Code have research-drafted
-cheat-sheets.
+Hermes and Codex are verified by a real install. NanoClaw, OpenClaw, Nanobot, Claude Code
+have research-drafted cheat-sheets.
 
 ## Commands
 
@@ -68,7 +68,7 @@ overlay contract (inviolable)**, §4 KB, §5 install, §7 build order, **§8 dec
 | `capabilities/<id>/` | built capabilities (§2.1); each has an entry skill named after itself, depth in a sibling `reference/` one level deep |
 | `.../reference/harness-<runtime>.md` | per-harness cheat-sheets — schema-checked `mapping` frontmatter + markdown; reference files of the entry skill, so every sheet travels with the render |
 | `BOOTSTRAP.md` | the agent-facing install sequence; both entry paths clone first |
-| `docs/` | `CONCEPTS` (model) · `INSTALL`/`USAGE` (human) · `TESTING` · **`BUILD-GAPS`** (spec-gap ledger) · `DOGFOOD` |
+| `docs/` | `CONCEPTS` (model) · `INSTALL`/`USAGE` (human) · `TESTING` · `DOGFOOD` |
 | `tools/aos_lint/` | the whole repo-side toolchain: `checks/`, `gates/`, test-only `golden/` |
 | `tests/` | tier-0 suites, fixtures, golden **data**, transcripts |
 

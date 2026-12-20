@@ -86,7 +86,7 @@ MODEL_CLASSES = ["fast", "balanced", "deep"]
 AGENT_TOOLS = ["fs.read", "fs.write", "shell", "web"]
 AGENT_WORKSPACES = ["own", "shared"]
 
-# ONBOARDING.md question schema (type vocabulary: BUILD-GAPS G2 / ARCHITECTURE §3.1)
+# ONBOARDING.md question schema (type vocabulary: ARCHITECTURE §3.1)
 QUESTION_KEYS = ["id", "prompt", "type", "required", "secret", "re_ask"]
 QUESTION_REQUIRED_KEYS = ["id", "prompt", "type"]
 QUESTION_TYPES = ["string", "number", "boolean", "enum", "list", "path"]

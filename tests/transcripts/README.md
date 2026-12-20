@@ -1,8 +1,7 @@
 # Transcripts of real runs
 
-Records of real installs, removals, probes and behavioral runs — the evidence behind the
-[`BUILD-GAPS`](../../docs/BUILD-GAPS.md) rows and [`PROTOCOL.md`](../golden/PROTOCOL.md) that
-cite them. Historical by nature, and quoted verbatim: `aos_lint.gates.retired` exempts this
+Records of real installs, removals, probes and behavioral runs — the evidence
+[`PROTOCOL.md`](../golden/PROTOCOL.md) cites. Historical by nature, and quoted verbatim: `aos_lint.gates.retired` exempts this
 directory in its `ALLOW_PREFIX` for exactly that reason, because a record that named the world
 as it is now would no longer be a record.
 
@@ -25,7 +24,7 @@ committed snapshots:
 Path **structure** survives — that is what these files are evidence about. Only whose machine
 it was is dropped. A handful of sentences whose subject *was* the private machine (an mtime, a
 working-tree state) were rewritten to state the invariant instead; those are prose edits, not
-substitutions, and the [ledger](../../docs/BUILD-GAPS.md) records them.
+substitutions.
 
 `aos_lint.gates.privacy` enforces this, with **no exemption for this directory** — the
 opposite of the retired-token gate's policy, and deliberately so.

@@ -58,10 +58,7 @@ Vocabulary for the user, if they ask: `upstream/` (and future org roots) are
 private remote; only `.aos/` is machine-local.
 
 1. Confirm the clone is at `~/aos/upstream` and clean (`git -C ~/aos/upstream status`).
-   Not there at all → clone it now (the Experience section's step zero); it landed
-   elsewhere (e.g. `~/aos` directly — the pre-household shape) → stage the move:
-   `mv ~/aos ~/aos-kit && mkdir ~/aos && mv ~/aos-kit ~/aos/upstream` (a directory can't
-   be moved inside itself in one step).
+   Not there at all → clone it now (the Experience section's step zero).
 2. Remotes: `origin` = canonical is all this install needs. Mention once that contributing
    later means forking (`gh repo fork --remote`) — an offer, never something you run. No
    `gh`, or unauthenticated → say so and move on; it blocks nothing.

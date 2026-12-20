@@ -41,7 +41,7 @@ def check_onboarding(ctx) -> None:
             if q.get("type") is not None and q["type"] not in QUESTION_TYPES:
                 ctx.report("error", "onboarding/type", file,
                            f'question "{label}": type "{q["type"]}" not in '
-                           f'{{{", ".join(QUESTION_TYPES)}}} (BUILD-GAPS G2)')
+                           f'{{{", ".join(QUESTION_TYPES)}}}')
             for flag in ("required", "secret"):
                 if q.get(flag) is not None and not isinstance(q[flag], bool):
                     ctx.report("error", "onboarding/flag", file,

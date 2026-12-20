@@ -11,9 +11,8 @@ an RFC comment**. This page is the mechanics; the [README](README.md) is the why
 | [`spec`](https://github.com/AlmogBaku/aos/tree/spec) | The paper: ARCHITECTURE.md, RFCs, one-pagers, design deep-dives | Firm-position discipline + RFCs (below) |
 
 Spec docs are never copied onto `main`; artifacts on `main` link to them. When building
-reveals the spec is wrong, the spec gets fixed — every such mismatch gets a row in
-[docs/BUILD-GAPS.md](docs/BUILD-GAPS.md), artifact-side fixes land in the same `main`
-commit, spec-side fixes land on `spec`.
+reveals the spec is wrong, the spec gets fixed — artifact-side fixes land in the same
+`main` commit, spec-side fixes land on `spec`.
 
 ## One way of working: you contribute from the clone you installed from
 
@@ -85,7 +84,7 @@ backpressure:
 bash tools/check.sh
 ```
 
-Run it before every commit. It runs exactly what CI runs: the `base`-tool unit suite +
+Run it before every commit. It runs exactly what CI runs: the capability tool suites +
 example-base lint (tier 0, needs [`uv`](https://docs.astral.sh/uv/)), the kit linter and
 its selftest (tier 1), and the golden structural checks (tier 2). Details:
 [docs/TESTING.md](docs/TESTING.md).
@@ -184,7 +183,7 @@ first — every decision is one of two kinds:
 - [ ] `bash tools/check.sh` is green
 - [ ] Capability files changed → `version` bumped
 - [ ] Install output changed → goldens re-rendered (real run, not simulated)
-- [ ] Spec mismatch discovered → `docs/BUILD-GAPS.md` row (+ spec-branch fix if spec-side)
+- [ ] Spec mismatch discovered → spec-branch fix if spec-side
 - [ ] Nothing personal in any committed file (the scrub — see the WARNING above)
 - [ ] Commits DCO-signed (`git commit -s`); agent assistance disclosed in the body
 - [ ] Nothing personal, no secrets, no real KB content
