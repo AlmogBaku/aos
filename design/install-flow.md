@@ -8,7 +8,7 @@ There is no installer binary to download. The kit's README opens with a paste-bl
 
 > Paste into your agent: *"Fork and clone https://github.com/AlmogBaku/aos.git to ~/aos/upstream (a plain clone works too), read ~/aos/upstream/BOOTSTRAP.md, then set me up."*
 
-One file, on purpose: `BOOTSTRAP.md` is a warm stub — it defines the install *experience* (welcome and explain first; tone contract in the capability-lifecycle entry skill's Experience section) and hands the machinery to the capability-lifecycle capability, whose skills carry the contract and load the cheat-sheet (`capabilities/capability-lifecycle/harnesses/<harness-runtime>.md`, §5.2) — the human never has to name their harness.
+One file, on purpose: `BOOTSTRAP.md` is a warm stub — it defines the install *experience* (welcome and explain first; tone contract in the capability-lifecycle entry skill's Experience section) and hands the machinery to the capability-lifecycle capability, whose skills carry the contract and load the cheat-sheet (`capabilities/capability-lifecycle/skills/capability-lifecycle/reference/harness-<harness-runtime>.md`, §5.2) — the human never has to name their harness.
 
 Bootstrap sequence the agent then follows (from `BOOTSTRAP.md`, at the clone root beside the README — the human's door and the agent's door side by side):
 

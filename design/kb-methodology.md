@@ -51,7 +51,7 @@ flowchart TB
       W["wiki pages — CURRENT TRUTH ONLY<br/>[[wikilinks]] · frontmatter · timelines when needed"]
     end
     S[".kb/state/&lt;principal&gt;.yml — attention window<br/>capped · rewritten · always loaded"]
-    IN -->|"base capture — instant, mechanical"| R
+    IN -->|"kb capture — instant, mechanical"| R
     R -->|"promote — skeptical, default-empty<br/>(Archiver, nightly)"| W
     W ==>|"salient now"| S
     S -.->|"orient"| RET["recall"]
@@ -631,7 +631,7 @@ create**.
 
 ---
 
-## 9. The `base` tool
+## 9. The `kb` tool
 
 The capability-shipped deterministic executor (ARCHITECTURE §2.4) — an installable
 package under `capabilities/kb/tool/` (`uv tool install --from <clone>/capabilities/kb/tool
@@ -707,7 +707,7 @@ cron runs `kb sync --all` directly; no LLM wakes to run a shell script).
   ownership prose. The machinery earns its existence exactly when bases multiply or an
   audience shares one.
 - **Scale ceiling:** structure + BM25 carry a *curated* base to roughly ten thousand pages.
-  Past that, the sanctioned escape is rebuildable derived caches in `.base/` — never a
+  Past that, the sanctioned escape is rebuildable derived caches in `.kb/` — never a
   store that outranks the files. (Risk register #7.)
 - **Enforcement:** cooperative agents + layered audit — see kb-authorization.md §4.5. Any
   surface that reads a base must consult grants; the e2e probes leakage on read paths, not

@@ -44,17 +44,17 @@ Every moving part, what it physically is, where it lives, who executes it.
 | # | Component | What it physically is | Lives in | Executed / consumed by |
 |---|---|---|---|---|
 | 1 | `kb-registry.yaml` | A machine-local YAML file (§4.1). Data, not code. | `<aos_home>/.aos/kb-registry.yaml` — machine-local, gitignored, not overlay. Only `kb init`/`kb adopt` create it; missing → error. | Read by the router skill on every routed write; written by `kb init`/`kb adopt`. |
-| 2 | **Router** | A skill — `capabilities/kb/skills/route/SKILL.md`. Steps 1–2 and 4 of §4.2 are deterministic — executed via the `base` tool (grants lookup, registry parse, capture write); step 3 is one cheap LLM call. There is **no router daemon**. | Kit repo (skill); runs inside whatever agent is performing the capture. | The writing agent, inline in the capture path. |
-| 3 | **Authz check** | A verb of the `kb` tool (`kb grants check` — so non-routed direct writes can call it too). A table lookup, nothing more; refusals recorded via `base refuse`. | Kit repo — `capabilities/kb/tool/`. | The writing agent, immediately before any KB write. |
-| 4 | **Zone/grant table** | A machine-readable markdown table inside each KB's `AGENTS.md` (§4.4 "maintainer-zone table", evolved — format in §2.2 below). Human-first, lint-parsed. | **Each KB repo**, in its `AGENTS.md`. | Read by the router skill / `base grants check` and lint; appended by install-time zone registration; the user edits it freely. |
+| 2 | **Router** | A skill — `capabilities/kb/skills/route/SKILL.md`. Steps 1–2 and 4 of §4.2 are deterministic — executed via the `kb` tool (grants lookup, registry parse, capture write); step 3 is one cheap LLM call. There is **no router daemon**. | Kit repo (skill); runs inside whatever agent is performing the capture. | The writing agent, inline in the capture path. |
+| 3 | **Authz check** | A verb of the `kb` tool (`kb grants check` — so non-routed direct writes can call it too). A table lookup, nothing more; refusals recorded via `kb refuse`. | Kit repo — `capabilities/kb/tool/`. | The writing agent, immediately before any KB write. |
+| 4 | **Zone/grant table** | A machine-readable markdown table inside each KB's `AGENTS.md` (§4.4 "maintainer-zone table", evolved — format in §2.2 below). Human-first, lint-parsed. | **Each KB repo**, in its `AGENTS.md`. | Read by the router skill / `kb grants check` and lint; appended by install-time zone registration; the user edits it freely. |
 | 5 | **Archiver agent** | `capabilities/kb/agents/archiver/AGENTS.md` (neutral agent) — materialized per harness as a real scheduled agent. Live reference: the production Archiver profile. | Spec in kit repo; the running instance in the **harness**. | The harness scheduler: nightly drain (23:00), weekly lint, 5-min git sync. |
-| 6 | **Lint** | A verb of the `kb` tool (`kb lint`) — deterministic checks driven by each base's `.kb/base.yml` (methodology §6.4); report-only. | Kit repo — `capabilities/kb/tool/` (the installed `base` command). | Archiver on schedule; also invoked one-shot by `base adopt` and after zone registration. |
+| 6 | **Lint** | A verb of the `kb` tool (`kb lint`) — deterministic checks driven by each base's `.kb/base.yml` (methodology §6.4); report-only. | Kit repo — `capabilities/kb/tool/` (the installed `kb` command). | Archiver on schedule; also invoked one-shot by `kb adopt` and after zone registration. |
 | 7 | **The one queue** | One directory per KB, `.kb/pending/` — a file per item, `kind:` and `waits_on:` (`kb inbox` over it/` — uncertain-routed captures) and `_ops/needs-review.md` (judgment calls, authz refusals, lint criticals — generalizes the production needs-review queue). | Each KB repo. | Archiver appends; the **user** (or their chief-of-staff agent) drains; Archiver never resolves its own judgment calls. |
 | 8 | **The audit record** | Not a component at all: one git commit per mutation, author = the human principal, committer = the acting agent (§2.5 below). | Each KB repo root. | Every writer, as the last step of every write. Lint audits it. |
 | 9 | **`kb init` / `kb adopt`** | Skills. `init` = template scaffold + registry append + grant-table seed. `adopt` = registry append + lint run + divergence report; **never rewrites** the existing KB (§4.4, normative). | Kit repo. | The user's main agent, on request. |
 | 10 | **`.kb/state/<principal>.yml` rolling-window maintenance** | Tool-managed verbs (`kb state add|bump|drop|check`) + cap enforcement + the state_stale lint check. Full mechanics: methodology §7. | Each base repo (`state.yaml`). | The base's single writer agent via the tool; Archiver proposes evictions; lint backstops. |
 | 11 | **Zone registration (install-time)** | Part of the §5 agentic install: the installing LLM renders `kb/` zone templates into the target KB and appends grant rows — with user approval per row. | Capability `kb/` dirs; results land in KB repos. | The harness's installing LLM; user approves grants. |
-| 12 | **The `base` tool** | The capability-shipped deterministic executor (RFC-004 decided; ARCHITECTURE §2.4): registry parse, grant-table parse, glob match, schema validation, capture/catalog, state verbs, lint, search, refusal bookkeeping, log append, sync. No routing judgment ever; never calls an LLM. | Kit repo — `capabilities/kb/tool/` (installable uv package; the `base` command). | Called by the skills; runs exec-scheduled for sync. |
+| 12 | **The `kb` tool** | The capability-shipped deterministic executor (RFC-004 decided; ARCHITECTURE §2.4): registry parse, grant-table parse, glob match, schema validation, capture/catalog, state verbs, lint, search, refusal bookkeeping, log append, sync. No routing judgment ever; never calls an LLM. | Kit repo — `capabilities/kb/tool/` (installable uv package; the `kb` command). | Called by the skills; runs exec-scheduled for sync. |
 | 13 | **Git sync** | The existing 5-min rebase-only cron, per KB, honoring the registry `sync:` field. | Each KB repo / harness cron. | Harness scheduler. Conflicts surface in the morning brief, never auto-resolved. |
 
 The load-bearing observation: **there is no enforcement daemon and no service anywhere in
@@ -67,7 +67,7 @@ The same table as a map — what reads what, and where it lives:
 flowchart TB
     subgraph kit["Kit repo — skills (the protocol, not a service)"]
       RT["router"]
-      AZ["base grants check"]
+      AZ["kb grants check"]
       LN["lint"]
       IA["kb init / kb adopt"]
     end
@@ -420,7 +420,7 @@ flowchart LR
     end
     G3 --> ACT["agent action"]
     subgraph coop["Inside your harness — cooperative agents"]
-      G1["① Self-check at write<br/>router / base grants check reads Grants<br/><i>catches honest mistakes</i>"]
+      G1["① Self-check at write<br/>router / kb grants check reads Grants<br/><i>catches honest mistakes</i>"]
       G2["② After-the-fact audit<br/>lint: git author/committer × Grants<br/><i>catches violations that slipped ①</i>"]
     end
     ACT --> G1
@@ -491,7 +491,7 @@ harness-level sandboxing, which no markdown table provides — and we say so.
 
 | Operation | Executor | D/A | Why this side of the line | Backstop |
 |---|---|---|---|---|
-| Registry parse | writing agent (router skill via `base` tool) | D | YAML with a schema | lint validates registry schema |
+| Registry parse | writing agent (router skill via `kb` tool) | D | YAML with a schema | lint validates registry schema |
 | Explicit-tag detection (step 1) | router | D | prefix string match | decision record; drain sees mistakes |
 | Channel/keyword rule eval (step 2) | router | D | glob + string match, first-match per tier | rule_id stamped; RFC-006 replay measures rule quality |
 | Rule-tie resolution | router | D | fixed precedence; cross-KB tie → LLM iff all-private, else default | tie events logged; replay counts them |
@@ -669,7 +669,7 @@ composition across bases, private first). What remains authorization-relevant he
    work moves") acceptable, or does the trust-terminating stake require per-item review?
    Queue ergonomics vs. the whole point of the review gate.
 4. ~~Where does the [D] set physically run?~~ **Answered (RFC-004, 2026-07-23):** in the
-   capability-shipped `base` tool — grant-table parse, glob match, git-diff zone audit,
+   capability-shipped `kb` tool — grant-table parse, glob match, git-diff zone audit,
    log-format checks are tool verbs; prose execution is the documented degraded mode.
 5. **Grant afterlife on capability removal.** Removal deletes `via`-matched rows — but
    the zone's *data* remains. Does the departing capability's zone lose its writer
