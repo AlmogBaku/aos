@@ -1,3 +1,5 @@
+from aos_cap.names import discovered_skills
+
 from ..repo import walk_repo
 
 
@@ -13,10 +15,12 @@ def check_structure(ctx) -> None:
                        "no capability-level harnesses/ dir (§2.1) — a cheat-sheet belongs in "
                        "the consuming skill's reference/ as harness-<runtime>.md, and other "
                        "per-harness content in adapters/<harness>/")
-        # §2.5: every capability ships an entry skill named after itself.
-        if not (cap.dir / "skills" / cap.id / "SKILL.md").exists():
+        # §2.5: every capability ships an entry skill named after itself — at the root, or
+        # in the folder of the one agent it is for.
+        if cap.id not in {sid for sid, _ in discovered_skills(cap.dir)}:
             ctx.report("error", "structure/entry-skill", cap.rel,
-                       f"no skills/{cap.id}/SKILL.md — the §2.5 entry skill is required")
+                       f"no skill '{cap.id}' in skills/ or agents/<agent>/skills/ — the §2.5 "
+                       f"entry skill is required")
         readme = cap.dir / "README.md"
         if readme.exists() and "|" not in readme.read_text(encoding="utf-8"):
             ctx.report("warn", "structure/support-matrix", f"{cap.rel}/README.md",
