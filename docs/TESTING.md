@@ -8,7 +8,7 @@ How a capability proves it works (implements RFC-002).
 (`uv run tests/tool/test_kb.py`), capability-lifecycle's `aos-cap`
 (`uv run tests/tool/test_cap.py`) and session's `aos-session`
 (`uv run tests/tool/test_session.py`, against a fake harness CLI). All three invoke their
-tool's `cli:app` in-process via typer's `CliRunner` (fast: kb's ~205 tests run in ~30s,
+tool's `cli:app` in-process via typer's `CliRunner` (fast: kb's ~220 tests run in ~30s,
 aos-cap's ~150 and aos-session's ~30 in ~2s each), asserting
 on the same stdout/stderr/exit-code surface a real invocation produces — the report text
 is still the contract, not tool internals. A `Result` adapter gives every assertion the

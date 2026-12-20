@@ -20,9 +20,8 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
    branch, and say how to resume upstream updates
    (`git -C <aos_home>/upstream switch main`). A capability
    needs work when its manifest version (`aos-cap manifest`) ≠ its lockfile version.
-   Referenced third-party
-   skills come along: for each recorded link into `<aos_home>/vendor`, `git -C <vendor-clone>
-   pull --ff-only` (or the harness's plugin update), then re-`record` so the hashes match.
+   Referenced third-party skills come along: for each recorded link into
+   `<aos_home>/vendor`, `git -C <vendor-clone> pull --ff-only` (or the harness's plugin update), then re-`record` so the hashes match.
    Offline or a dirty clone → say so and continue; a stale reference is never a blocker.
 3. Per capability needing work:
    a. `aos-cap verify <id>` — two classes, two responses. *Artifact drift*
