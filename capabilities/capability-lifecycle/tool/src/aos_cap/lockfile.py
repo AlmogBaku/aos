@@ -44,6 +44,29 @@ def readlink_or_fail(path: Union[str, Path]) -> str:
     return link_target(p)
 
 
+def parse_agent_link(flag: str, value: str) -> tuple[str, str]:
+    """`--link`/`--uses-link` value `<agent>=<path>` -> (agent, path). The agent is `main` or
+    an installed agent's name; the path is everything after the first `=`."""
+    agent, sep, path = value.partition("=")
+    if not sep or not agent or "/" in agent or not path:
+        fail(Exit.GENERIC, f"{flag} expects <agent>=<path> (agent: main or an installed "
+                           f"agent name), got: {value}")
+    return agent, path
+
+
+def link_record(agent: str, target: str) -> dict:
+    return {"target": target, "agent": agent}
+
+
+def link_target_of(record: dict) -> str:
+    """The one accessor for where a recorded link points."""
+    return record["target"]
+
+
+def link_agent_of(record: dict) -> str:
+    return record["agent"]
+
+
 def artifact_path(arg: Union[str, Path]) -> Path:
     """Artifacts are files; symlinks belong in --link (they are verified structurally,
     and hashing through one would silently record the target's identity instead)."""

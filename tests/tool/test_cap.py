@@ -639,13 +639,52 @@ class LockfileTest(unittest.TestCase):
         self.init()
         link, target = self.make_link()
         r = self.lock("record", "democap", "--version", "1.2.3",
-                      "--artifact", str(target / "SKILL.md"), "--link", str(link))
+                      "--artifact", str(target / "SKILL.md"), "--link", f"main={link}")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("1 links", r.stdout)
         entry = json.loads(self.lock("show", "democap").stdout)
-        self.assertEqual(entry["links"][str(link)], str(target))
+        self.assertEqual(entry["links"], {str(link): {"target": str(target), "agent": "main"}})
         v = self.lock("verify", "democap")
         self.assertEqual(v.returncode, 0, v.stderr)
+
+    def test_link_value_without_agent_is_a_usage_error(self):
+        self.init()
+        link, _ = self.make_link()
+        for flag in ("--link", "--uses-link"):
+            for value in (str(link), f"={link}", f"a/b={link}"):
+                r = self.lock("record", "democap", "--version", "1.2.3", flag, value)
+                self.assertEqual(r.returncode, 1, (flag, value, r.stderr))
+                self.assertIn("<agent>=<path>", r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+
+    def test_link_path_is_everything_after_the_first_equals(self):
+        self.init()
+        link, target = self.make_link("odd=name")
+        r = self.lock("record", "democap", "--version", "1.2.3", "--link", f"scribe={link}")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        entry = json.loads(self.lock("show", "democap").stdout)
+        self.assertEqual(entry["links"], {str(link): {"target": str(target), "agent": "scribe"}})
+
+    def test_show_agent_filters_links_and_uses_links(self):
+        self.init()
+        a, _ = self.make_link("own-main")
+        b, _ = self.make_link("own-scribe")
+        c, _ = self.make_link("used-main")
+        d, _ = self.make_link("used-scribe")
+        r = self.lock("record", "democap", "--version", "1.2.3",
+                      "--link", f"main={a}", "--link", f"scribe={b}",
+                      "--uses-link", f"main={c}", "--uses-link", f"scribe={d}")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        both = json.loads(self.lock("show", "democap").stdout)
+        self.assertEqual((len(both["links"]), len(both["uses_links"])), (2, 2))
+        one = json.loads(self.lock("show", "democap", "--agent", "scribe").stdout)
+        self.assertEqual(list(one["links"]), [str(b)])
+        self.assertEqual(list(one["uses_links"]), [str(d)])
+        self.assertEqual(one["version"], "1.2.3")
+        r = self.lock("show", "democap", "--agent", "nobody")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        none = json.loads(r.stdout)
+        self.assertEqual((none["links"], none["uses_links"]), ({}, {}))
 
     def test_source_root_defaults_and_records(self):
         self.init()
@@ -665,7 +704,7 @@ class LockfileTest(unittest.TestCase):
         and every verify reports a break that is not there."""
         self.init()
         link, target = self.make_link()
-        self.lock("record", "democap", "--version", "1.2.3", "--link", str(link))
+        self.lock("record", "democap", "--version", "1.2.3", "--link", f"main={link}")
         link.unlink()
         link.symlink_to(os.path.relpath(target, link.parent))
         v = self.lock("verify", "democap")
@@ -681,7 +720,7 @@ class LockfileTest(unittest.TestCase):
 
     def test_record_link_on_regular_file_errors(self):
         self.init()
-        r = self.lock("record", "democap", "--version", "1.2.3", "--link", str(self.a1))
+        r = self.lock("record", "democap", "--version", "1.2.3", "--link", f"main={self.a1}")
         self.assertEqual(r.returncode, 16)
         self.assertIn("not a symlink", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
@@ -738,7 +777,7 @@ class LockfileTest(unittest.TestCase):
     def test_verify_flags_missing_and_retargeted_link(self):
         self.init()
         link, _ = self.make_link()
-        self.lock("record", "democap", "--version", "1.2.3", "--link", str(link))
+        self.lock("record", "democap", "--version", "1.2.3", "--link", f"main={link}")
         link.unlink()
         v = self.lock("verify", "democap")
         self.assertEqual(v.returncode, 13)
@@ -751,7 +790,7 @@ class LockfileTest(unittest.TestCase):
     def test_verify_flags_dangling_link(self):
         self.init()
         link, target = self.make_link()
-        self.lock("record", "democap", "--version", "1.2.3", "--link", str(link))
+        self.lock("record", "democap", "--version", "1.2.3", "--link", f"main={link}")
         (target / "SKILL.md").unlink()
         target.rmdir()
         v = self.lock("verify", "democap")
@@ -919,7 +958,8 @@ class SkillNameTest(unittest.TestCase):
         (self.home / ".aos" / "installs.lock.yaml").write_text(
             "version: 1\ninstalls:\n" + "".join(
                 f"  {cap}:\n    version: 1.0.0\n    links:\n" + "".join(
-                    f"      {k}: {v}\n" for k, v in entry["links"].items())
+                    f"      {k}: {{target: {v}, agent: main}}\n"
+                    for k, v in entry["links"].items())
                 for cap, entry in installs.items()))
 
     def skills(self, cap, *extra):
@@ -1213,7 +1253,8 @@ class AgentNameTest(unittest.TestCase):
         (self.home / ".aos" / "installs.lock.yaml").write_text(
             "version: 1\ninstalls:\n" + "".join(
                 f"  {cap}:\n    version: 1.0.0\n    links:\n" + "".join(
-                    f"      {k}: {v}\n" for k, v in entry["links"].items())
+                    f"      {k}: {{target: {v}, agent: main}}\n"
+                    for k, v in entry["links"].items())
                 for cap, entry in installs.items()))
 
     def agents(self, cap, *extra):
@@ -1949,11 +1990,12 @@ class UsesTest(unittest.TestCase):
     def test_uses_link_roundtrip_and_damage_is_drift(self):
         target = self.prov / "skills" / "share"
         link = self.link("scribe", target)
-        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(link))
+        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", f"main={link}")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("1 uses links", r.stdout)
         entry = json.loads(self.cap_cmd("show", "conscap").stdout)
-        self.assertEqual(entry["uses_links"], {str(link): str(target)})
+        self.assertEqual(entry["uses_links"],
+                         {str(link): {"target": str(target), "agent": "main"}})
         self.assertEqual(entry["links"], {})
         self.assertEqual(self.cap_cmd("verify", "conscap").returncode, 0)
         link.unlink()
@@ -1966,11 +2008,11 @@ class UsesTest(unittest.TestCase):
         provider's re-record decided where it lived. With one owner per link, recording a
         path another entry holds is refused (19) and the lockfile is left untouched."""
         link = self.link("scribe", self.prov / "skills" / "share")
-        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(link))
+        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", f"main={link}")
         self.assertEqual(r.returncode, 0, r.stderr)
         lock = self.home / ".aos" / "installs.lock.yaml"
         before = lock.read_text()
-        r = self.cap_cmd("record", "provcap", "--version", "1.0.0", "--link", str(link))
+        r = self.cap_cmd("record", "provcap", "--version", "1.0.0", "--link", f"main={link}")
         self.assertEqual(r.returncode, 19)
         self.assertIn("LINK_OWNED", r.stderr)
         self.assertIn("'conscap'", r.stderr)
@@ -1978,20 +2020,20 @@ class UsesTest(unittest.TestCase):
         # and the other direction: a provider's own link is never claimable as a used one
         own = self.link("main", self.prov / "skills" / "provcap")
         self.assertEqual(self.cap_cmd("record", "provcap", "--version", "1.0.0",
-                                      "--link", str(own)).returncode, 0)
-        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(own))
+                                      "--link", f"main={own}").returncode, 0)
+        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", f"main={own}")
         self.assertEqual(r.returncode, 19)
 
     def test_rerecording_your_own_links_is_not_a_conflict(self):
         link = self.link("scribe", self.prov / "skills" / "share")
         for _ in range(2):
-            r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(link))
+            r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", f"main={link}")
             self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_one_path_cannot_be_both_kinds(self):
         link = self.link("scribe", self.prov / "skills" / "share")
         r = self.cap_cmd("record", "conscap", "--version", "1.0.0",
-                         "--link", str(link), "--uses-link", str(link))
+                         "--link", f"main={link}", "--uses-link", f"main={link}")
         self.assertEqual(r.returncode, 1)
         self.assertIn("both --link and --uses-link", r.stderr)
 
@@ -2001,7 +2043,7 @@ class UsesTest(unittest.TestCase):
         link = self.link("scribe", self.prov / "skills" / "share")
         link = link.rename(link.parent / "prov-share")
         self.assertEqual(self.cap_cmd("record", "conscap", "--version", "1.0.0",
-                                      "--uses-link", str(link)).returncode, 0)
+                                      "--uses-link", f"main={link}").returncode, 0)
         r = self.cap_cmd("skills", str(self.prov), "--check")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
@@ -2010,7 +2052,7 @@ class UsesTest(unittest.TestCase):
         target = self.home / "rendered" / "provcap" / "skills" / "share"
         target.mkdir(parents=True)
         link = self.link("scribe", target)
-        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(link))
+        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", f"main={link}")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.cap_cmd("record", "provcap", "--version", "1.0.0").returncode, 0)
         return link, target
@@ -2037,7 +2079,7 @@ class UsesTest(unittest.TestCase):
         own.mkdir(parents=True)
         link = self.link("main", own)
         self.assertEqual(self.cap_cmd("record", "provcap", "--version", "1.0.0",
-                                      "--link", str(link)).returncode, 0)
+                                      "--link", f"main={link}").returncode, 0)
         r = self.cap_cmd("remove", "provcap")
         self.assertEqual(r.returncode, 0, r.stderr)
 
@@ -2190,7 +2232,7 @@ class RenderedTest(unittest.TestCase):
         link.parent.mkdir()
         link.symlink_to(plugin.parent)
         self.assertEqual(self.cli("record", "democap", "--version", "1.0.0",
-                                  "--link", str(link)).returncode, 0)
+                                  "--link", f"main={link}").returncode, 0)
         self.stage("democap")
         r = self.cli("swap", "democap")
         self.assertEqual(r.returncode, 23)
@@ -2291,7 +2333,7 @@ class RenderedTest(unittest.TestCase):
         self.assertEqual(r.returncode, 24)
         link = self.links / "democap"
         link.symlink_to(staged.parent)
-        r = self.cli("record", "democap", "--version", "1.0.0", "--link", str(link))
+        r = self.cli("record", "democap", "--version", "1.0.0", "--link", f"main={link}")
         self.assertEqual(r.returncode, 24)
         self.assertNotIn("democap", yaml.safe_load(
             (self.home / ".aos" / "installs.lock.yaml").read_text())["installs"])

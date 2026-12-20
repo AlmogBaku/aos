@@ -32,10 +32,10 @@ keeps the assertion but loses the reason invites a later reader to "simplify" it
 | `harness set <runtime>` · `harness show` | write / print `<aos_home>/.aos/harness.yml` `{harness, sheet, cli}` | 0, 1, 15, 20 |
 | `home` | print the resolved household root | 0, 15 |
 | `init` | create an empty `<aos_home>/.aos/installs.lock.yaml`; the one verb that may find no `.aos/` | 0, 1, 15 |
-| `record <cap> --version` | write one capability's entry: artifact sha256s, link targets (own `--link`, used `--uses-link`), source root, jobs, config keys, env-var names, scripts; refuses a link another entry records | 0, 1, 15, 16, 19 |
+| `record <cap> --version` | write one capability's entry: artifact sha256s, link targets (own `--link <agent>=<path>`, used `--uses-link <agent>=<path>`), source root, jobs, config keys, env-var names, scripts; refuses a link another entry records | 0, 1, 15, 16, 19 |
 | `rehash <cap>` | re-hash the recorded artifacts in place after an approved evolve | 0, 14, 15, 16 |
 | `verify [<cap>]` | re-hash artifacts and re-read links (own and used) against disk | 0, 13, 14, 15 |
-| `show <cap>` | print one entry as JSON | 0, 14, 15 |
+| `show <cap> [--agent A]` | print one entry as JSON; `--agent` keeps only that agent's links | 0, 14, 15 |
 | `list` | installed capabilities + versions + counts | 0, 15 |
 | `remove <cap>` | drop one entry (after the removal walk) | 0, 14, 15 |
 | `--version` | `aos-cap <version>`, eager, before subcommand dispatch | 0 |
@@ -210,7 +210,7 @@ an unresolvable one is exit **18**.
 - [ ] test_a_bare_clone_resolves_siblings_not_a_household_above_it — 0; the household is derived by ANCHORING (the ancestor whose `upstream/`/`personal/` the package is inside), never by finding a marker: `.aos/` sits at `~/` on any machine that has ever installed aos, so a marker search would make a bare kit clone resolve references into the user's real `personal/`
 - [ ] test_a_failed_slot_pass_leaves_no_partial_render — 18; the copy already landed when the pass runs, and a half-substituted skill reads as complete to the next step (the diff gate, the symlink) — so the failure is total
 
-## the lockfile — `init record rehash verify show list remove` — 21
+## the lockfile — `init record rehash verify show list remove` — 24
 
 Happy path: `init` writes `version: 1` + `installs:`; `record` reports
 `N artifacts, N links, N cron jobs`; `verify` prints `clean: N entries verified`.
@@ -222,12 +222,14 @@ Happy path: `init` writes `version: 1` + `installs:`; `record` reports
 - [ ] test_init_over_existing_lockfile_errors — 1; "already exists"
 - [ ] test_init_requires_explicit_clone — 15; `init` creates state, so the household must be named (`--home`/`AOS_HOME`) — never defaulted to `~/aos`, even when one is there
 
-### `record` — 9
+### `record` — 11
 
 - [ ] test_record_then_show — 0; version, two artifacts with sha256s, a job, a config key
 - [ ] test_record_resolves_relative_paths — 0; a relative `--artifact` is stored absolute, so `verify` from a different cwd still passes
 - [ ] test_record_env_lines_and_scripts_roundtrip — 0; env var **names** (never values) and scripts
-- [ ] test_record_link_and_verify_clean — 0; the link's target is read from the link itself
+- [ ] test_record_link_and_verify_clean — 0; the link's target is read from the link itself and recorded with its agent
+- [ ] test_link_value_without_agent_is_a_usage_error — 1; `--link`/`--uses-link` values with no `=`, an empty agent, or `/` in the agent are refused and the message shows `<agent>=<path>`
+- [ ] test_link_path_is_everything_after_the_first_equals — 0; the agent is split at the first `=`; the entry records `{target, agent}` per link path
 - [ ] test_source_root_defaults_and_records — 0; defaults to `upstream`, records `personal`
 - [ ] test_relative_and_absolute_links_compare_equal — **PIN**; 0; link targets are compared absolute + lexically normalized, deliberately **not** `resolve()`d: the relative spelling of one destination must not read as drift, and neither must a household under a symlinked path
 - [ ] test_record_missing_artifact_clean_error — 16; names the path, no traceback
@@ -246,9 +248,10 @@ Happy path: `init` writes `version: 1` + `installs:`; `record` reports
 - [ ] test_verify_flags_dangling_link — 13; the link exists, its target does not
 - [ ] test_verify_unknown_capability — 14
 
-### `show` / `list` / `remove` — 2
+### `show` / `list` / `remove` — 3
 
 - [ ] test_show_unknown_capability — 14
+- [ ] test_show_agent_filters_links_and_uses_links — 0; `--agent` keeps only that agent's `links` and `uses_links`; an agent with none prints empty mappings
 - [ ] test_list_and_remove — 0; `list` shows name + version, `remove` drops the entry
 
 ## the household — 6

@@ -14,8 +14,8 @@ uvx --from <aos_home>/upstream/capabilities/capability-lifecycle/tool aos-cap --
 Verbs: `manifest <dir>` · `skills <dir> [--check] [--harness-skills DIR]× [--json]` ·
 `agents <dir> [--check] [--json]` ·
 `render <dir> <skill-id> --out DIR [--force]` · `init` ·
-`record <cap> --version … --source-root upstream|personal|<org> --artifact …× --link …× --uses-link …× --job …× --config-key …× --env-line …× --script …×` ·
-`rehash <cap>` (refresh recorded hashes in place) · `verify [<cap>]` · `show <cap>` ·
+`record <cap> --version … --source-root upstream|personal|<org> --artifact …× --link <agent>=<path>× --uses-link <agent>=<path>× --job …× --config-key …× --env-line …× --script …×` ·
+`rehash <cap>` (refresh recorded hashes in place) · `verify [<cap>]` · `show <cap> [--agent <agent>]` ·
 `list` · `remove <cap>` · `harness set <runtime> [--source PATH] [--sheet PATH]` · `harness show` ·
 `swap <cap>` · `discard <cap>`. Household discovery: `--home` > `$AOS_HOME` > `~/aos`. Exit codes: 0 ok · 1 generic (init over an existing lockfile) · 12 manifest
 invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing / not a symlink ·
@@ -131,8 +131,8 @@ resolve `personal/` first then `upstream/` — a shadowed id is reported, never 
 
 Lockfile entry fields (written only by `record`): `version`, `source_root` (which
 household root shipped the capability), `artifacts` (path → sha256 — the render
-files under `rendered/<id>/` and native artifacts), `links` (harness symlink path → target, read from the link
-itself; `verify` flags MISSING/RELINKED/DANGLING links), `uses_links` (the same shape, for
+files under `rendered/<id>/` and native artifacts), `links` (harness symlink path → `{target, agent}`: the target is read from the link
+itself, the agent is `main` or an installed agent name; `verify` flags MISSING/RELINKED/DANGLING links), `uses_links` (the same shape, for
 another capability's skill this capability's `uses` linked into one of its agents — kept
 apart because `links` basenames are name claims and these are not), `cron_owned` (job ids),
 `config_keys`, `env_lines` (variable *names*, never values), `scripts`. One owner per
