@@ -39,18 +39,13 @@ class Base:
         self.root = root.resolve()
         cfg_path = self.root / ".kb" / "base.yml"
         if not cfg_path.exists():
-            # Recognise the old tree so the message is a pointer, not a guess.
-            if (self.root / "BASE.yaml").exists():
-                die(f"{self.root} is a layout 1 base (root BASE.yaml). This tool "
-                    f"speaks layout {LAYOUT} — run `kb migrate --base {self.root}`. "
-                    f"Refusing to guess at paths.", 11)
             die(f"{self.root} has no .kb/base.yml — not a base (adopt it first?)", 10)
         self.cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
         if check_layout:
             layout = self.cfg.get("layout")
             if layout != LAYOUT:
                 die(f"{self.root}: base.yml layout={layout!r}, this tool speaks "
-                    f"layout={LAYOUT}. Refusing to guess — run `kb migrate`.", 11)
+                    f"layout={LAYOUT}. Refusing to guess at paths.", 11)
 
     # -- .kb/ — three subdirectories, three tests: waiting on someone · in progress ·
     # rebuildable. Anything that fits none of the three does not belong under .kb/.

@@ -3,12 +3,8 @@ options, stashed on `ctx.obj` as `GlobalOpts` — and stashed RAW, unresolved. T
 callback never calls `Base()` or `resolve_principal()` itself; it only stores the
 strings the user passed (or None).
 
-That laziness is deliberate and load-bearing: `resolve_base()` (called downstream,
-inside each command) rejects a layout 1 tree by design, and `kb migrate` is the one
-verb that must accept one. An eager callback that resolved `--base` itself would
-reject the tree before `migrate`'s own body ever ran — so `migrate` declares its own
-local `--base` option instead of reading the global one, mirroring the old argparse
-`dest="migrate_base"` shadow exactly.
+That laziness is deliberate: `resolve_base()` is called downstream, inside each
+command, so a verb that needs no base (`init`, `import survey`) never trips on one.
 
 `GlobalOpts` has the same attribute names (`base`, `registry`, `agent`, `principal`)
 that `resolve_base()`/`acting()`/`agent_subject()`/`resolve_principal()` already read

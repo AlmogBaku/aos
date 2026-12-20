@@ -15,8 +15,7 @@ Reports (lint, adopt) are report-only and written for an LLM to judge: the repor
 the interface. Search/links exit codes carry no information beyond "ran".
 
 Layout guard: every base-scoped verb validates .kb/base.yml `layout` and fails loudly
-on mismatch — never path-guesses across format generations. A layout 1 tree (root
-BASE.yaml) is recognised only to point at `kb migrate`.
+on mismatch — never path-guesses across format generations.
 
 Spec: design/kb-methodology.md (spec branch). Contract = verb set + boundary; the
 implementation language is a build choice.
@@ -75,8 +74,7 @@ def main_callback(
         False, "--version", callback=version_callback, is_eager=True),
 ):
     # Deliberately LAZY: never calls Base() or resolve_principal() here — only
-    # stashes the raw strings the user passed. See commands/_shared.py's docstring
-    # for why (migrate's layout-1 tolerance depends on this).
+    # stashes the raw strings the user passed. See commands/_shared.py's docstring.
     ctx.obj = GlobalOpts(base=base, registry=registry, agent=agent,
                         principal=principal)
 

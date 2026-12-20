@@ -44,7 +44,7 @@ prefix `uv run --quiet --project tools/aos_lint python -m`.
 | tier 1 — gates | `aos_lint.gates.{retired,coverage,kb_commands,privacy}` |
 | tier 2 — goldens | `aos_lint.golden.check` |
 | **version-bump check** | `aos_lint.cli --base origin/main` |
-| the `kb` tool ad hoc | `uv run --project capabilities/kb/tool kb --help` — 24 verbs: `init adopt migrate capture ingest pending inbox find set prune archive search links state grants lint index sync commit history refuse verify config import` |
+| the `kb` tool ad hoc | `uv run --project capabilities/kb/tool kb --help` — 23 verbs: `init adopt capture ingest pending inbox find set prune archive search links state grants lint index sync commit history refuse verify config import` |
 | live e2e | `tests/golden/PROTOCOL.md`, then `aos_lint.golden.{check --live full-install,normalize}` |
 
 - `aos_lint.cli --base origin/main` is the **only** thing that catches a missing version bump.

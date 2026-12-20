@@ -44,9 +44,8 @@ from ..repo import REPO_ROOT, list_capabilities, walk_repo
 # Records of real runs and append-only ledger rows quote the world as it was — the ledger's
 # own precedent is that historical material stays verbatim. The other two are not history:
 #
-#   - capabilities/kb/tool/ — `kb migrate` has to NAME LAYOUT 1 in order to move it, and
-#     `uv tool uninstall aos-base` is a live instruction for anyone still on the old package
-#     name. Eight tokens live there legitimately. The tool is checked by its own Python suite.
+#   - capabilities/kb/tool/ — a few source files still name retired tokens in order to ban
+#     or explain them; see OLD_PATTERN_OK. The tool is checked by its own Python suite.
 #   - tests/golden/hermes/ — frozen snapshots of a real install, regenerated only by the live
 #     e2e and never hand-edited. This entry retires with that run.
 ALLOW_PREFIX = [
@@ -56,17 +55,11 @@ ALLOW_PREFIX = [
     # own header warns about.
 
     "tests/golden/hermes/",
-    # LAYOUT 1 by design: import-src-v1/ is the source an import walks, so its shape IS the
-    # fixture. A gate that "fixed" it would delete the thing under test. Same for the eval
-    # queries, whose negative cases quote the old layout on purpose.
-    "tests/fixtures/import-src-v1/",
+    # The eval queries' negative cases quote the old layout on purpose.
     "tests/evals/",
     # The suite's job includes proving the old shape is GONE — `test_layout_1_artifacts_are_
-    # absent` names every retired path in order to assert it does not exist, and MigrateTest
-    # builds a layout-1 tree inline because that is what migration takes as input. A gate
-    # firing here would ban the tests that keep the retirement honest. (MigrateTest's own
-    # docstring says it built the tree inline rather than committing a second fixture for
-    # exactly this reason.)
+    # absent` names every retired path in order to assert it does not exist. A gate
+    # firing here would ban the tests that keep the retirement honest.
     "tests/tool/test_kb.py",
     # This file names every retired token in order to ban it.
     "tools/aos_lint/src/aos_lint/gates/retired.py",
@@ -148,7 +141,7 @@ RETIRED = [
 # matches `--base <path>` and `example-base lint`, which appear legitimately in ci.yml,
 # CONTRIBUTING.md and check.sh.
 VERBS = ("init|adopt|capture|inbox|state|search|links|lint|grants|index|sync|commit"
-         "|history|refuse|verify|import|find|set|prune|archive|pending|ingest|config|migrate")
+         "|history|refuse|verify|import|find|set|prune|archive|pending|ingest|config")
 # The lookbehind also has to exclude `..base` / `.base`, or a Python `from ..base import Base`
 # reads as a `base import` invocation — which is how the wholesale tool/ allowlist came to
 # look necessary. It was hiding a false positive, not eight true ones.
@@ -175,35 +168,24 @@ DA_MARKER = re.compile(r"\[[DA]\]")
 DA_SCOPE = ["capabilities/kb/skills/", "capabilities/kb/docs/",
             "capabilities/work-tracker/"]
 
-# One deliberate old-pattern exception, per the authoring guide's shape: adopt must name the
-# LAYOUT 1 detection marker, because detecting it is what its step 3 does. Keyed to a FULL
-# PATH with a single token — widening this to a directory would blind the gate in the one
-# file most likely to describe LAYOUT 1 both correctly and not.
+# Old-pattern exceptions, keyed to a FULL PATH with only the tokens that file still carries —
+# widening one to a directory would blind the gate in the files most likely to describe the
+# old layout both correctly and not.
 OLD_PATTERN_OK = {
-    "capabilities/kb/skills/adopt/SKILL.md": {"BASE.yaml"},
     # Prose describing what was REMOVED and why, which is the opposite of a leftover: each
     # sentence's subject is the retired thing's absence.
     "capabilities/kb/docs/design.md": {"next-actions.md", "_ops/"},
-    # The tool has to NAME LAYOUT 1 in order to migrate it, and explain what it removed. Keyed
-    # per file and per token rather than exempting the directory: a wholesale exemption hid nine
-    # source files from every token, and appending a fresh `_ops/` leftover to base.py still
-    # reported clean. Verified by planting exactly that.
-    "capabilities/kb/tool/src/aos_kb/base.py": {"BASE.yaml"},
-    "capabilities/kb/tool/src/aos_kb/cli.py": {"BASE.yaml", "log.md"},
+    # The tool explains what it removed. Keyed per file and per token rather than exempting
+    # the directory: a wholesale exemption hid nine source files from every token, and
+    # appending a fresh `_ops/` leftover to base.py still reported clean.
+    "capabilities/kb/tool/src/aos_kb/cli.py": {"log.md"},
     "capabilities/kb/tool/src/aos_kb/commands/admin.py": {"log.md"},
     "capabilities/kb/tool/src/aos_kb/commands/capture.py": {"triage:"},
-    "capabilities/kb/tool/src/aos_kb/commands/lifecycle.py": {
-        "aos-base", "_archive/", "BASE.yaml", "methodology:", "_ops/", "state.yaml",
-        "raw/captures/", "triage:", ".base/", "principals:"},
+    "capabilities/kb/tool/src/aos_kb/commands/lifecycle.py": {"methodology:"},
     "capabilities/kb/tool/src/aos_kb/commands/lint.py": {
         "growth_stage", "triage:", "--write-report"},
-    "capabilities/kb/tool/src/aos_kb/commands/survey.py": {"BASE.yaml"},
     "capabilities/kb/tool/src/aos_kb/commands/wiki.py": {"_archive/"},
     "capabilities/kb/tool/src/aos_kb/constants.py": {"log.md"},
-    # `uv tool uninstall aos-base` is the whole point of the sentence: anyone upgrading from
-    # the old package name has it on PATH, where it shadows the new command and both appear to
-    # work. The instruction has to NAME the retired package to remove it.
-    "docs/INSTALL.md": {"aos-base"},
 }
 
 # Descriptions are injected into the system prompt, so the authoring guide is explicit that a

@@ -298,9 +298,8 @@ def _lint_grants_audit(base: Base, global_opts, critical: list, findings: list,
             for line in out.splitlines():
                 if "\x1f" in line:
                     sha, _an, ae, committer, subject = line.split("\x1f", 4)
-                    # `bootstrap` scaffolds the tree before any grant row exists;
-                    # `migrate` carries a layout 1 tree whose rows named layout 1
-                    # paths — the same "before this table meant anything" exemption.
+                    # `bootstrap` scaffolds the tree before any grant row exists; a
+                    # `migrate:` commit in a base's history predates its grant table too.
                     skip_commit = subject.startswith(("bootstrap", "migrate:"))
                     if subject.startswith("sweep:"):
                         findings.append(

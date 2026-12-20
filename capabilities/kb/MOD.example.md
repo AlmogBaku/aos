@@ -1,6 +1,6 @@
 ---
 capability: kb
-onboarded_version: 0.8.3
+onboarded_version: 0.9.0
 answers:
   principal_id: dana@example.com
   existing_kbs: []

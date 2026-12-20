@@ -43,11 +43,8 @@ def cmd_import_survey(src: str, as_json: Annotated[bool, typer.Option("--json")]
     if not src.is_dir():
         die(f"{src} is not a directory")
     # shape detection
-    if (src / ".kb" / "base.yml").exists() or (src / "BASE.yaml").exists():
+    if (src / ".kb" / "base.yml").exists():
         shape = "base-native"
-    elif (src / "SCHEMA.md").exists() and ((src / "state").is_dir()
-                                           or (src / "ops" / "inbox.md").exists()):
-        shape = "old-methodology"
     elif (src / ".obsidian").is_dir():
         shape = "obsidian"
     else:

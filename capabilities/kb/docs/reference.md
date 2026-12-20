@@ -67,7 +67,6 @@ can move it).
 |---|---|---|
 | `kb init` | W | scaffold a new base, register it; on a machine with no identity yet, save the typed `--principal` as the principal file (never `AOS_PRINCIPAL_ID`) |
 | `kb adopt` | W (registry only) | register an existing tree; zero writes into it |
-| `kb migrate` | W | previous layout → current, with `git mv` so history follows |
 | `kb capture` | W | file content into `.kb/pending/`; `--corrects <path>` links a correction |
 | `kb ingest <path>` | W | move a pending capture into `_raw/`; base-relative path, not an id. One base — there is no cross-base form |
 | `kb pending add\|list\|resolve` | R/W | the queue |
@@ -138,10 +137,10 @@ is not one I can speak to".
 | 4 | `sync` only | the local side committed but the push never landed after retries |
 | 5 | `sync` only | a git operation was left mid-flight (rebase, merge, cherry-pick, revert). Nothing was staged — sync refuses rather than committing conflict markers |
 | 6 | `sync` only | nothing was pulled: origin was unreachable (offline, DNS, an expired credential), or the merge failed without a conflict. Nothing is filed; the next tick retries |
-| 10 | any verb · `migrate` | not a base: no `.kb/base.yml`. Adopt it, or check `--base` |
-| 11 | any verb | layout mismatch — a tree on the previous layout, or a `layout:` this tool does not speak. Never path-guessed; run `kb migrate` |
+| 10 | any verb | not a base: no `.kb/base.yml`. Adopt it, or check `--base` |
+| 11 | any verb | layout mismatch — a `layout:` this tool does not speak. Never path-guessed |
 | 12 | `state add` only | the attention window is at `state.max_items` — adding when full is an eviction decision, so `kb state drop` something first |
-| 13 | `migrate` · write verbs | refused on an unsafe state: an uncommitted worktree, or a path outside the base |
+| 13 | write verbs | refused on an unsafe state: an uncommitted worktree, or a path outside the base |
 | 14 | `init`; also `set` | `init`: a template left an unrendered `{{placeholder}}` — it declares a variable this tool does not substitute. `set`: the field is outside the base schema (add it to `frontmatter.extensions`, or nest it under `metadata`). The commoner path is `set`, so do not read a 14 as a template bug |
 
 **`kb sync` is the only source of 2–6**, and with `--all` it visits several bases and exits

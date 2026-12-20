@@ -33,7 +33,7 @@ Copy this checklist and work the stages in order, **stopping for the user betwee
 
 `kb import survey <src>` (`--json` for raw numbers): counts by directory and extension,
 frontmatter fields in use, wikilink density, large binaries, and the **shape** —
-`old-methodology` (see [reference/v1-migration.md](reference/v1-migration.md)), `obsidian`,
+`obsidian`,
 `plain`, or `base-native` (stop: that is {{skill: adopt}}, not import). Present a short digest and
 a first-cut mapping proposal.
 
