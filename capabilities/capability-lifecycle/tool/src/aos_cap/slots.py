@@ -18,7 +18,8 @@ from pathlib import Path
 from typing import Optional
 
 from .names import (
-    declared_agent_ids, effective_prefix, installed_name, resolve_capability,
+    declared_agent_ids, discovered_skills, effective_prefix, installed_name,
+    resolve_capability,
 )
 
 # A leading backslash escapes the slot: `\{{skill: <id>}}` renders as a literal
@@ -29,14 +30,6 @@ from .names import (
 SKILL_SLOT = re.compile(r"(?<!\\)\{\{skill:\s*([a-z0-9-]+)(?:/([a-z0-9-]+))?\s*\}\}")
 AGENT_SLOT = re.compile(r"(?<!\\)\{\{agent:\s*([a-z0-9-]+)(?:/([a-z0-9-]+))?\s*\}\}")
 ESCAPED_SLOT = re.compile(r"\\(\{\{(?:skill|agent|mod):[^}]*\}\})")
-
-
-def _declared_skill_ids(manifest: dict, cap_dir: Path) -> set[str]:
-    """Declared skill ids — the manifest is the source, since an undeclared on-disk skill
-    is a manifest error (`skills: on-disk skill '<id>' is not declared`) and a slot must
-    not be resolvable through one."""
-    ids = {e.get("id") for e in (manifest.get("skills") or []) if isinstance(e, dict)}
-    return {i for i in ids if isinstance(i, str) and i}
 
 
 def resolve_slots(text: str, cap_dir: Path, manifest: dict,
@@ -70,17 +63,11 @@ def resolve_slots(text: str, cap_dir: Path, manifest: dict,
             target_id, target_dir, target_mf = first, cap_dir, manifest
         else:                                   # <cap>/<id>
             target_id = second
-            target_dir, target_mf, shadowed = foreign(first)
+            target_dir, target_mf, _ = foreign(first)
             if target_dir is None:
                 errors.append(
                     f"{rel}: {slot} names capability '{first}', which resolves in neither "
                     f"personal/ nor upstream/")
-                return slot
-            if shadowed:
-                errors.append(
-                    f"{rel}: {slot} names capability '{first}', which exists in BOTH "
-                    f"personal/ and upstream/ — resolve the shadow rather than let a slot "
-                    f"pick one silently")
                 return slot
             if target_mf is None:
                 errors.append(f"{rel}: {slot}: capability '{first}' has an unreadable "
@@ -89,7 +76,7 @@ def resolve_slots(text: str, cap_dir: Path, manifest: dict,
         target_cap = target_dir.name
         prefix = own_prefix if second is None else effective_prefix(target_mf, target_cap)
         if kind == "skill":
-            declared = _declared_skill_ids(target_mf, target_dir)
+            declared = {i for i, _ in discovered_skills(target_dir)}
         else:
             declared = declared_agent_ids(target_dir)
         if target_id not in declared:

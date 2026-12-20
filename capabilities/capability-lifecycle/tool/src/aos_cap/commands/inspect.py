@@ -12,7 +12,7 @@ import typer
 
 from ..errors import Exit, fail
 from ..household import find_home
-from ..manifest import agent_rows, skill_rows, uses_rows
+from ..manifest import agent_rows, skill_rows, validated_manifest
 from ..names import agent_collisions, effective_prefix, skill_collisions
 
 app = typer.Typer()
@@ -22,10 +22,8 @@ app = typer.Typer()
 def cmd_manifest(
     dir: Annotated[str, typer.Argument(help="capability directory")],
 ) -> None:
-    data, rows = uses_rows(Path(dir))
-    # `uses` rows carry the provider's installed name, so the installer never computes it.
-    out = {**data, "uses": rows} if "uses" in data else data
-    jsonlib.dump(out, sys.stdout, indent=2, default=str)
+    data = validated_manifest(Path(dir))
+    jsonlib.dump(data, sys.stdout, indent=2, default=str)
     print()
 
 
@@ -43,6 +41,7 @@ def cmd_skills(
     harness_skills = list(harness_skills or [])
     cap_dir = Path(dir).resolve()
     data, rows = skill_rows(cap_dir)
+    uses = data["uses"]
     if check:
         collisions, sources = skill_collisions(ctx.obj, harness_skills, cap_dir.name,
                                                rows)
@@ -55,11 +54,13 @@ def cmd_skills(
     if json:
         jsonlib.dump({"capability": cap_dir.name,
                       "skill_prefix": effective_prefix(data, cap_dir.name),
-                      "skills": rows}, sys.stdout, indent=2)
+                      "skills": rows, "uses": uses}, sys.stdout, indent=2)
         print()
     else:
         for r in rows:
-            print(f"{r['id']}\t{r['installed_name']}\t{','.join(r['used_by'])}")
+            print(f"{r['id']}\t{r['installed_name']}\t{','.join(r['agents'])}")
+        for u in uses:
+            print(f"{u['capability']}/{u['skill']}\t{u['installed_name']}\t{','.join(u['agents'])}")
     if check:
         print(f"clean: {len(rows)} skill name{'' if len(rows) == 1 else 's'} unclaimed")
         for s in sources:

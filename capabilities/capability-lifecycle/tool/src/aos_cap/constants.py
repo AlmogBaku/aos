@@ -14,17 +14,16 @@ SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 CRON5 = re.compile(r"^\S+\s+\S+\s+\S+\s+\S+\s+\S+$")
 
 # The kit-side lint imports these (aos_lint.constants re-exports them) — one definition.
-MANIFEST_KEYS = {"id", "version", "tags", "summary", "depends", "cron", "skills", "kb",
-                 "skill_prefix", "uses"}
+MANIFEST_KEYS = {"id", "version", "tags", "summary", "depends", "cron", "kb",
+                 "skill_prefix", "mcps"}
+# `agents/<agent>/AGENTS.md` frontmatter: the agent's wiring; the body is its system prompt.
+AGENT_KEYS = {"model_class", "tools", "workspace", "skills", "mcps"}
 CAPABILITY_TAGS = {"infra", "usecase"}
 HOST_FEATURES = {"cron", "messaging.inbound", "messaging.outbound", "voice.stt",
                  "voice.tts", "calendar.read", "calendar.write", "email", "secret"}
 HOST_LEVELS = {"required", "preferred", "optional"}
 CRON_KEYS = {"id", "expr", "agent", "prompt_ref", "exec", "degraded"}
 DEGRADED = {"manual", "skip", "inline"}
-SKILL_ENTRY_KEYS = {"id", "used_by"}
-# RFC-009 option 2: a consumer grants one of ITS agents a skill another capability ships.
-USES_ENTRY_KEYS = {"capability", "skill", "agents"}
 KB_KEYS = {"writes", "zones"}
 
 # The cheat-sheet frontmatter (§5.2): one per harness, `reference/harness-<runtime>.md` of the
