@@ -49,7 +49,7 @@ expect_files:
   # kb archiver-scoped: the entry skill (map + tool); lint is a tool verb now
   - "archiver:skills/kb/SKILL.md"
   - "archiver:SOUL.md"
-  # work-tracker — entry skill goes to both main and steward (used_by: [main, steward])
+  # work-tracker — entry skill goes to both main and steward (root skill, and the steward's `skills:` line)
   - "front:skills/work-tracker/SKILL.md"
   - "front:skills/work-tracker/reference/action-page.md"
   - "front:skills/wt-capture/SKILL.md"
@@ -83,7 +83,7 @@ forbid_texts:
   - {text: "aos:onboarding", in: "front:SOUL.md"}
 
 forbid_files:
-  # used_by placement — the anti-pollution rule, §2.2
+  # skill placement — the anti-pollution rule, §2.2
   - "front:skills/wt-steward/SKILL.md"
   - "steward:skills/wt-capture/SKILL.md"
   - "steward:skills/wt-schedule/SKILL.md"

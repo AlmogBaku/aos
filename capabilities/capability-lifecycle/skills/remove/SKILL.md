@@ -22,7 +22,7 @@ contract, and the Experience rules.
    *this* harness's jobs by introspecting the harness, not by reading the lockfile.
    **Whole removal** continues below.
 3. Dependents check: another entry in `aos-cap list` whose manifest
-   `depends.capabilities` or `uses` names this one → say so; stop unless the user insists
+   JSON `requires` names this one → say so; stop unless the user insists
    (then remove dependents first). A dependent's `uses_links` point into this render, so
    removing it first is what keeps them from dangling.
 4. Un-write per the cheat-sheet's Removal section (load

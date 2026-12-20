@@ -102,9 +102,10 @@ A KB is written only under `tests/.sandbox/`; a real KB, anyone's at any path, n
   and the render substitutes. A hardcoded name rots on a prefix change; a bare id names nothing.
   A dangling slot fails the render (exit 18) and CI. A leading backslash escapes an example —
   which is what lets the docs teaching this rule survive being rendered by it.
-- **Skill scoping** — every skill declares `used_by`, which names only the capability's own
-  agents. Another capability's skill reaches your agent only through a `uses` grant (RFC-009
-  option 2, resolution owed on `spec`); otherwise compose through `main` or a tool on PATH.
+- **Skill scoping** — `skills/<id>/` goes to the agent the capability is given to (`main`
+  unless the install names another); `agents/<agent>/skills/<id>/` to that agent only.
+  Another capability's skill reaches your agent only through a `<capability>/<skill-id>`
+  line in its `AGENTS.md` `skills:`; otherwise compose through `main` or a tool on PATH.
 - **Entry-skill anatomy (§2.5)** — `skills/<id>/SKILL.md`, depth one level deep, no chains.
   `CAPABILITY.md` is the installer's briefing (never loaded at runtime); the entry skill is the
   runtime face.
@@ -125,7 +126,7 @@ Order is fixed — ARCHITECTURE §7. Each remaining step proves exactly one seam
 ahead of it. Hermes is the first harness.
 
 - **A capability is:** `CAPABILITY.md` (typed frontmatter + installer's briefing), the
-  `skills/<id>/` entry skill plus focused skills, `agents/*.agent.yaml` if it needs one,
+  `skills/<id>/` entry skill plus focused skills, `agents/<name>/AGENTS.md` if it needs one,
   `ONBOARDING.md` + `MOD.example.md` **as a pair or neither**, plus `kb/` and `adapters/` as needed.
 - **This repo is public.** Capabilities are extracted from a live private setup, but nothing
   personal lands in a committed file: no real names, companies or relationships; no secrets; no

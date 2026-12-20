@@ -86,7 +86,7 @@ the harness's skills dirs explicitly.
 
 Harnesses keep agents in a flat per-harness namespace too (`~/.hermes/profiles/<name>/`,
 `~/.claude/agents/<name>.md`), so two capabilities shipping `archiver` silently override each
-other. `agents <dir>` prints each `agents/*.agent.yaml`'s **installed name**, computed by the
+other. `agents <dir>` prints each `agents/<agent>/`'s **installed name**, computed by the
 identical three lines above from the capability's `skill_prefix` — `archiver` in `kb` ships as
 `kb-archiver`. There is no `agent_prefix` field: §2.2's rule of two, and no in-repo capability
 wants divergent prefixes.
@@ -133,7 +133,7 @@ Lockfile entry fields (written only by `record`): `version`, `source_root` (whic
 household root shipped the capability), `artifacts` (path → sha256 — the render
 files under `rendered/<id>/` and native artifacts), `links` (harness symlink path → `{target, agent}`: the target is read from the link
 itself, the agent is `main` or an installed agent name; `verify` flags MISSING/RELINKED/DANGLING links), `uses_links` (the same shape, for
-another capability's skill this capability's `uses` linked into one of its agents — kept
+another capability's skill an agent's `skills:` line linked into one of its agents — kept
 apart because `links` basenames are name claims and these are not), `cron_owned` (job ids),
 `config_keys`, `env_lines` (variable *names*, never values), `scripts`. One owner per
 link: `record` refuses (19) a path another entry already records, own or used. Tests:

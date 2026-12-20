@@ -138,9 +138,9 @@ fit the class; never hardcode provider names.
    `--bind <channel[:account]>`.
 2. **Skills.** `aos-cap skills <cap-dir>` gives the installed name; the render lives once
    at `<aos_home>/rendered/<capability>/skills/<installed-name>/` (contract);
-   symlink it into the owning agent's `<workspace>/skills/<installed-name>` per `used_by`
-   (`~/.openclaw/skills/` only for genuinely every-agent skills), record each link
-   (`aos-cap record … --link`).
+   symlink it into the owning agent's `<workspace>/skills/<installed-name>` per the
+   `aos-cap skills` placement (`~/.openclaw/skills/` only for genuinely every-agent skills),
+   record each link (`aos-cap record … --link <agent>=<path>`).
 3. **Cron jobs.** Agent-type entries (`agent` + `prompt_ref`): use `mapping.cron.create`.
    Exec-type entries (`exec:`): use `mapping.cron.exec`. Deliver to a channel:
    `--channel <platform> --to "channel:ID"`. Single-owner check =

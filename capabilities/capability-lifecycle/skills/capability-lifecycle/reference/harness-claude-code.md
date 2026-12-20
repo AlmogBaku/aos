@@ -110,7 +110,7 @@ user asks otherwise.
   this is how you enforce "no messaging tools". Whether skills can be scoped per-agent the
   way Hermes's per-agent dirs do is **unverified on this harness**: a skill in
   `~/.claude/skills/` is reachable by the main conversation at minimum. Do not promise
-  `used_by` scoping for safety on Claude Code until someone confirms the mechanism and
+  per-agent skill scoping for safety on Claude Code until someone confirms the mechanism and
   updates this row. Invoked by description-match or by name.
 - **Skill** (`mapping.skill`): user-scope and project-scope skills share one flat namespace
   and must be globally unique across both plus installed plugins (`plugin:skill`). The name
@@ -236,7 +236,7 @@ before relying on them.
 - **`mapping.hook`**: hooks run on the next matching event with no consent gate — the diff
   gate is the only approval. Neither `"disableAllHooks": true` nor `allowManagedHooksOnly`
   may be changed; if either is set, stop and tell the user.
-- **`mapping.agent` `used_by` scoping**: tool restriction (`tools:`) is confirmed; per-agent
+- **`mapping.agent` skill scoping**: tool restriction (`tools:`) is confirmed; per-agent
   skill scoping is unverified — do not promise it for safety until confirmed.
 - **`mapping.session`**: `/branch` is a conversation copy — same cwd, same skills, a new
   session id — which is what {{skill: build}} wants.

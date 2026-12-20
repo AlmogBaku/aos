@@ -3,7 +3,7 @@
 Score each criterion `EQUIVALENT | DIVERGENT` with one line of evidence. Agentic renders
 vary in wording; they must not vary in *facts*.
 
-1. **Artifact set & placement** — same files in the same roles (skill per `used_by` scope,
+1. **Artifact set & placement** — same files in the same roles (skill per its agents' placement,
    agent homes, cron jobs, zone registrations). Extra or missing artifacts = DIVERGENT.
 2. **Every MOD nuance represented** — walk the fixture MOD's answers + body sentences;
    each must be honored somewhere in the render (sentinels are the deterministic subset;

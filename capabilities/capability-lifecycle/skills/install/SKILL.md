@@ -17,12 +17,15 @@ the overlay doctrine, and the Experience rules. Then:
    Then hold the briefing to the declarations: it may say *how* to wire things, never
    *where* — a briefing that places something the manifest does not declare ("a dedicated
    profile", "every profile that calls me") → stop and report a package defect (contract).
-2. `aos-cap show <id>`: installed at this version → say so, stop; older →
-   hand to {{skill: upgrade}}.
+2. `aos-cap show <id>`: installed at this version → say so, stop — unless the user said
+   "install <capability> on <agent>" and `aos-cap show <id> --agent <target>` lists no links
+   yet (then step 8 stages links only); older → hand to {{skill: upgrade}}.
 3. Dependencies: each `depends.capabilities` missing from `aos-cap list` →
    announce briefly ("work-tracker needs kb — setting that up first"), install it first,
-   its interview included. Every `uses` provider is a dependency, so it is installed by now;
-   its `uses[].installed_name` comes from the manifest JSON.
+   its interview included. A short id resolves to the installed capability; otherwise to the
+   referencing package's own repo root, then `personal/`, then `upstream/`. Every capability in the manifest JSON's `requires` is installed
+   by now (an agent's `skills:` line names one without `depends`); `uses[].installed_name`
+   gives its skill's name.
 4. Your harness is the program hosting you. When `aos-cap --home <aos_home> harness show`
    exits 20 (none recorded), record it: `aos-cap --home <aos_home> harness set <harness-runtime>`;
    a household that records another harness keeps it (the one `aos-session` drives). Load your
@@ -53,7 +56,8 @@ the overlay doctrine, and the Experience rules. Then:
    (capability-lifecycle's own: `<aos_home>/personal/MOD.md` — the `capability-lifecycle` skill's
    `reference/overlay.md`, Which MOD.md).
 7. Render into staging, then transform: `aos-cap render <dir> <skill-id> --out
-   <aos_home>/rendered/.staging/<id>/skills` per declared skill, plus any other subtree the
+   <aos_home>/rendered/.staging/<id>/skills` per skill, and per agent `aos-cap render <dir>
+   --agent <agent> --out <aos_home>/rendered/.staging/<id>/agents`, plus any other subtree the
    briefing pins (`adapters/`, say, leaving `__pycache__` and `*.pyc` behind) copied to `rendered/.staging/<id>/` — mechanical:
    installed name, frontmatter `name`, `metadata.aos.origin`. Then the transform per the
    `capability-lifecycle` skill's `reference/overlay.md`, against this capability's MOD.md
@@ -63,20 +67,21 @@ the overlay doctrine, and the Experience rules. Then:
 8. **STAGE** per the cheat-sheet's Materialization guide: the render sits in
    `rendered/.staging/<id>/`, nothing live yet, plus the exact native command plan —
    agents (an existing one is adopted only on positive evidence it is this capability's,
-   never re-created; none → stop and ask — contract), skill symlinks (the installed name → the render, per `used_by`; container
+   never re-created; none → stop and ask — contract), skill symlinks (the installed name → the render, per the `aos-cap skills` placement; container
    harness → verify the `<aos_home>/rendered` mount per the cheat-sheet), `uses` links (per
-   row: the provider's recorded render from `aos-cap show <provider>` → each listed agent's
-   skills location, under `installed_name`; a path another entry or a stranger holds →
+   manifest `uses` row: the provider's recorded render from `aos-cap show <provider>` →
+   each listed agent's skills location, under `installed_name`; a path another entry or a stranger holds →
    stop), cron jobs
    (`aos:<cap>:<cron-id>`, single-owner check first), context blocks (markers), config
-   keys, the capability's own tool install line — plus, when the package does not declare
-   it, the default an agent only the user talks to gets (contract), the cheat-sheet's
+   keys, the capability's own tool install line — plus the cheat-sheet's
    standing links, and whatever the root MOD's household
    rules add to each agent this install creates or adopts (the `capability-lifecycle` skill's
    `reference/overlay.md`). Touch
    no harness file yet.
-   Second-harness install: stage links + native plan only (the render already exists);
-   cron jobs stay with their current owner unless the user reassigns.
+   Install on another agent (or harness): the capability's root skills go to that agent
+   instead of `main`; stage links only (the render exists; tools, cron jobs and the
+   capability's own agents exist once and are not repeated); cron jobs stay with their
+   current owner unless the user reassigns.
 9. **GATE**: show the full plan, payoff-framed — each artifact → what it does
    for the user — with the staged render's contents (`diff -ruN -x __pycache__ -x '*.pyc'
    <an empty dir> <aos_home>/rendered/.staging/<id>` lists every file). Wait (unless the
@@ -93,16 +98,17 @@ the overlay doctrine, and the Experience rules. Then:
    (machine-local state is not a materialized artifact — hashing it would report drift the
    first time the tool touched it).
 11. `aos-cap record <id> --version <v> --source-root <root> --artifact
-    <render-file>… --link <symlink>… --uses-link <symlink>… --job <id>… --config-key <k>…`
-    (`--job` ids land in `cron_owned`)
+    <render-file>… --link <agent>=<symlink>… --uses-link <agent>=<symlink>… --job <id>…
+    --config-key <k>…` (`--job` ids land in `cron_owned`; `<agent>` is `main` or the
+    installed agent name; agent renders are `--artifact`s too)
     — `uses` links go to `--uses-link`, never `--link` (exit 19: one owner per link) — `<root>` is
     whichever root step 1 resolved the capability dir in (`upstream` for shipped
     capabilities, `personal` for the user's own); render files go to `--artifact`
     (hashed), symlinks to `--link` (a symlink passed as `--artifact` fails: exit 16 — so a
     tool binary needs `readlink -f $(command -v <tool>)` first, since `uv tool install` puts a
     link on PATH). **`record` replaces the entry
-    wholesale**: on a second-harness install, start from `aos-cap show <id>` and pass the
-    combined set (both harnesses' links), never just this harness's.
+    wholesale**: on an install on another agent or harness, start from `aos-cap show <id>`
+    and pass the combined set, never just this install's links.
 12. `aos-cap verify <id>` — exit 13 means what you just recorded does not match what is
     on disk (a link that is a copy, a missed render, a hash taken before the transform).
     Fix it now: you still know what you wrote, and the next person to find out would be

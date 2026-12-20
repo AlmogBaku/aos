@@ -141,14 +141,14 @@ already fit the class; never hardcode provider names.
 ## Materialization guide
 
 1. **Agents → agent groups.** v2: per `mapping.agent.create`; wire to a chat and smoke-test.
-   v1: ask the main agent to register the chat as a group. `purpose` + persona content →
+   v1: ask the main agent to register the chat as a group. the rendered `AGENTS.md` body + persona content →
    v2 `instructions.prepend.md` (then `ncl groups restart --id <id>`) · v1
    `groups/<f>/CLAUDE.md`.
 2. **Skills**: `aos-cap skills <cap-dir>` gives the installed name; the render lives once
    at `<aos_home>/rendered/<capability>/skills/<installed-name>/` (contract);
    symlink it as `.claude/skills/<installed-name>` and record the link
-   (`aos-cap record … --link`). Verify the group's `<aos_home>/rendered` ro mount first
-   per `mapping.skill.note`. Never copy. Scope per `used_by` via the v2 group config
+   (`aos-cap record … --link <agent>=<path>`). Verify the group's `<aos_home>/rendered` ro mount first
+   per `mapping.skill.note`. Never copy. Scope per the `aos-cap skills` placement via the v2 group config
    `skills` field; v2 skills that leave artifacts ship a sibling `REMOVE.md`. Channel
    plumbing comes from registry slash-skills (`/add-telegram`, …) — additive, idempotent,
    reversible; only `cli` is built in.
