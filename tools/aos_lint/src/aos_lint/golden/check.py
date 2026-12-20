@@ -95,7 +95,7 @@ class Checker:
             p = resolve_ref(roots, ref)
             if p is not None and p.exists():
                 self.fail("golden/forbidden",
-                          f"{exp_name}: {ref} must not exist (used_by scoping)")
+                          f"{exp_name}: {ref} must not exist (agent scoping)")
         for ref in exp.get("origin_tag_roots") or []:
             directory = resolve_ref(roots, ref)
             if directory is None:

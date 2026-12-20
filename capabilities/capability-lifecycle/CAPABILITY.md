@@ -4,27 +4,6 @@ version: 0.9.1
 tags: [infra]
 summary: The capability lifecycle as one capability — install, upgrade, remove, onboard, import, build, contribute, evolve, and review as skills for the front agent; the MOD.md overlay with its promote/retire exit side; the household layout with unversioned renders under rendered/ and symlink installs; the per-harness cheat-sheets; and the aos-cap tool that owns the lockfile and computes every skill's installed name.
 skill_prefix: capability-
-skills:
-  - id: capability-lifecycle
-    used_by: [main]
-  - id: install
-    used_by: [main]
-  - id: upgrade
-    used_by: [main]
-  - id: remove
-    used_by: [main]
-  - id: onboard
-    used_by: [main]
-  - id: import
-    used_by: [main]
-  - id: build
-    used_by: [main]
-  - id: contribute
-    used_by: [main]
-  - id: evolve
-    used_by: [main]
-  - id: review
-    used_by: [main]
 ---
 
 # capability-lifecycle — the installer's briefing

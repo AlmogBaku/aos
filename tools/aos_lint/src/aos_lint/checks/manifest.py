@@ -1,9 +1,13 @@
+import contextlib
+import io
 import re
+
+from aos_cap.manifest import validated_manifest
 
 from ..constants import (
     CAPABILITY_TAGS_ORDERED, DEGRADED_MODES, DEPENDS_KEYS, HOST_FEATURES_ORDERED,
     HOST_LEVELS_ORDERED, KB_KEYS_ORDERED, KB_ZONE_KEYS, MAIN_AGENT, MANIFEST_KEYS_ORDERED,
-    CRON_KEYS_ORDERED, SKILL_ENTRY_KEYS_ORDERED, USES_ENTRY_KEYS_ORDERED,
+    CRON_KEYS_ORDERED,
 )
 from ..frontmatter import read_frontmatter
 from .agents import agent_names
@@ -47,9 +51,8 @@ def check_manifests(ctx) -> None:
         _check_depends(ctx, data.get("depends"), file)
         agents = agent_names(cap)
         _check_cron(ctx, data.get("cron"), cap, file, agents)
-        _check_skills_bijection(ctx, data.get("skills"), cap, file)
         _check_kb(ctx, data.get("kb"), cap, file, agents)
-        _check_uses(ctx, data, cap, file, agents)
+        _check_aos_cap(ctx, cap, file)
 
         if not (cap.dir / "README.md").exists():
             ctx.report("error", "manifest/readme", file,
@@ -140,7 +143,7 @@ def _check_cron(ctx, jobs, cap, file, agents) -> None:
             if s.get("agent") != MAIN_AGENT and s.get("agent") not in agents:
                 ctx.report("error", "cron/agent", file,
                            f'cron job "{_u(sid)}": agent "{_u(s.get("agent"))}" is neither '
-                           f'"{MAIN_AGENT}" nor a declared agents/*.agent.yaml name')
+                           f'"{MAIN_AGENT}" nor a declared agents/<name>/AGENTS.md')
             prompt_ref = s.get("prompt_ref")
             if not prompt_ref or not (cap.dir / str(prompt_ref)).exists():
                 ctx.report("error", "cron/prompt-ref", file,
@@ -156,30 +159,6 @@ def _u(value) -> str:
     """A missing field interpolates as `undefined` in the JS messages, not as `None`. The
     oracle pins that text, and a message shape is what a fixture assertion reads."""
     return "undefined" if value is None else str(value)
-
-
-def _check_skills_bijection(ctx, skills, cap, file) -> None:
-    declared = set()
-    for s in skills or []:
-        s = s if isinstance(s, dict) else {}
-        for key in s:
-            if key not in SKILL_ENTRY_KEYS_ORDERED:
-                ctx.report("error", "skills/unknown-key", file,
-                           f'skill "{_u(s.get("id"))}": unknown key "{key}"')
-        declared.add(s.get("id"))
-        if not (cap.dir / "skills" / str(s.get("id")) / "SKILL.md").exists():
-            ctx.report("error", "skills/missing-dir", file,
-                       f'declared skill "{_u(s.get("id"))}" has no skills/'
-                       f"{_u(s.get('id'))}/SKILL.md")
-    skills_dir = cap.dir / "skills"
-    if skills_dir.exists():
-        on_disk = [d.name for d in sorted(skills_dir.iterdir(), key=lambda p: p.name)
-                   if d.is_dir()]
-        for skill_id in on_disk:
-            if skill_id not in declared:
-                ctx.report("error", "skills/undeclared", file,
-                           f"skills/{skill_id}/ exists but is not declared in the manifest "
-                           f"skills[] list")
 
 
 def _check_kb(ctx, kb, cap, file, agents) -> None:
@@ -200,52 +179,14 @@ def _check_kb(ctx, kb, cap, file, agents) -> None:
                        f'"{_u(zone.get("owner_agent"))}" does not resolve')
 
 
-def _check_uses(ctx, data, cap, file, agents) -> None:
-    """`uses` (RFC-009 option 2): one of this capability's agents loads a skill another
-    capability ships. Same rules as `aos-cap manifest`, so CI and the installer agree: the
-    provider is a dependency, it declares the skill, and the grantee is main or our agent."""
-    uses = data.get("uses")
-    if uses is None:
-        return
-    if not isinstance(uses, list):
-        ctx.report("error", "uses/shape", file,
-                   "uses must be a list of {capability, skill, agents} mappings")
-        return
-    deps = {str(d) for d in ((data.get("depends") or {}).get("capabilities") or [])}
-    seen = set()
-    for entry in uses:
-        if not isinstance(entry, dict):
-            ctx.report("error", "uses/shape", file, f"uses entry {entry!r} must be a mapping")
-            continue
-        for key in entry:
-            if key not in USES_ENTRY_KEYS_ORDERED:
-                ctx.report("error", "uses/unknown-key", file,
-                           f'unknown uses key "{key}" (one of '
-                           f"{', '.join(USES_ENTRY_KEYS_ORDERED)})")
-        prov, skill, grantees = entry.get("capability"), entry.get("skill"), entry.get("agents")
-        if (prov, skill) in seen:
-            ctx.report("error", "uses/duplicate", file,
-                       f"uses names {prov}/{skill} twice — merge the agents lists")
-        seen.add((prov, skill))
-        if prov == cap.id or str(prov) not in deps:
-            ctx.report("error", "uses/capability", file,
-                       f'uses capability "{prov}" must be another capability listed in '
-                       f"depends.capabilities (own skills are scoped with used_by)")
-        else:
-            provider = next((r / "capabilities" / str(prov) for r in [ctx.root, *ctx.dep_roots]
-                             if (r / "capabilities" / str(prov) / "CAPABILITY.md").exists()), None)
-            if provider is not None:
-                pm = read_frontmatter(provider / "CAPABILITY.md").data or {}
-                ids = {e.get("id") for e in (pm.get("skills") or []) if isinstance(e, dict)}
-                if skill not in ids:
-                    ctx.report("error", "uses/skill", file,
-                               f'"{prov}" declares no skill "{skill}"')
-        if not isinstance(grantees, list) or not grantees:
-            ctx.report("error", "uses/agents", file,
-                       f"uses {prov}/{skill}: agents must be a non-empty list")
-        else:
-            for a in grantees:
-                if a != MAIN_AGENT and a not in agents:
-                    ctx.report("error", "uses/agents", file,
-                               f'uses {prov}/{skill}: agent "{a}" is neither "main" nor a '
-                               f"declared agent")
+def _check_aos_cap(ctx, cap, file) -> None:
+    """The agent half of what the installer would refuse, relayed as `aos-cap` says it: the
+    agents' files and `skills:` lines, and a skill id shipped twice. They are validated once,
+    by the tool, and not re-derived here; the manifest-level rules are the checks above."""
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err), contextlib.suppress(SystemExit):
+        validated_manifest(cap.dir)
+    for line in err.getvalue().splitlines():
+        line = line.removeprefix("aos-cap: manifest: ")
+        if line.startswith(("agents/", "skills: ")):
+            ctx.report("error", "manifest/aos-cap", file, line)

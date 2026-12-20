@@ -6,7 +6,7 @@ Each clustered artifact → its package primitive (ARCHITECTURE §2.1):
 |---|---|
 | skill folder | `skills/<id>/` (`used_by` = which agent loaded it) |
 | scheduled job | `cron[]` — neutral 5-field `expr`; prompt body → the `prompt_ref` file |
-| agent/profile | `agents/<name>.agent.yaml` — §2.3 neutral fields only; dropped harness tuning → GAP if load-bearing |
+| agent/profile | `agents/<name>/AGENTS.md` — §2.3 neutral fields only; dropped harness tuning → GAP if load-bearing |
 | persona/identity fragment | context content in the relevant skill or agent `purpose` |
 | KB conventions | `kb/` templates + `kb.zones` / `kb.writes` |
 | script a job runs | shipped file the cron job's prompt invokes |

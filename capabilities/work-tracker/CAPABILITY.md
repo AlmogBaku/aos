@@ -12,17 +12,6 @@ depends:
     calendar.read: preferred
     calendar.write: preferred
 skill_prefix: wt-
-skills:
-  - id: work-tracker
-    used_by: [main, steward]
-  - id: capture
-    used_by: [main]
-  - id: schedule
-    used_by: [main]
-  - id: update
-    used_by: [main]
-  - id: steward
-    used_by: [steward]
 cron:
   - id: nightly-steward
     expr: "0 23 * * *"
@@ -61,7 +50,7 @@ the CFP"* is a commitment, which becomes a page. Same content words, different s
    the steward's judgment skill, and it stays a real loadable skill rather than folding into
    the cron prompt because the user triggers it ad hoc (*"tidy my backlog"*), not only
    nightly.
-2. **The steward agent** (`agents/steward.agent.yaml`), per the cheat-sheet. Its prompt body
+2. **The steward agent** (`agents/steward/AGENTS.md`), per the cheat-sheet. Its prompt body
    is `agents/steward/nightly-steward.md`.
 3. **One cron job.** `nightly-steward` defaults to 23:00; the user's `steward_hour` answer
    overrides the cron at materialization. Degrades to `manual` without cron.

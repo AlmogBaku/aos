@@ -10,14 +10,14 @@ Only after Design is approved. Materialize into
 `<aos_home>/personal/capabilities/<id>/` — the user's private repo, where their
 capabilities live until (and unless) they graduate — following the package layout
 every shipped capability uses: `CAPABILITY.md`, `README.md`, `skills/<id>/SKILL.md`
-(the entry skill) plus any further `skills/`, `agents/*.agent.yaml` for every agent
+(the entry skill) plus any further `skills/`, `agents/*/AGENTS.md` for every agent
 Design named, `ONBOARDING.md` + `MOD.example.md` only as a pair, `kb/` only if it
 touches a KB. The persist hook commits it (dated message). The manifest carries the
 `depends` and `uses` rows the approved design gave each agent whose only audience is the
 user (Stage 3, *Depends*).
 
 **Every agent is declared, never described.** A piece with its own chat, identity or
-toolset is an agent: write its `agents/<id>.agent.yaml` (`workspace: own`), name it in its
+toolset is an agent: write its `agents/<id>/AGENTS.md` (`workspace: own`), name it in its
 skills' `used_by` and its cron jobs' `agent`, and add a `uses` entry for each other
 capability's skill it loads. "Install into a dedicated profile" in a draft briefing means
 this file is missing — the installer places only what the manifest declares.

@@ -2,7 +2,7 @@
 id: uses-cap
 version: 0.1.0
 tags: [usecase]
-summary: Plants a foreign skill reached by its own agent without a uses grant, and malformed grants.
+summary: Plants a foreign skill reached by its own agent without a skills line.
 depends:
   capabilities: [name-cap, prefix-cap]
 cron:
@@ -11,21 +11,8 @@ cron:
     agent: scribe
     prompt_ref: schedules/nightly.md
     degraded: skip
-skills:
-  - id: uses-cap
-    used_by: [scribe]
-  - id: shared
-    used_by: [main, scribe]
-  - id: covered
-    used_by: [scribe]
-uses:
-  - {capability: prefix-cap, skill: tidy, agents: [scribe]}
-  - {capability: prefix-cap, skill: tidy, agents: [scribe]}
-  - {capability: name-cap, skill: nosuch, agents: [scribe]}
-  - {capability: half-cap, skill: half-cap, agents: [scribe]}
-  - {capability: name-cap, skill: capture, agents: [ghost], why: planted}
 ---
 
-Plants uses/missing twice (a skill and a schedule prompt the `scribe` agent loads), a dangling
-slot in that prompt, and one of each malformed grant. Two references must stay silent: one in
-a skill main also loads, one the first grant covers.
+Plants uses/missing three times (the scribe's body, a skill only the scribe loads, a cron prompt
+it runs) and a dangling slot in that prompt. Two references must stay silent: one in a root
+skill main also loads, one the scribe's `skills:` line covers.

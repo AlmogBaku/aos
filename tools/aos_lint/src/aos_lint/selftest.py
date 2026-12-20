@@ -22,10 +22,8 @@ EXPECTED = [
     "depends/capability", "depends/host-feature", "depends/host-level",
     "cron/unknown-key", "cron/id", "cron/expr", "cron/agent",
     "cron/prompt-ref", "cron/degraded",
-    "skills/unknown-key", "skills/missing-dir", "skills/undeclared",
     "skill/no-cross-path",
     "skill/origin-tag", "skill/unknown-key", "skill/name", "skill/description",
-    "skill/used-by", "skill/used-by-ref",
     # §2.5 skill identity: the installed name is what ships, so it carries the limits
     "skills/prefix-format", "skills/prefix-redundant", "skills/installed-name",
     "skills/installed-collision", "skills/ref-unqualified",
@@ -36,8 +34,10 @@ EXPECTED = [
     "skill/reserved-word", "skill/xml-tags", "skill/nested-reference", "skill/reference-toc",
     "skill/description-person",
     "skill/package-path", "skill/foreign-reference",
-    "agent/unknown-key", "agent/required", "agent/name-file", "agent/model-class",
-    "agent/tool", "agent/workspace", "agent/context-file",
+    "agent/parse", "agent/unknown-key", "agent/required", "agent/model-class",
+    "agent/tool", "agent/workspace",
+    # what `aos-cap` itself refuses (an agent's `skills:` lines, a shared skill id, ...)
+    "manifest/aos-cap",
     "onboarding/unknown-key", "onboarding/required", "onboarding/duplicate-id",
     "onboarding/type", "onboarding/flag",
     "overlay/shipped", "overlay/state-dir", "overlay/answer-key", "overlay/answer-missing",
@@ -46,14 +46,8 @@ EXPECTED = [
     "cheatsheet/section", "cheatsheet/key", "structure/harnesses-dir",
     "secrets/token", "secrets/jwt", "secrets/phone", "secrets/whatsapp-jid",
     "kb/zone-key", "kb/owner-agent",
-    # §2.2's degenerate case, and it is EXPECTED rather than tolerated: the check only fires
-    # where an alternative existed (an agent or a schedule to scope to), so nothing else in
-    # this fixture can plant it — prefix-cap carries a `janitor` agent for exactly this.
-    "skill/all-main",
-    # RFC-009 option 2: a consumer's grant of another capability's skill to its own agent,
-    # malformed every way the installer would refuse — and the missing grant itself.
-    "uses/shape", "uses/unknown-key", "uses/duplicate", "uses/capability", "uses/skill",
-    "uses/agents", "uses/missing",
+    # an agent loading another capability's skill without a `skills:` line for it
+    "uses/missing",
 ]
 
 REFER_REL = "capabilities/name-cap/skills/refer/SKILL.md"
@@ -95,35 +89,28 @@ def main(argv=None) -> int:
             print(f"selftest FAILED — cheatsheet/key never said: {want}", file=sys.stderr)
             return 1
 
-    # skill/all-main must fire where a role EXISTED to scope to and was ignored, and must stay
-    # silent where there was never an alternative. Both halves are pinned by file, because the
-    # code firing at all proves nothing: `name-cap` is five main-only skills with no agents, so
-    # a check that ignored the role question entirely would still light this code up.
-    all_main_files = {f.file for f in findings if f.code == "skill/all-main"}
-    if not any("prefix-cap" in f for f in all_main_files):
-        print("selftest FAILED — skill/all-main did not fire on prefix-cap, which scopes "
-              "every skill to main while declaring a `janitor` agent", file=sys.stderr)
-        return 1
-    for quiet in ("name-cap", "half-cap"):
-        if any(quiet in f for f in all_main_files):
-            print(f"selftest FAILED — skill/all-main fired on {quiet}, which declares no agent "
-                  "and no schedule: there was no role to scope to, so the question is "
-                  "unanswerable rather than unanswered", file=sys.stderr)
-            return 1
-
-    # uses/missing must fire where only the scribe loads a foreign reference — a skill AND a
-    # schedule prompt — and stay silent where main loads the file too or a grant covers it.
-    # Pinned by file: the code firing anywhere would not prove the reach is computed at all.
-    missing_files = {f.file.rsplit(":", 1)[0] for f in findings if f.code == "uses/missing"}
-    for want in (f"{USES_CAP}/skills/uses-cap/SKILL.md", f"{USES_CAP}/schedules/nightly.md"):
-        if want not in missing_files:
+    # uses/missing must fire where only the scribe loads a foreign reference — its AGENTS.md, a
+    # skill private to it and a schedule prompt — and stay silent where main loads the file too
+    # or its `skills:` line covers the reference. Pinned by file and line: the code firing
+    # anywhere would not prove the reach is computed at all.
+    missing = {f.file for f in findings if f.code == "uses/missing"}
+    for want in (f"{USES_CAP}/agents/scribe/skills/reach/SKILL.md",
+                 f"{USES_CAP}/schedules/nightly.md"):
+        if not any(m.startswith(f"{want}:") for m in missing):
             print(f"selftest FAILED — uses/missing did not fire on {want}", file=sys.stderr)
             return 1
-    for quiet in ("shared", "covered"):
-        if f"{USES_CAP}/skills/{quiet}/SKILL.md" in missing_files:
-            print(f"selftest FAILED — uses/missing fired on skills/{quiet}, which main also "
-                  "loads or a grant covers", file=sys.stderr)
-            return 1
+    agents_md = f"{USES_CAP}/agents/scribe/AGENTS.md"
+    on_agent = [m for m in missing if m.startswith(f"{agents_md}:")]
+    covered_line = next((i + 1 for i, line in enumerate(
+        (ROOT / agents_md).read_text(encoding="utf-8").split("\n")) if "prefix-cap/tidy}}" in line), 0)
+    if len(on_agent) != 1 or f"{agents_md}:{covered_line}" in on_agent:
+        print("selftest FAILED — uses/missing must fire once on the scribe's AGENTS.md, on the "
+              "ungranted reference and not on the one its skills: line covers", file=sys.stderr)
+        return 1
+    if any(m.startswith(f"{USES_CAP}/skills/") for m in missing):
+        print("selftest FAILED — uses/missing fired on a root skill, which main also loads",
+              file=sys.stderr)
+        return 1
     # ...and a schedule prompt is scanned for slots at all, or a dangling one ships unseen.
     if not any(f.code == "skills/ref-dangling" and f.file.startswith(f"{USES_CAP}/schedules/")
                for f in findings):

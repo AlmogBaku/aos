@@ -3,8 +3,8 @@ import re
 from ..constants import AGENT_SLOT, HISTORICAL_NAME_MARKER, SKILL_SLOT
 from ..frontmatter import read_frontmatter
 from ..names import (
-    capability_agent_name_map, capability_skill_name_map, effective_prefix, installed_name,
-    is_prefix_well_formed, name_problems,
+    capability_agent_name_map, capability_skill_name_map, discovered_skills, effective_prefix,
+    installed_name, is_prefix_well_formed, name_problems,
 )
 from ..repo import list_capabilities
 
@@ -35,12 +35,9 @@ def check_skill_names(ctx) -> None:
                        f'(e.g. "capability-"); omit it to default to "{cap.id}-"')
         prefix = effective_prefix(manifest, cap.id)
 
-        for entry in manifest.get("skills") or []:
-            skill_id = entry.get("id") if isinstance(entry, dict) else None
-            if not isinstance(skill_id, str) or not skill_id:
-                continue  # manifest.py owns shape errors
+        for skill_id, folder in discovered_skills(cap.dir):
             name = installed_name(cap.id, prefix, skill_id)
-            where = f"{cap.rel}/skills/{skill_id}/SKILL.md"
+            where = f"{cap.rel}/{folder}/SKILL.md"
 
             # Authors write bare, capability-local ids: the prefix is applied once, by the tool.
             if skill_id != cap.id and skill_id.startswith(prefix):
@@ -97,19 +94,16 @@ def _check_authored_names(ctx) -> None:
             if name != agent_id:
                 owners[name] = (cap.id, agent_id, "agent")
 
-    # What a slot may resolve to, per capability: declared skills (the manifest is the source,
-    # as in slots.py — an undeclared on-disk skill is its own error and must not make a slot
-    # resolvable) and declared agents.
+    # What a slot may resolve to, per capability: the skills found on disk and the declared
+    # agents, as in slots.py.
     # The dep roots count too: a personal capability's `{{skill: kb/route}}` names a kit
     # capability, which is "in this tree" for every purpose the installer cares about.
     declared = {}
     for cap in [*ctx.caps, *(c for r in ctx.dep_roots for c in list_capabilities(r))]:
         if cap.id in declared:
             continue
-        manifest = read_frontmatter(cap.dir / "CAPABILITY.md").data or {}
         declared[cap.id] = {
-            "skill": {e.get("id") for e in (manifest.get("skills") or [])
-                      if isinstance(e, dict) and isinstance(e.get("id"), str) and e["id"]},
+            "skill": {i for i, _ in discovered_skills(cap.dir)},
             "agent": set(capability_agent_name_map(cap).values()),
         }
 
@@ -125,7 +119,7 @@ def _check_authored_names(ctx) -> None:
         # never rendered — so it keeps literal names; same for docs/, README.md, BOOTSTRAP.md
         # and AGENTS.md, which describe the kit rather than ship into a harness. cap.rel also
         # keeps the golden snapshots' rendered copies (which correctly hold literals) out.
-        scope = f"{cap.rel}/skills/"
+        scopes = (f"{cap.rel}/skills/", f"{cap.rel}/agents/")
         # A cron job's prompt is shipped prose too — the installer substitutes its slots
         # before `cron create` — so a dangling slot there is the same defect. Only the slot
         # checks run on it: a prompt naming its own agent literally is not prefix-fragile
@@ -134,7 +128,7 @@ def _check_authored_names(ctx) -> None:
             cap.dir / "CAPABILITY.md").data or {}).get("cron") or []
             if isinstance(s, dict) and isinstance(s.get("prompt_ref"), str)}
         for file in [f for f in ctx.files
-                     if (f.startswith(scope) and f.endswith(".md")) or f in prompts]:
+                     if (f.startswith(scopes) and f.endswith(".md")) or f in prompts]:
             try:
                 text = (ctx.root / file).read_text(encoding="utf-8")
             except OSError:

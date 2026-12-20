@@ -3,7 +3,6 @@ id: wrong-id
 version: not-semver
 tags: [infra, nonsense]
 provides: speculative-field
-uses: not-a-list
 depends:
   capabilities: [does-not-exist]
   host:
@@ -21,13 +20,6 @@ cron:
     agent: main
     prompt_ref: missing/prompt.md
     degraded: manual
-skills:
-  - id: capture
-    used_by: [phantom]
-    extra_key: true
-  - id: missing-skill
-    used_by: [main]
-  - id: BadName
 kb:
   writes: [notes]
   zones:

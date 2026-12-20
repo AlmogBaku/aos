@@ -5,9 +5,6 @@ tags: [infra]
 summary: Opens a new titled session for the person, or adds a turn to the session that asked for the work — through the harness's own command line, driven by the household's cheat-sheet.
 depends:
   capabilities: [capability-lifecycle]
-skills:
-  - id: session
-    used_by: [main]
 ---
 
 # session — installer's briefing

@@ -6,21 +6,6 @@ summary: Knowledge infrastructure — a registry of bases, rules-first routing, 
 depends:
   host:
     cron: preferred
-skills:
-  - id: kb
-    used_by: [main, archiver]
-  - id: capture
-    used_by: [main]
-  - id: route
-    used_by: [main]
-  - id: recall
-    used_by: [main]
-  - id: init
-    used_by: [main]
-  - id: adopt
-    used_by: [main]
-  - id: import
-    used_by: [main]
 cron:
   - id: nightly-promote
     expr: "30 23 * * *"
@@ -75,7 +60,7 @@ the registry, routing, grants, the deterministic `kb` tool (an installable uv pa
    front-agent skills. Skill directories render whole into `<aos_home>/rendered/kb/` and are symlinked per
    agent, so `reference/` and `templates/` travel with them: one canonical render, never
    per-harness copies.
-2. **The archiver agent** (`agents/archiver.agent.yaml`) per the cheat-sheet. One archiver
+2. **The archiver agent** (`agents/archiver/AGENTS.md`) per the cheat-sheet. One archiver
    for all bases — cross-base re-routing is its point. It must have **no messaging tools**,
    enforced through harness tool configuration rather than instructions. Its prompt bodies
    live in `agents/archiver/`.

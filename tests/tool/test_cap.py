@@ -209,7 +209,6 @@ class ManifestTest(unittest.TestCase):
         r = self.manifest(str(self.rewrite("summary:", "x-vendor: hi\nsummary:")))
         self.assertEqual(r.returncode, 0, r.stderr)
 
-    @unittest.expectedFailure       # drop once the shipped packages are in the 0.5 format
     def test_manifest_accepts_all_shipped_capabilities(self):
         # drift guard: the tool must accept every in-repo manifest the lint accepts
         for cap in sorted((REPO / "capabilities").iterdir()):

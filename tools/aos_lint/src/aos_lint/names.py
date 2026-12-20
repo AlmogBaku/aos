@@ -24,6 +24,7 @@ from aos_cap.names import (  # noqa: F401  (re-exported: one implementation, not
     capability_agent_names,
     capability_skill_names,
     declared_agent_ids,
+    discovered_skills,
     effective_prefix,
     installed_name,
     name_errors,
@@ -52,17 +53,13 @@ def _manifest(cap) -> dict:
 def capability_skill_name_map(cap) -> dict[str, str]:
     """installed name -> the capability-local id it came from.
 
-    The id set is the shipped function's: declared manifest entries plus any on-disk skill
-    dir (an undeclared dir is its own error, but it would still land if installed). Only the
+    The ids are the shipped `discovered_skills` — root and agent-private alike. Only the
     id->name PAIRING is added here, and the assert keeps that honest — inverting the prefix
     instead would have mis-attributed a prefix-redundant id (`kb-foo` inverts to `foo`, and
     then `skills/ref-hardcoded` would demand a slot for a name that is not prefix-fragile).
     """
     prefix = effective_prefix(_manifest(cap), cap.id)
-    ids = {e.get("id") for e in (_manifest(cap).get("skills") or []) if isinstance(e, dict)}
-    skills_dir = Path(cap.dir) / "skills"
-    if skills_dir.is_dir():
-        ids |= {d.name for d in skills_dir.iterdir() if (d / "SKILL.md").is_file()}
+    ids = {i for i, _ in discovered_skills(Path(cap.dir))}
     out = {installed_name(cap.id, prefix, i): i
            for i in sorted(i for i in ids if isinstance(i, str) and i)}
     _agree(out, capability_skill_names(Path(cap.dir)), cap, "skill")

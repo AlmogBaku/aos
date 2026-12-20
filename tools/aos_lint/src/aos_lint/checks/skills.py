@@ -1,12 +1,11 @@
 import re
 
 from ..constants import (
-    LEGACY_ORIGIN_FRONTMATTER_KEY, MAIN_AGENT, ORIGIN_FRONTMATTER_KEY,
+    LEGACY_ORIGIN_FRONTMATTER_KEY, ORIGIN_FRONTMATTER_KEY,
     ORIGIN_FRONTMATTER_PATH, REFERENCE_TOC_LINES, RESERVED_NAME_WORDS, SKILL_NAME_MAX,
     SKILL_NAME_RE,
 )
 from ..frontmatter import read_frontmatter
-from .agents import agent_names
 
 # Agent Skills spec (agentskills.io/specification) — the portable core every
 # skills/<id>/ folder must satisfy standalone (ARCHITECTURE §2.1 normative).
@@ -25,20 +24,14 @@ _SENTINEL = object()
 
 def check_skills(ctx) -> None:
     for cap in ctx.caps:
-        manifest = read_frontmatter(cap.dir / "CAPABILITY.md").data or {}
-        declared = {e.get("id"): e for e in (manifest.get("skills") or [])
-                    if isinstance(e, dict)}
-        agents = agent_names(cap)
-
-        # Every SKILL.md in the capability must be a valid Agent Skills folder —
-        # including methodology-shipped ones outside skills/ (those aren't in the
-        # manifest bijection; the methodology contract carries them).
+        # Every SKILL.md in the capability must be a valid Agent Skills folder — the root
+        # `skills/<id>/` and each agent's own `agents/<agent>/skills/<id>/`, plus any
+        # methodology-shipped one elsewhere.
         skill_files = [f for f in ctx.files
                        if f.startswith(f"{cap.rel}/") and f.endswith("/SKILL.md")]
         for file in skill_files:
             parts = file.split("/")
             skill_id = parts[-2]
-            in_skills_dir = parts[2] == "skills" and len(parts) == 5
             path = cap.dir.joinpath(*parts[2:])
             parsed = read_frontmatter(path)
             if parsed.error or parsed.data is None:
@@ -115,37 +108,7 @@ def check_skills(ctx) -> None:
                            "SKILL.md body exceeds 500 lines — split into sections/ "
                            "(progressive disclosure)")
 
-            # used_by scoping (ARCHITECTURE §2.2, normative — the anti-pollution rule).
-            # Only skills/<id>/ entries participate in the manifest bijection.
-            entry = declared.get(skill_id) if in_skills_dir else None
-            if entry:
-                used_by = entry.get("used_by")
-                if not isinstance(used_by, list) or not used_by:
-                    ctx.report("error", "skill/used-by", f"{cap.rel}/CAPABILITY.md",
-                               f'skill "{skill_id}" must declare a non-empty used_by list')
-                else:
-                    for u in used_by:
-                        if u != MAIN_AGENT and u not in agents:
-                            ctx.report("error", "skill/used-by-ref",
-                                       f"{cap.rel}/CAPABILITY.md",
-                                       f'skill "{skill_id}" used_by "{u}" is neither '
-                                       f'"{MAIN_AGENT}" nor a declared agent')
-
         _check_reference_depth(ctx, cap)
-
-        # §2.2: a multi-skill capability scoping everything to main is the degenerate case the
-        # linter questions — but only where an alternative EXISTED. A capability with no agents
-        # and no cron jobs has no role to scope to, so "is that deliberate?" is unanswerable
-        # rather than unanswered, and a warning nobody can act on is one people learn to ignore.
-        # (capability-lifecycle is the case: install/upgrade/remove are all things the user asks
-        # the front agent.) A capability that LATER declares an agent and forgets to scope a
-        # skill to it fires this again, which is the signal worth keeping.
-        has_roles = bool(agents) or bool(manifest.get("cron") or [])
-        all_used_by = [u for e in declared.values() for u in (e.get("used_by") or [])]
-        if (has_roles and len(declared) > 1 and all_used_by
-                and all(u == MAIN_AGENT for u in all_used_by)):
-            ctx.report("warn", "skill/all-main", f"{cap.rel}/CAPABILITY.md",
-                       "every skill is scoped to main — is that deliberate? (§2.2)")
 
 
 # The stamp, read as structured data at whatever depth the spec hatch puts it.
