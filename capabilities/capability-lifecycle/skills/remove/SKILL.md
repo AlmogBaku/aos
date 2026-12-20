@@ -46,4 +46,6 @@ contract, and the Experience rules.
 5. Tell the user their MOD.md stays: "your answers survive — in your personal repo,
    reinstalling brings it back personalized."
 6. Verify: re-introspect until no `metadata.aos.origin`, `aos:` names, marker
-   blocks, or links into `rendered/<id>/` remain; `aos-cap remove <id>`; friendly close.
+   blocks, or links into `rendered/<id>/` remain; `aos-cap remove <id>` (exit 27: another
+   entry still records a link into this render — step 3 was skipped; it names each one);
+   friendly close.

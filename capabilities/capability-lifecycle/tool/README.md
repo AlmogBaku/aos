@@ -22,14 +22,18 @@ invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing / n
 17 skill- or agent-name collision · 18 unresolvable `{{skill:}}`/`{{agent:}}` slot ·
 19 a link another entry already records · 20 no harness recorded · 21 not a capability id,
 or a symlinked render directory · 22 nothing staged · 23 the staged render bakes its own
-staging path or drops a linked target · 24 a path the layout forbids there · 26 an interrupted swap was put back.
+staging path or drops a linked target · 24 a path the layout forbids there · 26 an
+interrupted swap was put back · 27 `remove` while another entry still links into the render.
 
 ## The rendered tree — `swap`, `discard`
 
 Every render lives at `<aos_home>/rendered/<id>/`: unversioned, machine-local build output,
 and every harness link points into it. Inside the household, `render` writes only under
-`rendered/.staging/` (exit **24** otherwise, checked on the resolved path; an `--out` outside
-the household stays allowed). `record` and `rehash` refuse a staged path (**24**).
+`rendered/.staging/<id>/`, `<id>` being the capability rendered (exit **24** otherwise,
+checked on the resolved path; an `--out` outside the household stays allowed). `record` and
+`rehash` refuse a staged path (**24**). `remove <id>` refuses (**27**, `STILL_LINKED` lines
+on stderr) while another entry's `links` or `uses_links` point at `rendered/<id>` or inside
+it, judged on the recorded path.
 
 - `swap <id>` puts the staged render live. The live one is renamed to
   `rendered/.replaced/<id>`, the staged one renamed in, and the replaced one sent to the OS

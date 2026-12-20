@@ -289,6 +289,9 @@ consumer's jobs failed silently for two weeks.
 - [ ] test_rerecording_your_own_links_is_not_a_conflict — 0; the guard looks only at **other** entries
 - [ ] test_one_path_cannot_be_both_kinds — 1; a link is an own skill or a used one, never both
 - [ ] test_a_consumers_uses_link_is_not_a_name_claim — **PIN**; 0; `links` basenames are name claims, so a consumer holding the provider's skill there would make the provider's own `skills --check` report its own skill as taken
+- [ ] test_remove_is_refused_while_another_entry_links_into_the_render — 27; another entry's `uses_links` target inside `rendered/<cap>` blocks `remove`, decided on the recorded path (the render is already gone), names the link, entry stays
+- [ ] test_remove_proceeds_once_the_other_entry_drops_the_link — 27, 0, 14; re-recording the consumer without the link unblocks `remove`
+- [ ] test_an_entrys_own_links_into_its_render_do_not_block_its_removal — 0; only OTHER entries' links count
 
 ## `harness` — the household's harness record and the one-sheet render (**20**)
 
@@ -321,6 +324,8 @@ Every render lives at `<aos_home>/rendered/<id>/`; inside the household it is wr
 - [ ] test_swap_and_discard_refuse_a_symlinked_staging_dir — 21; a symlinked `.staging/<id>` would move or trash what it points at
 - [ ] test_swap_without_a_staged_render_exits_22 — 22
 - [ ] test_render_into_staging_is_accepted — 0
+- [ ] test_render_out_at_the_staging_root_is_refused_and_writes_nothing — 24; `--out rendered/.staging` (no `<id>/skills`) would land a mis-shaped stage at `.staging/<installed-name>/` that a first-install `swap` accepts
+- [ ] test_render_into_another_capabilitys_staging_dir_is_refused — 24; the stage must be the rendered capability's own `.staging/<id>/`
 - [ ] test_render_into_the_live_render_is_refused_and_writes_nothing — **PIN**; 24; `render --force` is `rmtree`-then-copy, so `--out rendered/<id>/skills` (or `.staging/../<id>`) would replace a live render with no gate and no trash
 - [ ] test_render_through_a_symlinked_staging_dir_is_refused — 24; decided on the resolved path
 - [ ] test_render_under_personal_is_refused — 24; `personal/` is source only

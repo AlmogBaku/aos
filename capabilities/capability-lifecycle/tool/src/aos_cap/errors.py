@@ -28,6 +28,7 @@ class Exit(IntEnum):
     STAGED_UNSAFE = 23      # swap: the staged render bakes its own staging path, or drops a linked target
     WRONG_PLACE = 24        # render --out / record / rehash: a path the household layout forbids there
     SWAP_RECOVERED = 26     # swap: an interrupted swap's old render was put back live; run swap again
+    STILL_LINKED = 27       # remove: another lockfile entry still links into this capability's render
 
 
 def fail(code: Exit, msg: str) -> NoReturn:

@@ -1668,6 +1668,42 @@ class UsesTest(unittest.TestCase):
         r = self.cap_cmd("skills", str(self.prov), "--check")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    # -- remove ------------------------------------------------------------
+    def consumer_link_into_provider_render(self):
+        target = self.home / "rendered" / "provcap" / "skills" / "share"
+        target.mkdir(parents=True)
+        link = self.link("scribe", target)
+        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(link))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.cap_cmd("record", "provcap", "--version", "1.0.0").returncode, 0)
+        return link, target
+
+    def test_remove_is_refused_while_another_entry_links_into_the_render(self):
+        link, target = self.consumer_link_into_provider_render()
+        shutil.rmtree(self.home / "rendered" / "provcap")      # the render may already be gone
+        r = self.cap_cmd("remove", "provcap")
+        self.assertEqual(r.returncode, 27)
+        self.assertIn(f"STILL_LINKED: {link} (recorded by 'conscap') -> {target}", r.stderr)
+        self.assertIn("'conscap'", r.stderr.splitlines()[-1])
+        self.assertEqual(self.cap_cmd("show", "provcap").returncode, 0)
+
+    def test_remove_proceeds_once_the_other_entry_drops_the_link(self):
+        self.consumer_link_into_provider_render()
+        self.assertEqual(self.cap_cmd("remove", "provcap").returncode, 27)
+        self.assertEqual(self.cap_cmd("record", "conscap", "--version", "1.0.0").returncode, 0)
+        r = self.cap_cmd("remove", "provcap")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.cap_cmd("show", "provcap").returncode, 14)
+
+    def test_an_entrys_own_links_into_its_render_do_not_block_its_removal(self):
+        own = self.home / "rendered" / "provcap" / "skills" / "provcap"
+        own.mkdir(parents=True)
+        link = self.link("main", own)
+        self.assertEqual(self.cap_cmd("record", "provcap", "--version", "1.0.0",
+                                      "--link", str(link)).returncode, 0)
+        r = self.cap_cmd("remove", "provcap")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
 
 def tree_bytes(root):
     """Every file and symlink under `root` as {relative path: bytes or link target} — the
@@ -1866,6 +1902,22 @@ class RenderedTest(unittest.TestCase):
                      str(self.rendered / ".staging" / "democap" / "skills"))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue((self.rendered / ".staging/democap/skills/democap/SKILL.md").is_file())
+
+    def test_render_out_at_the_staging_root_is_refused_and_writes_nothing(self):
+        cap = write_cap(self.home, "democap", ["democap"])
+        before = tree_bytes(self.home)
+        r = self.cli("render", str(cap), "democap", "--out", str(self.rendered / ".staging"))
+        self.assertEqual(r.returncode, 24, r.stderr)
+        self.assertIn(".staging/democap/", r.stderr)
+        self.assertEqual(tree_bytes(self.home), before)
+        self.assertFalse((self.rendered / ".staging").exists())
+
+    def test_render_into_another_capabilitys_staging_dir_is_refused(self):
+        cap = write_cap(self.home, "democap", ["democap"])
+        r = self.cli("render", str(cap), "democap", "--out",
+                     str(self.rendered / ".staging" / "othercap" / "skills"))
+        self.assertEqual(r.returncode, 24, r.stderr)
+        self.assertFalse((self.rendered / ".staging" / "othercap").exists())
 
     def test_render_into_the_live_render_is_refused_and_writes_nothing(self):
         # PIN: `render --force` is rmtree-then-copy; into rendered/<id> it would replace a

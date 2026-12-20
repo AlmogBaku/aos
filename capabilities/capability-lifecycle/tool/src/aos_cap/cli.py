@@ -24,7 +24,8 @@ invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing ·
 recorded (`harness set` first) · 21 not a capability id, or a symlinked render directory ·
 22 nothing staged · 23 the staged render bakes its own staging path or drops a linked
 target · 24 a path the household layout forbids there (render --out outside staging,
-record/rehash of a staged path) · 26 an interrupted swap's old render was put back live.
+record/rehash of a staged path) · 26 an interrupted swap's old render was put back live ·
+27 remove while another entry still links into this capability's render.
 """
 
 from typing import Optional

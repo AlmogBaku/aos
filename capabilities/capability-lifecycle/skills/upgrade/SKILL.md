@@ -37,8 +37,8 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       the promotion judgment (overlay.md, Promote and retire), end of conversation.
    b. Name gate: `aos-cap --home <aos_home> skills <dir> --check --harness-skills <dir> …`
       (one `--harness-skills` per skills dir this harness reads). Upstream may have renamed or added a skill, so the installed
-      names can differ from the recorded links — a rename means link the new name and drop
-      the old one in step d. Exit 17 → stop and report; never rename locally. This
+      names can differ from the recorded links — a rename means drop the old link in
+      step d and link the new name in step f. Exit 17 → stop and report; never rename locally. This
       capability's own links are exempt, so a plain re-render is always clean. If it ships
       `agents/`, gate those too in the same breath: `aos-cap --home <aos_home> agents <dir>
       --check` — same flat namespace, same exit 17, same never-rename-locally. It checks
@@ -58,9 +58,15 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       <aos_home>/rendered/.staging/<id>` — the live render against the staged one, per
       file. It shows files the re-render added and files it dropped, including any file
       the user added by hand inside the live render. Bytecode is left out: a live render
-      grows it as it runs. Show it with the native plan. Approve → `aos-cap swap <id>`: the
-      staged render goes live and the old one goes to the OS trash. Decline →
-      `aos-cap discard <id>`, and stop; the live render is untouched.
+      grows it as it runs. Show it with the native plan, and with every recorded link whose
+      target the staged tree no longer holds (a dropped or renamed skill) — `aos-cap swap`
+      refuses to leave one dangling (exit 23, naming the target). One in another entry's
+      `uses_links` is that capability's: `aos-cap discard <id>`, stop, and say which
+      capability must stop using the skill first. Approve → delete each such link of this
+      entry's own and re-`record` the entry without it (the full set from `aos-cap show`,
+      minus those links), then `aos-cap swap <id>`: the staged render goes live and the
+      old one goes to the OS trash. Decline → `aos-cap discard <id>`, and stop; the live
+      render and its links are untouched.
    e. **Re-install the capability's own tool if it ships one**, before recording:
       `uv tool install --force --from <dir>/tool <package>`. Nothing else in this flow updates
       a binary, and `uv` will otherwise serve whatever it has cached — so an upgrade that
