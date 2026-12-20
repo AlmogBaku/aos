@@ -1,5 +1,11 @@
 # Stage 4 — Build
 
+## Contents
+
+- Build: the package, the name gate, review and lint, the contribute question
+- Acceptance
+- Hand back
+
 Only after Design is approved. Materialize into
 `<aos_home>/personal/capabilities/<id>/` — the user's private repo, where their
 capabilities live until (and unless) they graduate — following the package layout
@@ -25,9 +31,10 @@ slots where nuance fills in; `MOD.example.md` gets invented placeholder answers,
 personal data. No real name, channel id, or personal detail may land in any file the
 package would ship.
 
-**Never installs, never opens a PR** — same invariant as {{skill: import}}. The output is a
-capability package sitting in `personal/`; installing it into the harness is the
-already-specified install flow, a separate step.
+**Never installs for real, never opens a PR** — same invariant as {{skill: import}}. The
+output is a capability package sitting in `personal/`; installing it into the harness is
+the already-specified install flow, a separate step. The one install this flow runs is
+Acceptance's, on a throwaway agent, removed when it ends.
 
 Follow `capability-lifecycle`'s `reference/naming.md` for both halves of authoring: name
 every skill action-oriented and bare (the prefix is applied at install), and place
@@ -72,6 +79,35 @@ the ledger search):
   *"kept in personal/ — say 'contribute it' anytime."*
 - **Borderline** → suggest a `promotion-signal` issue instead ("would others want
   X?") — filed only on explicit yes.
+
+## Acceptance
+
+A package that lints and reviews clean has still never run. Before the contribute question
+and the hand back, offer to run it — it creates an agent in the harness, so it waits for a
+yes; declined, or a harness that cannot create an agent or run one prompt unattended
+(cheat-sheet `mapping.agent`, `mapping.cron`) → say acceptance was not run, and carry on.
+
+1. **Throwaway agent, scratch household.** Create a new agent named `aos-test-<id>` per the
+   cheat-sheet — never one that exists, and give it only a model and the tools the design
+   lists. Make an empty temp directory the aos home for this stage (`--home` on every
+   `aos-cap` call, `AOS_HOME` in the throwaway agent's environment) with `upstream` and
+   `personal` linked to the real ones: the draft and the user's answers are read from
+   where they are, and the real lockfile, renders and agents are never touched.
+2. **Install the draft there** through the {{skill: install}} flow, the throwaway agent
+   standing in for `main`; dependencies install into the scratch household the same way.
+   Agents the package ships are created as `aos-test-<agent>`, and every cron job is
+   created paused — it runs only when step 3 fires it.
+3. **Run it.** Send each acceptance prompt from the approved design to the throwaway agent
+   as one unattended turn, and fire each cron job once with the harness's own run-now
+   command.
+   Anything that would message a person or write outside the scratch household is named to
+   the user before it runs.
+4. **Show the user** each real output beside what the design said counts as right. Wrong →
+   fix the package source, re-render, run that case again; a third failed round on one
+   case goes back to Design, not to a fourth patch.
+5. **Remove everything**: the {{skill: remove}} flow against the scratch household, then
+   the `aos-test-*` agents, their cron jobs, and the temp directory. List what the
+   harness still holds under `aos-test-` — it must be nothing.
 
 ## Hand back
 

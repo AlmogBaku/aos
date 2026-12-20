@@ -1,6 +1,6 @@
 ---
 id: capability-lifecycle
-version: 0.9.0
+version: 0.9.1
 tags: [infra]
 summary: The capability lifecycle as one capability — install, upgrade, remove, onboard, import, build, contribute, evolve, and review as skills for the front agent; the MOD.md overlay with its promote/retire exit side; the household layout with unversioned renders under rendered/ and symlink installs; the per-harness cheat-sheets; and the aos-cap tool that owns the lockfile and computes every skill's installed name.
 skill_prefix: capability-
@@ -185,7 +185,9 @@ and `<aos_home>/vendor` for third-party skills this capability references.
   `re_ask` questions; `--refresh` re-asks all and shows a diff before writing. Nothing
   self-deletes (§3.2). Secret values live in the harness store, never inline.
 - **`capability-import` and `capability-build` are read-only on the live harness** and
-  write only into drafts they own — no file moves, no cleanups, ever. Secrets are flagged
+  write only into drafts they own — no file moves, no cleanups, ever. Build's acceptance
+  run is the one exception, and it stays outside the user's setup: a throwaway
+  `aos-test-<id>` agent and a scratch household, created on the user's yes and removed. Secrets are flagged
   by name, never copied by value.
 - **Nothing durable without an approved design.** `capability-build` never writes a
   capability's files without an explicit, user-approved design; research subagents are
