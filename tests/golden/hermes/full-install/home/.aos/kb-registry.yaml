@@ -3,7 +3,7 @@ confidence_bar: 0.7
 kbs:
 - name: personal-kb
   tag: personal
-  path: ~/aos/upstream/tests/.sandbox/kb/personal-kb
+  path: <KIT>/tests/.sandbox/kb/personal-kb
   remote: null
   sync: none
   audience: private
@@ -18,12 +18,14 @@ kbs:
     - home
 - name: acme-kb
   tag: work
-  path: ~/aos/upstream/tests/.sandbox/kb/acme-kb
+  path: <KIT>/tests/.sandbox/kb/acme-kb
   remote: null
   sync: none
   audience: shared
   purpose: 'Acme Corp''s shared work KB: clients, projects, tickets, meeting notes.
-    Shared with colleagues — only explicit or rule-matched writes.'
+    Shared with colleagues — only explicit or rule-matched writes.
+
+    '
   routing:
     channels: []
     keywords:
@@ -33,9 +35,9 @@ kbs:
     - sprint
 - name: commitments
   tag: commitments
-  path: <HOME>/aos/upstream/tests/.sandbox/kb/commitments
+  path: <KIT>/tests/.sandbox/kb/commitments
   remote: null
-  sync: manual
+  sync: none
   audience: private
   purpose: commitments I have to keep
   routing:

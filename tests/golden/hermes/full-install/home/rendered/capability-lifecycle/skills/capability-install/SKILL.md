@@ -11,7 +11,7 @@ description: 'Installs an aos capability into this harness: reads its briefing, 
   to capability-onboard.'
 metadata:
   aos:
-    origin: capability-lifecycle@0.7.0
+    origin: capability-lifecycle@0.9.1
 ---
 # capability-install
 

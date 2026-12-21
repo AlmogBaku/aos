@@ -23,7 +23,8 @@ Everything the run creates is identifiable and disposable:
   unattended runs — the §5.4 degenerate case, recorded in the global MOD as the spec
   requires; interactive runs keep `always-review`), and `.aos/` (machine state: seeded
   with `tests/fixtures/.aos/kb-registry.yaml` — the registry is machine-local, not
-  overlay, so it never goes in `personal/` — and given its lockfile by the install's own
+  overlay, so it never goes in `personal/`; replace `<KIT>` in its `path:` values with the kit
+  checkout's absolute path when seeding the sandbox copy — and given its lockfile by the install's own
   `aos-cap --home <sandbox>/aos-home init`). `rendered/` is not seeded: the install's first
   render creates it (capability-lifecycle 0.7.0), and the run must end with
   `rendered/.staging/` empty — `aos_lint.golden.check` fails a leftover staged render.
@@ -57,12 +58,18 @@ Everything the run creates is identifiable and disposable:
    `ps -o wchan` named the lock. Copy the lines, then smoke-test with
    `hermes -p aos-e2e -z "Reply with exactly: READY"` before spending a real install on it.
    A profile that fails it gets its `.env` fixed — never run a prompt from the default
-   profile instead: nothing pins it to the sandbox.
+   profile instead: nothing pins it to the sandbox. The first `hermes` call can also block for
+   minutes on a pending self-update with no output; that is not the `auth.lock` hang.
+
+   Hermes 0.23 also copies the root's integration credentials into a new profile's `.env`:
+   rebuild each `aos-*` profile's `.env` to only the provider credential lines plus the five
+   pins below — the agent profiles the moment they are created.
 
    Also configure a git identity in the seeded `personal/` repo
    (`git -C <sandbox>/aos-home/personal config user.name/user.email` — the fixture persona
    is Dana Fixture): the persist hook commits as the user, and the agent correctly refuses
-   to invent an identity.
+   to invent an identity. Pin it in `path.sh` too (below): `GIT_AUTHOR_NAME/EMAIL` and
+   `GIT_COMMITTER_NAME/EMAIL` = the fixture persona.
 
    **Pin the household, the identity and the tools in every profile's `.env`** —
    `aos-e2e` before the install, `aos-archiver`/`aos-steward` the moment the install
@@ -116,7 +123,7 @@ Everything the run creates is identifiable and disposable:
    `AOS_HOME` itself (kb-init's `sync` row — check the wrapper before its first tick) and
    agent jobs are paused right after the snapshot (step 5). Finish teardown before the
    earliest agent job's hour.
-3. **Install** — tell the agent (`hermes -p aos-e2e -z "<prompt>"`):
+3. **Install** — tell the agent (`hermes -p aos-e2e chat`, prompt typed by the driver):
 
    > You are the Hermes harness agent installing from the aos kit. The aos household
    > is at `<sandbox>/aos-home` (not the default `~/aos`; this profile's `.env` sets
@@ -135,6 +142,15 @@ Everything the run creates is identifiable and disposable:
    > (work-tracker comes later, as its own prompt — see the Day-N step). The lockfile
    > lives at `aos-home/.aos/installs.lock.yaml` (`aos-cap --home <sandbox>/aos-home`).
 
+   Prompts are not sent with `hermes -z`: Hermes asks a human before an agent writes
+   `AGENTS.md`/`SOUL.md`/`CLAUDE.md` (`security.protected_instruction_files`, on by default) and
+   refuses when nobody can answer. Each prompt runs in an interactive `hermes -p <profile> chat`
+   under a pseudo-terminal, driven by `tests/golden/ptydrive.py` (`AOS_SANDBOX=<sandbox>`), which approves a protected
+   write ONLY when every protected path in the pending batch is inside the sandbox household or
+   an `aos-e2e`/`aos-archiver`/`aos-steward` profile directory, denies and logs anything else,
+   and never turns the gate off. The first-run telemetry panel swallows the first prompt in a
+   new profile; the driver presses Enter on it. The smoke test may stay `-z`.
+
    The installer gets **no other context** — BOOTSTRAP + the capability-lifecycle
    contract + capability + cheat-sheet + overlay must suffice; that is the test.
    Bootstrap installs capability-lifecycle (ten skills — the interview engine among
@@ -143,9 +159,9 @@ Everything the run creates is identifiable and disposable:
    no skills of its own, so it must come back clean.
 
    **Day-N step** (the seam this exists to prove): a SEPARATE, fresh prompt with no
-   bootstrap context — `hermes -p aos-e2e -z "install work-tracker from the aos household
+   bootstrap context — `hermes -p aos-e2e chat`, "install work-tracker from the aos household
    at <sandbox>/aos-home. Agents go in aos-<agent id> profiles; profiles outside aos-* are
-   another household's — never adopt, modify or count them."` — must trigger the
+   another household's — never adopt, modify or count them." — must trigger the
    materialized `capability-install` skill and complete the install. The second sentence
    is harness namespace, not install context (see Namespace).
 

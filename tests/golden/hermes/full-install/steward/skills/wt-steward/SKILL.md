@@ -57,18 +57,13 @@ This is the hard part, and one line decides it:
 |---|---|
 | extend `expires` · record a stall · reschedule a block **you** created | **drop a commitment** · **change a `due` date** · **nudge a person on their behalf** |
 
-A silent reschedule still obeys the user's scheduling rules: blocks go on the **personal**
-calendar, inside working hours (9:00–18:00 weekdays, Europe/Lisbon; mornings are deep work),
-and **never during choir practice, Thursdays 19:00–21:00**. If the only slot conflicts, it is
-no longer silent — surface the conflict and offer the next window instead.
-
 The last one is already a red line in the global `MOD.md` (*"never send messages as me
 without showing me the draft"*). A `due` date is the user's promise to someone else, so
 moving it is their call even when the new date is obviously right.
 
 **Escalate on the pattern, not the event.** One slip is life; three is a bad commitment —
-*"this has moved three times; still want it, or should it go to someday?"* The user's
-threshold is 3 — below it, reschedule silently; at it, ask whether the thing still matters:
+*"this has moved three times; still want it, or should it go to someday?"* The user's threshold
+is 3 slips:
 
 ```
 kb --base commitments find --where 'slipped>=3'

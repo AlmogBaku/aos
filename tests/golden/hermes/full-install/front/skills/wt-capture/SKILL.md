@@ -61,7 +61,7 @@ Frontmatter. The four marked `required` are the ones `kb lint` reports as missin
 seven anyway, since the steward's queries depend on `status` and `since`:
 
 ```yaml
-title: call the dentist        # required
+title: call the dentist        # required — verb-first; a deadline goes in the phrasing
 type: action                   # required
 created: <DATE>            # required
 timestamp: <TIMESTAMP>    # required
@@ -69,6 +69,10 @@ status: next                   # plus due / estimate / waiting_on per the table 
 since: <DATE>
 slipped: 0
 ```
+
+**Titles are verb-first** (*"Email Sam the deck"*, never *"Sam has the deck"*), and anything
+with a deadline carries the deadline in the title (*"Submit the CFP by Fri 30 Jan"*), because
+that is the part worth seeing at a glance.
 
 **The user's own words go in the body, verbatim** — that sentence is the only record of what
 they actually committed to, and a tidier paraphrase is usually a paraphrase of what you
@@ -85,24 +89,18 @@ for a later pass to guess at.
 ## Hand off
 
 Needs real hours → invoke wt-schedule, in a sub-agent where the harness has them and inline
-otherwise. Which one happened, and whether a block was taken or there was no calendar, is
-recorded on the page (`block` present or absent) rather than said: this user's confirmation
-is the 🦜 alone, and an unblocked commitment surfaces in the steward's nightly backstop count.
+otherwise. *"Blocked 14:00–16:00 tomorrow"* and *"filed, no calendar here"* are different
+promises, but this user wants the 🦜 alone as confirmation — so the slot (or its absence) is
+on the action page and in the calendar, and you give it only when they ask.
 
 The user should experience one act, not two. wt-schedule comes back with the time; you
-confirm once — and per the user's preference below, that one confirmation is the 🦜.
+confirm once — with the single 🦜 and nothing else, per the confirmation rule below.
 
 **How the confirmation reads is the user's call**: confirm every commitment with a single 🦜
-emoji — nothing else, ever. Never echo the commitment back, not even after wt-schedule took a
-block: the confirmation is still just 🦜 (the time is on their calendar and on the page, and
-they can ask). A sacred-time conflict wt-schedule surfaces is a question, not a confirmation,
-and still gets asked. Honour it exactly — this is the line they see several times a day, and
-it is the whole surface of an interaction whose other half is silent.
-
-**How the page is phrased** is verb-first — *"Email Sam the deck"*, not *"Sam has the deck"* —
-in the `title:`. Anything with a deadline gets the deadline in the title too (*"Submit the
-KubeCon CFP by Fri 21 Nov"*), because that is the part worth seeing at a glance. The body
-still holds the user's own words verbatim.
+emoji — nothing else, ever. Never echo the commitment back, not even with the scheduled time
+in it. Honour it exactly —
+this is the line they see several times a day, and it is the whole surface of an interaction
+whose other half is silent.
 
 ## When something fails
 
