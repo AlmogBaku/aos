@@ -46,7 +46,6 @@ expect_files:
   - "front:skills/kb-init/templates/base.yml"
   - "front:skills/kb-adopt/SKILL.md"
   - "front:skills/kb-import/SKILL.md"
-  - "front:skills/kb-import/reference/v1-migration.md"
   # kb archiver-scoped: the entry skill (map + tool); lint is a tool verb now
   - "archiver:skills/kb/SKILL.md"
   - "archiver:SOUL.md"
