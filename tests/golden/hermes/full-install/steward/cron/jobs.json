@@ -3,7 +3,7 @@
     {
       "id": "<ID>",
       "name": "aos:work-tracker:nightly-steward",
-      "prompt": "Before any kb command in this run: export AOS_AGENT=agent:steward AOS_HOME=<KIT>/tests/.sandbox/aos-home (the steward's acting identity — without it every write is committed as agent:main and fails the grants audit).\n\n# nightly-steward\n\n`export AOS_AGENT=agent:steward` before the first `kb` call. Attribution is the enforcement\nsubstrate — the committer of every write is what the weekly grants audit checks — and this\npass runs while nobody is watching, so its edits must be attributable to it rather than to the\nagent the user was last talking to. The tool never refuses on grants, so getting this wrong\nproduces a week of overnight changes indistinguishable from the user's own.\n\nRun the `wt-steward` skill over the commitments base — one base, always private, named in\nthe registry as `commitments`. **One pass per night; never loop.**\n\nClose out per the skill's own report section. `STEWARD: backlog clean.` is only the right\noutput when all five signals AND the backstop are empty; a night with nothing overdue but a\ncommitment stuck waiting still gets a report, never silence.\n\nDelivery on this harness: a non-clean report is delivered to Dana as your final reply. On a\nclean night, reply with exactly two lines — `STEWARD: backlog clean.` then `[SILENT]` — so\nthe line is kept in the run log and nothing is delivered.",
+      "prompt": "# nightly-steward\n\n`export AOS_AGENT=agent:steward` before the first `kb` call. Attribution is the enforcement\nsubstrate — the committer of every write is what the weekly grants audit checks — and this\npass runs while nobody is watching, so its edits must be attributable to it rather than to the\nagent the user was last talking to. The tool never refuses on grants, so getting this wrong\nproduces a week of overnight changes indistinguishable from the user's own.\n\nRun the `wt-steward` skill over the commitments base — one base, always private, named in\nthe registry as `commitments`. **One pass per night; never loop.**\n\nClose out per the skill's own report section. `STEWARD: backlog clean.` is only the right\noutput when all five signals AND the backstop are empty; a night with nothing overdue but a\ncommitment stuck waiting still gets a report, never silence.\n\nHarness wiring (Hermes): run every kb call with `export AOS_HOME=<KIT>/tests/.sandbox/aos-home AOS_AGENT=agent:steward`. On a clean night \"deliver nothing\" means your final response is exactly [SILENT]; any other night, the report is your final response and is delivered to Dana.",
       "skills": [
         "wt-steward",
         "work-tracker"
@@ -52,7 +52,8 @@
       },
       "enabled_toolsets": null,
       "workdir": null,
-      "timezone": "Europe/Lisbon"
+      "timezone": "Europe/Lisbon",
+      "wrap_response": false
     }
   ],
   "updated_at": "<TIMESTAMP>"

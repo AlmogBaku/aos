@@ -9,7 +9,7 @@ description: Upgrades installed aos capabilities by folding the user's uncapture
   personalization rather than adding any.
 metadata:
   aos:
-    origin: capability-lifecycle@0.9.1
+    origin: capability-lifecycle@0.10.0
 ---
 # capability-upgrade
 
@@ -54,13 +54,16 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       enumeration yet) in capitals.
    c. **Re-render into staging.** A `.staging/<id>` left by an abandoned gate goes first:
       `aos-cap discard <id>`. Then `aos-cap render <dir> <skill-id> --out
-      <aos_home>/rendered/.staging/<id>/skills` per declared skill, plus any other subtree the
+      <aos_home>/rendered/.staging/<id>/skills` per skill, and per agent `--agent <agent>
+      --out <aos_home>/rendered/.staging/<id>/agents`, plus any other subtree the
       briefing pins (`adapters/`, say, leaving `__pycache__` and `*.pyc` behind). Then apply fresh upstream × this capability's MOD.md
       (the `capability-lifecycle` skill's `reference/overlay.md`, Which MOD.md) — the same
       transform as install, household rules included — to the staged copy. Interview only
       new or `re_ask` questions. A household path you bake names `rendered/<id>/`, never
       `.staging/`. A skill whose installed name changed is simply absent from the staged
-      tree, and the gate shows it as removed. Then STAGE any native-plan changes per the
+      tree, and the gate shows it as removed; so does a changed agent body, which is
+      rewritten into the identity file for an agent this capability created, never for an
+      adopted one. Then STAGE any native-plan changes per the
       cheat-sheet (load it now if not in context).
    d. GATE: `diff -ruN -x __pycache__ -x '*.pyc' <aos_home>/rendered/<id>
       <aos_home>/rendered/.staging/<id>` — the live render against the staged one, per
@@ -83,20 +86,20 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       makes it re-resolve; the version in the tool's `pyproject.toml` tracks the capability's,
       so a bumped capability is a bumped package.
    f. **Reconcile links, then EXECUTE.** Compare the entry's recorded `links` and
-      `uses_links` with what the fresh manifest declares — each skill's `used_by`, each
-      `uses` row — plus the contract's default for an agent only the user talks to, the
-      cheat-sheet's standing links, and any link a MOD statement sanctions. Declared but missing → stage it. Recorded but not
+      `uses_links` with what the fresh package declares — `aos-cap skills`' placement, each
+      manifest `uses` row — plus the cheat-sheet's standing links, and any link a MOD
+      statement sanctions. Declared but missing → stage it. Recorded but not
       declared → show it and ask; **never drop or move a link silently** — that is how a
       provider's upgrade once broke a consumer for weeks. Another entry's `uses_links` into
       this capability's render are that entry's: never touch them. A link this entry
-      records that another capability's `uses` now declares moves to that capability:
+      records that another capability's `skills:` lines now declare moves to that capability:
       re-record this entry without it first, then the other with `--uses-link` (exit 19
       enforces the order). Then EXECUTE the native plan (links survive a swap
       untouched, because the path is the same — verify, don't assume); a hook whose command or script changed must be
       re-approved and re-verified per the cheat-sheet — the consent was for the old one.
       `aos-cap record <id>` with the full updated set
       (start from `aos-cap show` — `record` replaces the entry wholesale, never call it
-      with a partial list; keep `--source-root`, `--link` and `--uses-link` records), then
+      with a partial list; keep `--source-root`, `--link` and `--uses-link` records, each as `<agent>=<path>`), then
       `aos-cap verify` with no argument, so a link another entry depends on is checked
       too.
    g. Retirement pass (overlay.md, Promote and retire): fresh upstream now

@@ -103,7 +103,7 @@ which is why each is spelled out:
    project` in `frontmatter.extensions`. The page schema is closed, so a field that is not
    declared is a finding on *every* action page. `status` and `project` are as undeclared as
    the six bookkeeping fields; a six-field list looks like a broken install.
-4. **Append two grant rows**, each with `via: work-tracker@0.1.0` so revocation is
+4. **Append two grant rows**, each with `via: work-tracker@<version>` so revocation is
    mechanical:
 
    | subject | object | verbs | notes |

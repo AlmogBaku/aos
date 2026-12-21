@@ -7,7 +7,7 @@ adds your harness's half. Derive it yourself — one frontmatter `mapping` row e
 |---|---|
 | `agent` | isolated persona/workspace primitive (profile, group, agent dir…) |
 | `main` | the assistant the user already talks to |
-| `skill` | where Agent Skills folders load, **per agent** (`used_by` = per-agent placement) |
+| `skill` | where Agent Skills folders load, **per agent** (skill placement is per agent) |
 | `cron` | native cron/job mechanism |
 | `context_block` | identity/instruction files it actually consumes — never invent filenames |
 | `secret` | native store (env file, vault, keychain) |

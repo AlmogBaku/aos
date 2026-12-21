@@ -7,7 +7,7 @@ description: Registers a knowledge tree the user already has as a base and repor
   another KB's content into this one's shape (that is kb-import).
 metadata:
   aos:
-    origin: kb@0.9.0
+    origin: kb@0.10.0
 ---
 # adopt
 

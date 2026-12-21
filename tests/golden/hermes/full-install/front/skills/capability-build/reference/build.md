@@ -10,17 +10,17 @@ Only after Design is approved. Materialize into
 `<aos_home>/personal/capabilities/<id>/` — the user's private repo, where their
 capabilities live until (and unless) they graduate — following the package layout
 every shipped capability uses: `CAPABILITY.md`, `README.md`, `skills/<id>/SKILL.md`
-(the entry skill) plus any further `skills/`, `agents/*.agent.yaml` for every agent
+(the entry skill) plus any further `skills/`, `agents/*/AGENTS.md` for every agent
 Design named, `ONBOARDING.md` + `MOD.example.md` only as a pair, `kb/` only if it
-touches a KB. The persist hook commits it (dated message). The manifest carries the
-`depends` and `uses` rows the approved design gave each agent whose only audience is the
-user (Stage 3, *Depends*).
+touches a KB. The persist hook commits it (dated message). Each agent's `AGENTS.md`
+carries the skill lines the approved design gave it (Stage 3).
 
 **Every agent is declared, never described.** A piece with its own chat, identity or
-toolset is an agent: write its `agents/<id>.agent.yaml` (`workspace: own`), name it in its
-skills' `used_by` and its cron jobs' `agent`, and add a `uses` entry for each other
-capability's skill it loads. "Install into a dedicated profile" in a draft briefing means
-this file is missing — the installer places only what the manifest declares.
+toolset is an agent: write its `agents/<id>/AGENTS.md` (`workspace: own`), put its private
+skills under `agents/<id>/skills/`, name it in its cron jobs' `agent`, and add a
+`<capability>/<skill>` line to its `skills:` for each other capability's skill it loads.
+"Install into a dedicated profile" in a draft briefing means this file is missing — the
+installer places only what the package declares.
 
 **Split mechanism from nuance — same discipline as capability-import, in reverse.**
 Everything personal Intake captured (names, channels, hours, preferences) goes into
@@ -54,7 +54,7 @@ For the skill's own craft — drafting, description triggering, evals — use th
 `skill-creator` skill if it is installed; the aos rules above still win on names.
 
 Before calling it done: run the **capability-review skill** over what you built. The linter
-below validates schema — frontmatter, `used_by`, reference depth — and structurally cannot
+below validates schema — frontmatter, reference depth — and structurally cannot
 check whether the prose you wrote describes a tool that behaves that way, or whether the flow
 holds together. That gap is where most of this kit's recorded defects have lived. Review is
 read-only, so it costs you nothing but the reading.
@@ -63,7 +63,7 @@ Then run the kit linter **against the personal root** —
 `uv run --project <aos_home>/upstream/tools/aos_lint python -m aos_lint.cli --root <aos_home>/personal` (without
 `--root` it lints the kit and reports green on a package it never opened) — the new
 package must add zero errors, and every warning it adds is resolved or justified in its
-briefing (`skill/all-main` means a role exists that nothing is scoped to) — and show the
+briefing — and show the
 user the full file tree plus a one-line summary of each new file.
 
 **Then, the contribute question — judgment-gated, never reflexive.** Run the

@@ -56,11 +56,11 @@ Consequences that bite if you forget them:
   declared skill or agent is a dangling reference — the render fails at exit 18 and CI at
   `skills/ref-dangling` (`agents/ref-dangling` for an agent slot). A leading backslash makes a slot a literal example, unsubstituted
   and unvalidated, which is how the examples in this rule survive being rendered.
-- **A slot names another capability's skill; only `uses` puts it where your agent can load
-  it.** A non-main agent's skills location holds only what is linked into it, so a
+- **A slot names another capability's skill; only a `skills:` line puts it where your agent
+  can load it.** A non-main agent's skills location holds only what is linked into it, so a
   `{{skill: kb/route}}` it reads — in its skills or in a cron prompt it runs — needs
-  `uses: [{capability: kb, skill: route, agents: [<agent>]}]` (`uses/missing`). A file `main`
-  loads too stays silent: main composes through the provider's own `used_by: [main]` link.
+  `kb/route` in that agent's `AGENTS.md` `skills:` (`uses/missing`). A file `main` loads
+  too stays silent: main composes through the provider's own root-skill link.
 - The `metadata.aos.origin` stamp is added by `aos-cap render` at install and never shipped
   upstream. (`skill/origin-tag`)
 
@@ -142,9 +142,10 @@ Every `skills/<id>/` folder must stand alone as a valid Agent Skills folder:
   shows its scope. (`skill/reference-toc`)
 - Scripts are executed, never loaded as context. Say which you mean: "run
   `analyze.py`" vs "see `analyze.py` for the algorithm". Forward slashes in every path.
-- `used_by` names only this capability's own agents (or `main`), and every skill declares
-  it — an agent never loads a skill it was not given. (`skill/used-by`, `skill/used-by-ref`)
-  Another capability's skill reaches your agent only through `uses`. (`uses/*`)
+- A skill is found by presence: `skills/<id>/` goes to `main`, `agents/<agent>/skills/<id>/`
+  to that agent only — an agent never loads a skill it was not given. Another capability's
+  skill reaches your agent only through a `<capability>/<skill-id>` line in its `skills:`.
+  (`uses/missing`)
 
 ## Where knowledge goes — only the skill folder travels
 
@@ -176,7 +177,7 @@ Consequences worth stating, because each one was a real bug:
   name, not the source id, so climbing out of the skill folder breaks even when the path
   looks right in the repo. (`skill/no-cross-path`)
 - When you write a path for the *user's* tree — a KB's `.kb/pending/`, a draft's
-  `agents/<name>.agent.yaml` — say once which root it is relative to. Those are data
+  `agents/<name>/AGENTS.md` — say once which root it is relative to. Those are data
   locations, not load targets, and an unrooted one is a guess.
 
 ## Where `skill-creator` fits
@@ -186,7 +187,7 @@ CAPABILITY.md) and owns **generic skill craft**: drafting a skill, tuning a desc
 triggering, running evals, packaging. Use it when writing or improving a skill's content.
 
 It knows nothing about aos, so this file owns everything above: installed names and the
-prefix, the uniqueness gate, action-vs-role naming, the entry-skill rule, `used_by`
+prefix, the uniqueness gate, action-vs-role naming, the entry-skill rule, skill
 scoping, `{{mod}}` slots, and the overlay family. **Where the two disagree about a name,
 this file wins** — aos installed names are computed, not chosen. If `skill-creator` is
 absent (no network, no plugin mechanism), nothing here changes; it is an aid, not a gate.

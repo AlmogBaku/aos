@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# aos:kb:sync — kb@0.9.0 exec job; no model wakes up.
+# aos:kb:sync — exec job, no model. Silent on success; prints only when sync needs attention.
 export AOS_AGENT=agent:archiver
 export AOS_HOME=<KIT>/tests/.sandbox/aos-home
-exec <KIT>/tests/.sandbox/uv/tools/aos-kb/bin/kb sync --all
+out=$("<KIT>/tests/.sandbox/uv/bin/kb" sync --all 2>&1) || { echo "kb sync needs attention:"; echo "$out"; exit 1; }
