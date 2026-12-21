@@ -72,7 +72,8 @@ the overlay doctrine, and the Experience rules. Then:
    manifest `uses` row: the provider's recorded render from `aos-cap show <provider>` →
    each listed agent's skills location, under `installed_name`; a path another entry or a stranger holds →
    stop), cron jobs
-   (`aos:<cap>:<cron-id>`, single-owner check first), context blocks (markers), config
+   (`aos:<cap>:<cron-id>`, single-owner check first), context blocks (markers), MCP servers (`aos-cap mcps <dir>` → each listed agent, per
+   `mapping.mcp`), config
    keys, the capability's own tool install line — plus the cheat-sheet's
    standing links, and whatever the root MOD's household
    rules add to each agent this install creates or adopts (the `capability-lifecycle` skill's

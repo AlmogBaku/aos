@@ -323,7 +323,9 @@ class PackageFormatTest(unittest.TestCase):
         mf.write_text(mf.read_text().replace("---\n# democap", "mcps: [a]\n---\n# democap"))
         self.rejected("mcps must be a mapping")
         mf.write_text(mf.read_text().replace("mcps: [a]", "mcps: {search: {url: x}}"))
-        self.assertEqual(self.data()["mcps"], {"search": {"url": "x"}})
+        self.assertEqual(self.data()["mcps"], [
+            {"name": "search", "agents": ["main"], "definition": {"url": "x"},
+             "source": "democap"}])
 
     # -- skills found by presence ------------------------------------------
     def test_root_and_agent_private_skills_are_discovered(self):
@@ -355,11 +357,12 @@ class PackageFormatTest(unittest.TestCase):
     # -- agents found by presence ------------------------------------------
     def test_agent_folder_is_discovered_with_its_wiring(self):
         self.agent("model_class: strong\ntools: [web]\nworkspace: shared\n"
-                   "mcps: {search: {}}\nx-vendor: 1\n")
+                   "mcps: {search: {url: 'https://x'}}\nx-vendor: 1\n")
         row = self.data()["agents"][0]
         self.assertEqual(row, {"id": "archiver", "installed_name": "demo-archiver",
                                "model_class": "strong", "tools": ["web"],
-                               "workspace": "shared", "mcps": {"search": {}}})
+                               "workspace": "shared",
+                               "mcps": {"search": {"url": "https://x"}}})
 
     def test_an_agent_folder_without_agents_md_is_rejected(self):
         (self.cap / "agents" / "ghost").mkdir()
@@ -1911,6 +1914,336 @@ class SlotTest(unittest.TestCase):
         r = self.render(cap, "kbc")
         self.assertEqual(r.returncode, 18, r.stdout + r.stderr)
         self.assertFalse((self.out / "kbc").exists(), "a partial render survived")
+
+
+class McpTest(unittest.TestCase):
+    """`mcps:` declarations, the derived `mcps` rows, the `mcps` verb and the
+    `{{tool: <server>/<tool>}}` slot. Mirrors `aos_cap.mcps`, `aos_cap.sheets` and
+    `aos_cap.slots`."""
+
+    SHEET_REL = "capabilities/capability-lifecycle/skills/capability-lifecycle/reference"
+    HERMES = ("---\nharness: hermes\nmapping:\n  mcp:\n    primitive: servers in config\n"
+              "    tool_name: \"mcp__{server}__{tool}\"\n"
+              "    sanitize: \"[^A-Za-z0-9_]\"\n---\n# Hermes\n")
+    NANOBOT = ("---\nharness: nanobot\nmapping:\n  mcp:\n    primitive: tools.mcpServers\n"
+               "    tool_name: \"mcp_{server}_{tool}\"\n---\n# Nanobot\n")
+    NOTOOL = "---\nharness: codex\nmapping:\n  mcp:\n    support: unknown\n---\n# Codex\n"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name) / "home"
+        (self.home / ".aos").mkdir(parents=True)
+        self.out = Path(self.tmp.name) / "renders"
+        self.sheet("hermes", self.HERMES)
+        self.sheet("nanobot", self.NANOBOT)
+        self.sheet("codex", self.NOTOOL)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sheet(self, runtime, text, root=None):
+        d = (root or self.home / "upstream") / self.SHEET_REL
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"harness-{runtime}.md").write_text(text)
+
+    def cap(self, cap_id="democap", mcps=None, agents=None, root="upstream", skills=None,
+            **kw):
+        """`mcps` is manifest-level YAML text; `agents` maps agent id -> its mcps YAML."""
+        cap = write_cap(self.home, cap_id, skills or [cap_id], root=root, **kw)
+        if mcps:
+            mf = cap / "CAPABILITY.md"
+            mf.write_text(mf.read_text().replace("\n---\n#", f"\nmcps:\n{mcps}---\n#", 1))
+        for a, text in (agents or {}).items():
+            write_agent(cap, a, front=f"model_class: balanced\nmcps:\n{text}")
+        return cap
+
+    def manifest(self, cap):
+        return run(["--home", str(self.home), "manifest", str(cap)])
+
+    def data(self, cap):
+        r = self.manifest(cap)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def rejected(self, cap, *needles):
+        r = self.manifest(cap)
+        self.assertEqual(r.returncode, 12, r.stdout + r.stderr)
+        for n in needles:
+            self.assertIn(n, r.stderr)
+
+    # -- declaration -------------------------------------------------------
+    def test_a_url_server_is_valid(self):
+        cap = self.cap(mcps="  docs-search:\n    url: \"https://x/${PORT}/{{mod: path}}\"\n"
+                            "    headers: {Authorization: 'Bearer ${TOKEN}'}\n    auth: oauth\n")
+        row = self.data(cap)["mcps"][0]
+        self.assertEqual(row["name"], "docs-search")
+        self.assertEqual(row["definition"]["url"], "https://x/${PORT}/{{mod: path}}")
+
+    def test_a_command_server_is_valid(self):
+        cap = self.cap(mcps="  local:\n    command: <aos_home>/bin/srv\n"
+                            "    args: [--port, '1']\n    env: {KEY: '${KEY}'}\n")
+        self.assertEqual(self.data(cap)["mcps"][0]["definition"]["args"], ["--port", "1"])
+
+    def test_both_or_neither_of_url_and_command_is_rejected(self):
+        self.rejected(self.cap(mcps="  a:\n    url: https://x\n    command: y\n"),
+                      "mcps.a", "exactly one of")
+        self.rejected(self.cap("c2", mcps="  a:\n    args: [x]\n"), "exactly one of")
+
+    def test_an_unknown_key_is_rejected(self):
+        self.rejected(self.cap(mcps="  a:\n    url: https://x\n    transport: sse\n"),
+                      "mcps.a: unknown key 'transport'")
+
+    def test_args_and_env_need_command_and_headers_and_auth_need_url(self):
+        self.rejected(self.cap(mcps="  a:\n    url: https://x\n    args: [y]\n"),
+                      "mcps.a: args only with command")
+        self.rejected(self.cap("c2", mcps="  a:\n    url: https://x\n    env: {A: b}\n"),
+                      "env only with command")
+        self.rejected(self.cap("c3", mcps="  a:\n    command: x\n    headers: {A: b}\n"),
+                      "headers only with url")
+        self.rejected(self.cap("c4", mcps="  a:\n    command: x\n    auth: oauth\n"),
+                      "auth only with url")
+
+    def test_value_types_are_checked(self):
+        self.rejected(self.cap(mcps="  a:\n    command: x\n    args: [1]\n"),
+                      "args must be a list of strings")
+        self.rejected(self.cap("c2", mcps="  a:\n    command: x\n    env: {A: 1}\n"),
+                      "env must map names to strings")
+        self.rejected(self.cap("c3", mcps="  a:\n    url: [x]\n"), "url must be a string")
+
+    def test_a_bad_server_name_is_rejected(self):
+        self.rejected(self.cap(mcps="  Bad_Name:\n    url: https://x\n"), "Bad_Name")
+
+    def test_a_bad_auth_value_is_rejected(self):
+        self.rejected(self.cap(mcps="  a:\n    url: https://x\n    auth: basic\n"),
+                      "auth must be 'oauth'")
+
+    def test_a_definition_that_is_neither_mapping_nor_reference_is_rejected(self):
+        self.rejected(self.cap(mcps="  a: just-text\n"), "mcps.a")
+
+    def test_an_agent_level_server_is_validated_too(self):
+        cap = self.cap(agents={"archiver": "  a:\n    url: https://x\n    args: [y]\n"})
+        self.rejected(cap, "agents/archiver/AGENTS.md: mcps.a: args only with command")
+
+    # -- references --------------------------------------------------------
+    def provider(self, mcps="  search:\n    url: https://p/mcp\n", **kw):
+        return self.cap("provcap", mcps=mcps, **kw)
+
+    def test_a_reference_resolves_to_the_providers_definition(self):
+        self.provider()
+        cap = self.cap("mine", mcps="  search: provcap/search\n", root="personal")
+        data = self.data(cap)
+        self.assertEqual(data["mcps"], [
+            {"name": "search", "agents": ["main"], "definition": {"url": "https://p/mcp"},
+             "source": "provcap"}])
+        self.assertEqual(data["requires"], ["provcap"])
+
+    def test_a_reference_may_be_filed_under_another_local_name(self):
+        self.provider()
+        cap = self.cap("mine", mcps="  web: provcap/search\n")
+        self.assertEqual(self.data(cap)["mcps"][0]["name"], "web")
+
+    def test_an_unresolvable_reference_is_rejected(self):
+        self.rejected(self.cap(mcps="  a: ghostcap/search\n"), "ghostcap")
+
+    def test_a_reference_to_a_server_the_provider_does_not_declare_is_rejected(self):
+        self.provider()
+        self.rejected(self.cap("mine", mcps="  a: provcap/other\n"), "provcap", "other")
+
+    def test_a_reference_to_an_agent_level_server_is_rejected(self):
+        self.provider(mcps=None, agents={"archiver": "  hidden:\n    url: https://p\n"})
+        self.rejected(self.cap("mine", mcps="  a: provcap/hidden\n"), "provcap", "hidden")
+
+    def test_a_reference_to_the_own_capability_is_rejected(self):
+        self.rejected(self.cap(mcps="  a:\n    url: https://x\n  b: democap/a\n"),
+                      "names this capability")
+
+    def test_a_reference_must_be_capability_slash_server(self):
+        self.rejected(self.cap(mcps="  a: x/y/z\n"), "mcps.a")
+
+    # -- derived rows ------------------------------------------------------
+    def test_conflicting_definitions_for_one_name_are_rejected(self):
+        cap = self.cap(mcps="  a:\n    url: https://x\n",
+                       agents={"archiver": "  a:\n    url: https://y\n"})
+        self.rejected(cap, "mcps.a", "declared twice")
+        cap = self.cap("c2", agents={"one": "  a:\n    url: https://x\n",
+                                     "two": "  a:\n    command: y\n"})
+        self.rejected(cap, "mcps.a", "declared twice")
+
+    def test_an_identical_declaration_repeated_is_merged(self):
+        decl = "  a:\n    url: https://x\n"
+        cap = self.cap(mcps=decl, agents={"zeta": decl, "archiver": decl})
+        self.assertEqual(self.data(cap)["mcps"], [
+            {"name": "a", "agents": ["main", "archiver", "zeta"],
+             "definition": {"url": "https://x"}, "source": "democap"}])
+
+    def test_agent_level_servers_go_to_that_agent_only(self):
+        cap = self.cap(mcps="  m:\n    command: x\n",
+                       agents={"archiver": "  z:\n    url: https://z\n"})
+        rows = {r["name"]: r["agents"] for r in self.data(cap)["mcps"]}
+        self.assertEqual(rows, {"m": ["main"], "z": ["archiver"]})
+
+    def test_a_reference_repeated_on_agents_is_merged_and_requires_once(self):
+        self.provider()
+        cap = self.cap("mine", mcps="  search: provcap/search\n",
+                       agents={"archiver": "  search: provcap/search\n"})
+        data = self.data(cap)
+        self.assertEqual(data["mcps"][0]["agents"], ["main", "archiver"])
+        self.assertEqual(data["requires"], ["provcap"])
+
+    def test_no_mcps_gives_an_empty_list(self):
+        self.assertEqual(self.data(self.cap())["mcps"], [])
+
+    # -- the verb ----------------------------------------------------------
+    def mcps(self, cap, *extra):
+        return run(["--home", str(self.home), "mcps", str(cap), *extra])
+
+    def test_the_mcps_verb_prints_one_tab_separated_line_per_row(self):
+        self.provider()
+        cap = self.cap("mine", mcps="  search: provcap/search\n  loc:\n    command: srv\n",
+                       agents={"archiver": "  z:\n    url: https://z\n"})
+        r = self.mcps(cap)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines(), [
+            "loc\tmain\tsrv\tmine", "search\tmain\thttps://p/mcp\tprovcap",
+            "z\tarchiver\thttps://z\tmine"])
+
+    def test_the_mcps_verb_json(self):
+        cap = self.cap(mcps="  a:\n    url: https://x\n")
+        r = self.mcps(cap, "--json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), {"capability": "democap", "mcps": [
+            {"name": "a", "agents": ["main"], "definition": {"url": "https://x"},
+             "source": "democap"}]})
+
+    def test_the_mcps_verb_rejects_an_invalid_manifest(self):
+        cap = self.cap(mcps="  a:\n    url: https://x\n    command: y\n")
+        self.assertEqual(self.mcps(cap).returncode, 12)
+
+    # -- the {{tool:}} slot ------------------------------------------------
+    def slot_cap(self, text="Call {{tool: docs-search/find-page}}.\n", cap_id="democap",
+                 **kw):
+        kw.setdefault("mcps", "  docs-search:\n    url: https://x\n")
+        cap = self.cap(cap_id, **kw)
+        path = cap / "skills" / cap_id / "SKILL.md"
+        path.write_text(SKILL_MD.format(name=cap_id).replace("body\n", text))
+        return cap
+
+    def render(self, cap, *extra, home=True):
+        args = ["--home", str(self.home)] if home else []
+        args += ["render", str(cap), cap.name, "--out", str(self.out), *extra]
+        return run(args)
+
+    def rendered(self, name="democap"):
+        return (self.out / name / "SKILL.md").read_text()
+
+    def record(self, runtime, sheet=None):
+        rec = {"harness": runtime, "sheet": str(sheet or ""), "cli": None}
+        (self.home / ".aos" / "harness.yml").write_text(yaml.safe_dump(rec))
+
+    def test_the_tool_slot_resolves_with_harness_and_sanitizes_both_parts(self):
+        r = self.render(self.slot_cap(), "--harness", "hermes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Call mcp__docs_search__find_page.", self.rendered())
+
+    def test_the_tool_slot_without_sanitize_keeps_the_names(self):
+        r = self.render(self.slot_cap(), "--harness", "nanobot")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Call mcp_docs-search_find-page.", self.rendered())
+
+    def test_the_tool_slot_uses_the_recorded_harness(self):
+        self.record("hermes", self.home / "upstream" / self.SHEET_REL / "harness-hermes.md")
+        r = self.render(self.slot_cap())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("mcp__docs_search__find_page", self.rendered())
+
+    def test_the_recorded_harness_falls_back_to_the_kit_sheet(self):
+        self.record("hermes", self.home / "rendered" / "nope.md")
+        r = self.render(self.slot_cap())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("mcp__docs_search__find_page", self.rendered())
+
+    def test_the_harness_option_wins_over_the_record(self):
+        self.record("nanobot")
+        r = self.render(self.slot_cap(), "--harness", "hermes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("mcp__docs_search__find_page", self.rendered())
+
+    def test_a_bare_kit_clone_serves_the_sheet_beside_the_capability(self):
+        kit = Path(self.tmp.name) / "kit"
+        self.sheet("hermes", self.HERMES, root=kit)
+        cap = kit / "capabilities" / "democap"
+        (cap / "skills" / "democap").mkdir(parents=True)
+        (cap / "CAPABILITY.md").write_text(
+            "---\nid: democap\nversion: 1.0.0\ntags: [usecase]\nsummary: s.\n"
+            "mcps:\n  docs-search:\n    url: https://x\n---\n# democap\n")
+        (cap / "README.md").write_text("# democap\n")
+        (cap / "skills" / "democap" / "SKILL.md").write_text(
+            SKILL_MD.format(name="democap").replace("body\n", "{{tool: docs-search/q}}\n"))
+        r = run(["render", str(cap), "democap", "--out", str(self.out), "--harness", "hermes"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("mcp__docs_search__q", self.rendered())
+
+    def test_an_escaped_tool_slot_stays_literal_and_is_not_validated(self):
+        cap = self.slot_cap("Write \\{{tool: ghost/x}} and {{tool: docs-search/y}}.\n")
+        r = self.render(cap, "--harness", "hermes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Write {{tool: ghost/x}} and mcp__docs_search__y.", self.rendered())
+
+    def test_an_escaped_tool_slot_alone_needs_no_harness(self):
+        r = self.render(self.slot_cap("Write \\{{tool: a/b}}.\n"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("{{tool: a/b}}", self.rendered())
+
+    def test_a_tool_slot_naming_an_undeclared_server_exits_18(self):
+        r = self.render(self.slot_cap("{{tool: ghost/x}}\n"), "--harness", "hermes")
+        self.assertEqual(r.returncode, 18, r.stderr)
+        self.assertIn("ghost", r.stderr)
+        self.assertFalse((self.out / "democap").exists())
+
+    def test_a_referenced_server_is_a_declared_server(self):
+        self.cap("provcap", mcps="  search:\n    url: https://p\n")
+        cap = self.slot_cap("{{tool: search/q}}\n", cap_id="mine",
+                            mcps="  search: provcap/search\n")
+        r = self.render(cap, "--harness", "hermes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("mcp__search__q", self.rendered("mine"))
+
+    def test_a_tool_slot_with_no_harness_known_exits_20(self):
+        cap = self.slot_cap()
+        r = self.render(cap)
+        self.assertEqual(r.returncode, 20, r.stderr)
+        self.assertIn("harness", r.stderr)
+        self.assertFalse((self.out / "democap").exists())
+        self.assertEqual(self.render(cap, home=False).returncode, 20)
+
+    def test_a_sheet_without_tool_name_exits_18_naming_the_sheet(self):
+        r = self.render(self.slot_cap(), "--harness", "codex")
+        self.assertEqual(r.returncode, 18, r.stderr)
+        self.assertIn("harness-codex.md", r.stderr)
+        self.assertFalse((self.out / "democap").exists())
+
+    def test_an_unknown_harness_has_no_sheet_and_exits_20(self):
+        r = self.render(self.slot_cap(), "--harness", "ghost")
+        self.assertEqual(r.returncode, 20, r.stderr)
+
+    def test_an_agent_render_resolves_the_tool_slot(self):
+        cap = self.cap()
+        write_agent(cap, "archiver", front="model_class: balanced\nmcps:\n"
+                    "  docs-search:\n    url: https://x\n",
+                    body="Use {{{{tool: docs-search/find}}}}.\n")
+        r = run(["--home", str(self.home), "render", str(cap), "--agent", "archiver",
+                 "--out", str(self.out), "--harness", "nanobot"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Use mcp_docs-search_find.",
+                      (self.out / "archiver" / "AGENTS.md").read_text())
+
+    def test_a_render_with_no_tool_slot_needs_no_harness(self):
+        cap = self.slot_cap("plain\n")
+        r = self.render(cap)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("plain", self.rendered())
+        r = self.render(cap, "--harness", "ghost", "--force")
+        self.assertEqual(r.returncode, 0, r.stderr)
 
 
 class UsesTest(unittest.TestCase):

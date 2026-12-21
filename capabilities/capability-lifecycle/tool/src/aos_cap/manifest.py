@@ -18,6 +18,7 @@ from .names import (
     declared_agent_ids, discovered_skills, effective_prefix, installed_name, name_errors,
     resolve_capability,
 )
+from .mcps import mcp_rows
 
 
 def validated_manifest(cap_dir: Path) -> dict:
@@ -127,6 +128,9 @@ def validated_manifest(cap_dir: Path) -> dict:
     skills = _skill_rows(cap_dir, prefix, errs)
     agents, uses = _agent_rows(cap_dir, prefix, skills, errs)
 
+    mcps, mcp_caps = mcp_rows(cap_dir, data.get("mcps"),
+                              {a["id"]: a["mcps"] for a in agents if "mcps" in a}, errs)
+
     kb = data.get("kb") or {}
     if not isinstance(kb, dict):
         errs.append("kb must be a mapping")
@@ -149,8 +153,9 @@ def validated_manifest(cap_dir: Path) -> dict:
             print(f"aos-cap: manifest: {e}", file=sys.stderr)
         sys.exit(Exit.MANIFEST_INVALID)
     requires = sorted({str(d) for d in (depends.get("capabilities") or [])}
-                      | {u["capability"] for u in uses})
-    return {**data, "skills": skills, "agents": agents, "uses": uses, "requires": requires}
+                      | {u["capability"] for u in uses} | mcp_caps)
+    return {**data, "skills": skills, "agents": agents, "uses": uses, "mcps": mcps,
+            "requires": requires}
 
 
 def _skill_rows(cap_dir: Path, prefix: str, errs: list[str]) -> list[dict]:

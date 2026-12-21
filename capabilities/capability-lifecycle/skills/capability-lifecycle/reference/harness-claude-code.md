@@ -41,6 +41,9 @@ mapping:
   session:
     support: unknown
     note: "research 2026-10-20: open via `claude --bg --name <title> <prompt>` (listed in the resume picker as bg; full id via `claude agents --json`); continue via `claude -p --resume <session_id> <prompt>`; `claude -p` sessions are hidden from the picker — not template-shaped yet (code.claude.com/docs/en/sessions, /agent-view, /headless)"
+  mcp:
+    support: unknown
+    note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
   plan_mode:
     primitive: native (Shift+Tab toggle, or harness starts in it)
   calendar.read:

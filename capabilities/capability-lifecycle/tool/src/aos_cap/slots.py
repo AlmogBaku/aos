@@ -1,4 +1,4 @@
-"""{{skill:}} and {{agent:}} slot resolution — §2.5's computed names, applied to prose.
+"""{{skill:}}, {{agent:}} and {{tool:}} slot resolution — §2.5's computed names, applied to prose.
 
 Installed names are COMPUTED, so shipped prose carries a slot, never a literal:
 `{{skill: <id>}}` / `{{agent: <id>}}` for this capability's own, `{{skill: <cap>/<id>}}`
@@ -29,11 +29,12 @@ from .names import (
 # hold: "a backslash before any {{...}} slot makes it a literal example."
 SKILL_SLOT = re.compile(r"(?<!\\)\{\{skill:\s*([a-z0-9-]+)(?:/([a-z0-9-]+))?\s*\}\}")
 AGENT_SLOT = re.compile(r"(?<!\\)\{\{agent:\s*([a-z0-9-]+)(?:/([a-z0-9-]+))?\s*\}\}")
-ESCAPED_SLOT = re.compile(r"\\(\{\{(?:skill|agent|mod):[^}]*\}\})")
+TOOL_SLOT = re.compile(r"(?<!\\)\{\{tool:\s*([a-z0-9]+(?:-[a-z0-9]+)*)/([^\s{}/]+)\s*\}\}")
+ESCAPED_SLOT = re.compile(r"\\(\{\{(?:skill|agent|tool|mod):[^}]*\}\})")
 
 
-def resolve_slots(text: str, cap_dir: Path, manifest: dict,
-                  rel: str) -> tuple[str, list[str]]:
+def resolve_slots(text: str, cap_dir: Path, manifest: dict, rel: str,
+                  tool_names=None) -> tuple[str, list[str]]:
     """(rewritten text, errors). `rel` is how the file is named in an error message.
 
     Order matters: skills, then agents, then the unescape LAST — so an escaped slot was
@@ -86,13 +87,30 @@ def resolve_slots(text: str, cap_dir: Path, manifest: dict,
             return slot
         return installed_name(target_cap, prefix, target_id)
 
+    servers = {r["name"] for r in manifest.get("mcps") or []}
+
+    def resolve_tool(m: "re.Match[str]") -> str:
+        if m.group(1) not in servers:
+            errors.append(f"{rel}: {m.group(0)} names no declared MCP server — "
+                          f"{cap_id} declares {sorted(servers) or 'none'}")
+            return m.group(0)
+        return tool_names.name(m.group(1), m.group(2))
+
+    if tool_names is not None:
+        text = TOOL_SLOT.sub(resolve_tool, text)
     text = SKILL_SLOT.sub(lambda m: resolve(m, "skill"), text)
     text = AGENT_SLOT.sub(lambda m: resolve(m, "agent"), text)
     text = ESCAPED_SLOT.sub(r"\1", text)
     return text, errors
 
 
-def resolve_tree(root: Path, cap_dir: Path, manifest: dict) -> list[str]:
+def has_tool_slot(root: Path) -> bool:
+    """Does any `*.md` under a render carry an unescaped `{{tool:}}` slot?"""
+    return any(TOOL_SLOT.search(p.read_text()) for p in sorted(Path(root).rglob("*.md"))
+               if p.is_file() and not p.is_symlink())
+
+
+def resolve_tree(root: Path, cap_dir: Path, manifest: dict, tool_names=None) -> list[str]:
     """Resolve every `*.md` under a render in place. Returns the accumulated errors —
     the caller decides what a dangling slot costs (render: exit 18, after removing the
     half-substituted directory)."""
@@ -101,11 +119,13 @@ def resolve_tree(root: Path, cap_dir: Path, manifest: dict) -> list[str]:
         if not path.is_file() or path.is_symlink():
             continue
         text = path.read_text()
-        out, errs = resolve_slots(text, cap_dir, manifest, str(path.relative_to(root)))
+        out, errs = resolve_slots(text, cap_dir, manifest, str(path.relative_to(root)),
+                                 tool_names)
         errors.extend(errs)
         if out != text:
             path.write_text(out)
     return errors
 
 
-__all__ = ["SKILL_SLOT", "AGENT_SLOT", "ESCAPED_SLOT", "resolve_slots", "resolve_tree"]
+__all__ = ["SKILL_SLOT", "AGENT_SLOT", "TOOL_SLOT", "ESCAPED_SLOT", "has_tool_slot",
+           "resolve_slots", "resolve_tree"]

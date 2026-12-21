@@ -84,7 +84,8 @@ def main(argv=None) -> int:
     for want in ("missing key `source`", "status `maybe-later`", "`rules` must be a list",
                  "mapping.email is missing", "mapping.teleportation is not a row",
                  "exactly one of `primitive`", "support `maybe`", "names what to install",
-                 "`instead:`", "`continue` is missing"):
+                 "`instead:`", "`continue` is missing", "`tool_name` must be a template",
+                 "`sanitize` must be a regex"):
         if not any(want in m for m in key_msgs):
             print(f"selftest FAILED — cheatsheet/key never said: {want}", file=sys.stderr)
             return 1

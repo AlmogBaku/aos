@@ -120,6 +120,14 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   harnesses resolve links only if `<aos_home>/rendered` is mounted read-only — the cheat-sheet's
   Materialization guide says how; without the mount, stop and say so (never fall back to
   copying: one canonical render, everywhere).
+- **MCP servers are declared, and their tools are slots.** `mcps:` in the manifest gives a
+  server to the agent the capability is given to; in an agent's `AGENTS.md`, to that agent
+  only (`url` or `command`, or `<capability>/<server>` for one another capability declares).
+  `aos-cap mcps <cap-dir>` prints who gets what; register each per the cheat-sheet's
+  `mapping.mcp` and record the config key. Prose names a tool as `\{{tool: <server>/<tool>}}`
+  and the render writes the harness's own name for it, from the recorded harness's sheet
+  (`--harness <runtime>` overrides); a sheet with no pattern fails the render (exit 18)
+  rather than guess. Secrets stay `${VAR}` names — values go to the harness store.
 - **Agents render too.** `aos-cap render <cap-dir> --agent <agent> --out
   <aos_home>/rendered/.staging/<capability>/agents` writes
   `rendered/<capability>/agents/<agent>/` (`AGENTS.md` + job prompts, slots resolved)

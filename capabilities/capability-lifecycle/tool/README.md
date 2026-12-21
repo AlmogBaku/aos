@@ -12,15 +12,15 @@ uvx --from <aos_home>/upstream/capabilities/capability-lifecycle/tool aos-cap --
 ```
 
 Verbs: `manifest <dir>` · `skills <dir> [--check] [--harness-skills DIR]× [--json]` ·
-`agents <dir> [--check] [--json]` ·
-`render <dir> <skill-id> --out DIR [--force]` · `init` ·
+`agents <dir> [--check] [--json]` · `mcps <dir> [--json]` ·
+`render <dir> <skill-id> --out DIR [--force] [--harness <runtime>]` · `init` ·
 `record <cap> --version … --source-root upstream|personal|<org> --artifact …× --link <agent>=<path>× --uses-link <agent>=<path>× --job …× --config-key …× --env-line …× --script …×` ·
 `rehash <cap>` (refresh recorded hashes in place) · `verify [<cap>]` · `show <cap> [--agent <agent>]` ·
 `list` · `remove <cap>` · `harness set <runtime> [--source PATH] [--sheet PATH]` · `harness show` ·
 `swap <cap>` · `discard <cap>`. Household discovery: `--home` > `$AOS_HOME` > `~/aos`. Exit codes: 0 ok · 1 generic (init over an existing lockfile) · 12 manifest
 invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing / not a symlink ·
-17 skill- or agent-name collision · 18 unresolvable `{{skill:}}`/`{{agent:}}` slot ·
-19 a link another entry already records · 20 no harness recorded · 21 not a capability id,
+17 skill- or agent-name collision · 18 unresolvable `{{skill:}}`/`{{agent:}}`/`{{tool:}}` slot ·
+19 a link another entry already records · 20 no harness recorded (or none known for a `{{tool:}}` slot) · 21 not a capability id,
 or a symlinked render directory · 22 nothing staged · 23 the staged render bakes its own
 staging path or drops a linked target · 24 a path the layout forbids there · 26 an
 interrupted swap was put back · 27 `remove` while another entry still links into the render.
@@ -118,6 +118,11 @@ under the render:
 | `{{skill: <id>}}` | this capability's skill, at its installed name |
 | `{{agent: <id>}}` | this capability's agent — same prefix; agents share one flat namespace with skills |
 | `{{skill: <cap>/<id>}}` · `{{agent: <cap>/<id>}}` | another capability's, at *its* prefix |
+| `{{tool: <server>/<tool>}}` | the harness's name for that MCP tool; `<server>` must be declared or referenced in `mcps:` (exit 18) |
+
+`{{tool:}}` reads `mapping.mcp` (`tool_name`, optional `sanitize`) of the cheat-sheet for
+`--harness <runtime>`, else the recorded harness (exit 20 if neither; exit 18 if the sheet has
+no `tool_name`). Text with no `{{tool:}}` slot needs no harness.
 
 A leading backslash makes the slot a literal example: `\{{skill: <id>}}` renders as
 `{{skill: <id>}}`, neither substituted nor validated (the same escape works for

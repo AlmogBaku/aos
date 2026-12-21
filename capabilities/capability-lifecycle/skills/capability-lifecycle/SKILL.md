@@ -41,7 +41,7 @@ backslash-escaped slot stays literal, which is how this sentence survives its ow
 | your harness's mapping | `reference/harness-<harness-runtime>.md` — frontmatter `mapping` (one row per aos concept and `depends.host` word) plus the harness's judgment; an aid, not a gate: loaded per operation, never standing context; none → `reference/no-cheatsheet.md` |
 
 Manifest quick facts: CAPABILITY.md frontmatter is strict-typed (`aos-cap manifest <dir>` parses and validates it — its
-errors name the field and rule); the fields are `id · version · tags · summary · depends · cron · skill_prefix · kb`
+errors name the field and rule); the fields are `id · version · tags · summary · depends · cron · skill_prefix · kb · mcps`
 (a `cron` entry: `id · expr · agent · prompt_ref · exec · degraded`), `x-*` reserved for
 extensions; the prose below the frontmatter is the installer's briefing, never runtime context. Skills are found by
 presence: `skills/<id>/SKILL.md` goes to the agent the capability is given to (`main` unless the install names

@@ -39,6 +39,9 @@ mapping:
   session:
     support: unknown
     note: "research 2026-10-20: `codex exec` sessions have no title and are hidden from the default resume picker; continue via `codex exec resume <session_id> <prompt>`; titled sessions need the app-server protocol (github.com/openai/codex codex-rs/exec, codex-rs/tui); an in-session /fork exists besides `codex fork --last` (cwd-filtered)"
+  mcp:
+    support: unknown
+    note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
   plan_mode:
     primitive: native plan mode (when available); prompt-enforce the gate if absent
   calendar.read:

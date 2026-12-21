@@ -1,7 +1,7 @@
 """`render` — the one verb that materializes a skill or an agent: copy the skill's folder
 to `<out>/<installed-name>/` and stamp its frontmatter, or (`--agent`) copy the agent's
 folder minus its `skills/` to `<out>/<agent>/` unstamped; either way resolve the
-`{{skill:}}`/`{{agent:}}` name slots the prose carries. Mechanical and idempotent;
+`{{skill:}}`/`{{agent:}}`/`{{tool:}}` slots the prose carries. Mechanical and idempotent;
 the only judgment anywhere near it is the caller's choice of `--out`, which is exactly
 why most of this module is the guard that rejects a destination inside the package."""
 
@@ -18,7 +18,8 @@ from ..errors import Exit, fail
 from ..household import find_home_soft
 from ..manifest import skill_rows
 from ..rendered import ensure_rendered_root, is_under, staging_root
-from ..slots import resolve_tree
+from ..sheets import load_tool_names
+from ..slots import has_tool_slot, resolve_tree
 
 app = typer.Typer()
 
@@ -80,6 +81,9 @@ def cmd_render(
         "--agent", help="render this agent's folder (minus its skills/) instead of a skill")] = None,
     force: Annotated[bool, typer.Option(
         "--force", help="re-render over an existing render")] = False,
+    harness: Annotated[Optional[str], typer.Option(
+        "--harness", help="harness runtime whose cheat-sheet names MCP tools for {{tool:}} "
+                          "slots (default: the recorded harness)")] = None,
 ) -> None:
     if (skill is None) == (agent is None):
         fail(Exit.GENERIC, "give exactly one of <skill-id> or --agent <agent>")
@@ -154,7 +158,14 @@ def cmd_render(
     # transform owns it — but a `{{skill:}}`/`{{agent:}}` slot naming nothing is a dangling
     # reference the render must not ship: silent pass-through is exactly what let a
     # `skill_prefix` rename invalidate a hundred references with green CI.
-    errors = resolve_tree(dest, cap_dir, data)
+    tool_names = None
+    if has_tool_slot(dest):
+        try:
+            tool_names = load_tool_names(home, cap_dir, harness)
+        except SystemExit:
+            shutil.rmtree(dest, ignore_errors=True)
+            raise
+    errors = resolve_tree(dest, cap_dir, data, tool_names)
     if errors:
         # The render already landed. Leaving it would be a half-substituted skill that
         # reads as complete to the next step — remove it, so the failure is total.

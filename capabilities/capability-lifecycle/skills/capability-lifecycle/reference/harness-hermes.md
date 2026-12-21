@@ -49,6 +49,10 @@ mapping:
     mark_unread: {http: 'PATCH http://127.0.0.1:8642/p/<profile>/api/sessions/<session_id>', json: {unread: true}, key: API_SERVER_KEY, env_file: 'hermes -p <profile> config env-path'}
     scrub_env: [HERMES_SESSION_*, HERMES_CRON_SESSION, HERMES_UI_SESSION_ID, HERMES_CRON_AUTO_DELIVER_*]
     branch: {support: none, instead: continue in place and say so}
+  mcp:
+    primitive: "mcp_servers.<name> in the profile's own config.yaml (hermes -p <profile> mcp add / config set); a profile does not inherit the default profile's servers"
+    tool_name: "mcp__{server}__{tool}"
+    sanitize: "[^A-Za-z0-9_]"
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; the diff gate is the exit

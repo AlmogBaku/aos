@@ -21,14 +21,15 @@ Rows tagged **PIN** are regression pins for real bugs that shipped. Their one-li
 is the point of the row — a rewrite that drops one re-opens the bug, and a rewrite that
 keeps the assertion but loses the reason invites a later reader to "simplify" it away.
 
-## The surface: 13 verbs + `--version`
+## The surface: 14 verbs + `--version`
 
 | verb | promises | exits |
 |---|---|---|
-| `manifest <dir>` | parse + validate a `CAPABILITY.md` (§2.2) and the package's skills and agents (found by presence), emit the frontmatter plus the derived `skills`, `agents`, `uses` and `requires` as JSON on stdout | 0, 12 |
+| `manifest <dir>` | parse + validate a `CAPABILITY.md` (§2.2) and the package's skills and agents (found by presence), emit the frontmatter plus the derived `skills`, `agents`, `uses`, `mcps` and `requires` as JSON on stdout | 0, 12 |
+| `mcps <dir>` | every MCP server the package declares or references: name, agents, url or command, source; `--json` | 0, 12 |
 | `skills <dir>` | every skill's **installed** name (`<prefix><id>`, entry skill verbatim) and the agents it is placed for, then the `uses` rows; `--json` adds the prefix; `--check` **is** the collision gate and names the sources it consulted | 0, 12, 15, 17, 1 |
 | `agents <dir>` | every agent's **installed** name (`<skill_prefix><agent-id>`, from `agents/<agent>/AGENTS.md`); `--json` adds the prefix; `--check` is the same single-owner gate over the agent namespace, against **two** of three sources — and names the third it cannot reach | 0, 12, 15, 17 |
-| `render <dir> <skill> --out` · `render <dir> --agent <agent> --out` | copy the skill (root or agent-private) to `<out>/<installed-name>/`, rewrite `name`, stamp `metadata.aos.origin`; or copy the agent folder minus its `skills/` to `<out>/<agent>/`, unstamped; either way resolve the `{{skill:}}`/`{{agent:}}` name slots; mechanical + idempotent | 0, 1, 12, 14, 18, 24 |
+| `render <dir> <skill> --out` · `render <dir> --agent <agent> --out` | copy the skill (root or agent-private) to `<out>/<installed-name>/`, rewrite `name`, stamp `metadata.aos.origin`; or copy the agent folder minus its `skills/` to `<out>/<agent>/`, unstamped; either way resolve the `{{skill:}}`/`{{agent:}}` name slots and, with `--harness` or a recorded harness, the `{{tool:}}` slots; mechanical + idempotent | 0, 1, 12, 14, 18, 20, 24 |
 | `harness set <runtime>` · `harness show` | write / print `<aos_home>/.aos/harness.yml` `{harness, sheet, cli}` | 0, 1, 15, 20 |
 | `home` | print the resolved household root | 0, 15 |
 | `init` | create an empty `<aos_home>/.aos/installs.lock.yaml`; the one verb that may find no `.aos/` | 0, 1, 15 |
@@ -253,6 +254,51 @@ Happy path: `init` writes `version: 1` + `installs:`; `record` reports
 - [ ] test_show_unknown_capability — 14
 - [ ] test_show_agent_filters_links_and_uses_links — 0; `--agent` keeps only that agent's `links` and `uses_links`; an agent with none prints empty mappings
 - [ ] test_list_and_remove — 0; `list` shows name + version, `remove` drops the entry
+
+## MCP servers — `mcps:`, the `mcps` verb, `{{tool:}}` slots — 40
+
+Declarations (§2.2), the derived rows `manifest` and `mcps` print, and the `{{tool: <server>/<tool>}}` slot, resolved from the harness cheat-sheet's `mapping.mcp` (`--harness`, else the recorded harness; exit 20 if none, 18 on a dangling server or a sheet with no `tool_name`).
+
+- [ ] test_a_url_server_is_valid — 0; `url` + `headers` + `auth: oauth`; `${VAR}`, `{{mod:}}` stay text
+- [ ] test_a_command_server_is_valid — 0; `command` + `args` + `env`; `<aos_home>` stays text
+- [ ] test_both_or_neither_of_url_and_command_is_rejected — 12
+- [ ] test_an_unknown_key_is_rejected — 12
+- [ ] test_args_and_env_need_command_and_headers_and_auth_need_url — 12; each key only with its transport
+- [ ] test_value_types_are_checked — 12; `args` list of strings, `env`/`headers` string maps, `url` a string
+- [ ] test_a_bad_server_name_is_rejected — 12
+- [ ] test_a_bad_auth_value_is_rejected — 12; only `oauth`
+- [ ] test_a_definition_that_is_neither_mapping_nor_reference_is_rejected — 12
+- [ ] test_an_agent_level_server_is_validated_too — 12; the message names the agent file
+- [ ] test_a_reference_resolves_to_the_providers_definition — 0; row carries the provider definition and `source`; the provider joins `requires`
+- [ ] test_a_reference_may_be_filed_under_another_local_name — 0
+- [ ] test_an_unresolvable_reference_is_rejected — 12
+- [ ] test_a_reference_to_a_server_the_provider_does_not_declare_is_rejected — 12
+- [ ] test_a_reference_to_an_agent_level_server_is_rejected — 12; only manifest-level servers are referable
+- [ ] test_a_reference_to_the_own_capability_is_rejected — 12
+- [ ] test_a_reference_must_be_capability_slash_server — 12
+- [ ] test_conflicting_definitions_for_one_name_are_rejected — 12; manifest vs agent, and agent vs agent
+- [ ] test_an_identical_declaration_repeated_is_merged — 0; `agents` is `main` first, then sorted
+- [ ] test_agent_level_servers_go_to_that_agent_only — 0
+- [ ] test_a_reference_repeated_on_agents_is_merged_and_requires_once — 0
+- [ ] test_no_mcps_gives_an_empty_list — 0
+- [ ] test_the_mcps_verb_prints_one_tab_separated_line_per_row — 0; `name<TAB>agents<TAB>url-or-command<TAB>source`
+- [ ] test_the_mcps_verb_json — 0
+- [ ] test_the_mcps_verb_rejects_an_invalid_manifest — 12
+- [ ] test_the_tool_slot_resolves_with_harness_and_sanitizes_both_parts — 0; `--harness hermes`: `docs-search/find-page` -> `mcp__docs_search__find_page`
+- [ ] test_the_tool_slot_without_sanitize_keeps_the_names — 0
+- [ ] test_the_tool_slot_uses_the_recorded_harness — 0
+- [ ] test_the_recorded_harness_falls_back_to_the_kit_sheet — 0; the recorded `sheet` is missing
+- [ ] test_the_harness_option_wins_over_the_record — 0
+- [ ] test_a_bare_kit_clone_serves_the_sheet_beside_the_capability — 0; no household: the kit the capability sits in
+- [ ] test_an_escaped_tool_slot_stays_literal_and_is_not_validated — 0; one escape rule for every slot type
+- [ ] test_an_escaped_tool_slot_alone_needs_no_harness — 0
+- [ ] test_a_tool_slot_naming_an_undeclared_server_exits_18 — 18; nothing left behind
+- [ ] test_a_referenced_server_is_a_declared_server — 0
+- [ ] test_a_tool_slot_with_no_harness_known_exits_20 — 20; with and without a household
+- [ ] test_a_sheet_without_tool_name_exits_18_naming_the_sheet — 18
+- [ ] test_an_unknown_harness_has_no_sheet_and_exits_20 — 20
+- [ ] test_an_agent_render_resolves_the_tool_slot — 0; `render --agent`
+- [ ] test_a_render_with_no_tool_slot_needs_no_harness — 0; renders exactly as before, and never reads the sheet
 
 ## the household — 6
 

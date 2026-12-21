@@ -47,6 +47,9 @@ mapping:
   session:
     support: none
     instead: "no titled sessions — the nearest is `ncl messaging-groups send`, which injects into the user's chat and wakes the agent"
+  mcp:
+    support: unknown
+    note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; v2 approval-gated config mutations are adjacent machinery, not a plan mode

@@ -1,4 +1,4 @@
-"""The four read-only verbs: `manifest` (validate a package, emit it as JSON), `skills`
+"""The read-only verbs: `manifest` (validate a package, emit it as JSON), `mcps`, `skills`
 and `agents` (compute every installed name, and with --check BE the collision gate for
 that namespace), `home` (print the resolved household root). Grouped because none of them
 writes anything — the worst a caller gets is a report and a non-zero exit."""
@@ -105,6 +105,23 @@ def cmd_agents(
         print(f"clean: {len(rows)} agent name{'' if len(rows) == 1 else 's'} unclaimed")
         for s in sources:
             print(f"  checked: {s}")
+
+
+@app.command("mcps", help="each MCP server the package declares: name, agents, target, source")
+def cmd_mcps(
+    dir: Annotated[str, typer.Argument(help="capability directory")],
+    json: Annotated[bool, typer.Option("--json")] = False,
+) -> None:
+    cap_dir = Path(dir).resolve()
+    rows = validated_manifest(cap_dir)["mcps"]
+    if json:
+        jsonlib.dump({"capability": cap_dir.name, "mcps": rows}, sys.stdout, indent=2)
+        print()
+    else:
+        for r in rows:
+            d = r["definition"]
+            print(f"{r['name']}\t{','.join(r['agents'])}\t{d.get('url') or d['command']}"
+                  f"\t{r['source']}")
 
 
 @app.command("home", help="print the resolved household root (exit 15 if none)")

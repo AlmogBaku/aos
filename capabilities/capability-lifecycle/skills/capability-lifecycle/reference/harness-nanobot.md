@@ -42,6 +42,9 @@ mapping:
   session:
     support: unknown
     note: "research 2026-10-20: a new chat via the WebSocket protocol ({\"type\":\"new_chat\"}), no public title setter; `nanobot trigger` only continues an existing chat (docs/websocket.md, docs/cli-reference.md)"
+  mcp:
+    primitive: tools.mcpServers.<name> in config.json — stdio {command, args, env, cwd} or HTTP {url, headers}
+    tool_name: "mcp_{server}_{tool}"
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; the diff gate is the exit

@@ -43,6 +43,9 @@ mapping:
   session:
     support: unknown
     note: "research 2026-10-20: `openclaw gateway call sessions.create --params '{\"agentId\":…,\"label\":<title>,\"message\":<prompt>}'`; continue via `gateway call sessions.send`; unread via `sessions.patch` (docs/cli/gateway/query.md, packages/gateway-protocol/src/schema/sessions-create.ts)"
+  mcp:
+    support: unknown
+    note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; the diff gate is the exit
