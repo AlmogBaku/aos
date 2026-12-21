@@ -2013,6 +2013,10 @@ class McpTest(unittest.TestCase):
     def test_a_bad_server_name_is_rejected(self):
         self.rejected(self.cap(mcps="  Bad_Name:\n    url: https://x\n"), "Bad_Name")
 
+    def test_an_underscore_in_a_server_name_is_accepted(self):
+        rows = self.data(self.cap(mcps="  posthog_ro:\n    url: https://x\n"))["mcps"]
+        self.assertEqual([r["name"] for r in rows], ["posthog_ro"])
+
     def test_a_bad_auth_value_is_rejected(self):
         self.rejected(self.cap(mcps="  a:\n    url: https://x\n    auth: basic\n"),
                       "auth must be 'oauth'")

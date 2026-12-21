@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .names import resolve_capability
 
-SERVER_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+SERVER_RE = re.compile(r"^[a-z0-9]+([-_][a-z0-9]+)*$")
 DEFINITION_KEYS = {"url", "command", "args", "env", "headers", "auth"}
 
 
@@ -66,7 +66,7 @@ def mcp_rows(cap_dir: Path, manifest_mcps, agent_mcps: dict, errs: list[str]
         for name, raw in declared.items():
             where = f"{path}: mcps.{name}"
             if not (isinstance(name, str) and SERVER_RE.match(name)):
-                errs.append(f"{where}: server name must be [a-z0-9]+(-[a-z0-9]+)*")
+                errs.append(f"{where}: server name must be [a-z0-9]+([-_][a-z0-9]+)*")
                 continue
             if isinstance(raw, dict):
                 bad = definition_errors(raw, where)

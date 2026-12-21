@@ -266,6 +266,7 @@ Declarations (§2.2), the derived rows `manifest` and `mcps` print, and the `{{t
 - [ ] test_args_and_env_need_command_and_headers_and_auth_need_url — 12; each key only with its transport
 - [ ] test_value_types_are_checked — 12; `args` list of strings, `env`/`headers` string maps, `url` a string
 - [ ] test_a_bad_server_name_is_rejected — 12
+- [ ] test_an_underscore_in_a_server_name_is_accepted — 0; a live server is named `posthog_ro`, and a rename would change its config key
 - [ ] test_a_bad_auth_value_is_rejected — 12; only `oauth`
 - [ ] test_a_definition_that_is_neither_mapping_nor_reference_is_rejected — 12
 - [ ] test_an_agent_level_server_is_validated_too — 12; the message names the agent file
