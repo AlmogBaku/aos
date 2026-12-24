@@ -38,12 +38,12 @@ sequenceDiagram
     O->>O: [D] validate answers against ONBOARDING.md questions
     O-->>HA: [D] secret values → harness-native store
     O->>H: [A] MOD.md written (frontmatter answers + prose nuances)
-    H->>H: [D] aos-cap render per skill → the installed name, frontmatter name, origin tag
-    H->>H: [A] TRANSFORM: fill {{mod}} slots in the render, bake the household path
+    H->>H: [D] aos-cap render per unit → names, values, household path, origin tag
+    H->>H: [A] aos-cap adapt: weave MOD.md prose into the units marked adapt, one contained call each
     H->>H: [A] translate declarations per cheat-sheet<br/>(agent→profile, schedule→jobs.json, skills placed per agent)
     H->>U: [D] present full diff of everything about to be written
     U->>H: approve
-    H->>HA: [D] aos-cap swap puts the staged render live · create symlinks · write native injections, origin-tagged
+    H->>HA: [D] aos-cap swap puts the staged render live · aos-cap link makes the symlinks · write native injections, origin-tagged
     H->>HA: [A] register KB zones (append grant rows to target KB's AGENTS.md table)
     H->>L: [D] aos-cap record — artifacts + hashes + cron_owned (single-owner rule)
     H->>U: installed — degraded modes listed if any
@@ -51,7 +51,8 @@ sequenceDiagram
 
 Rules the diagram compresses:
 
-- **Dependencies install first, recursively**, each with its own interview. No version solving exists or is needed — one repo, one revision (§2.2).
+- **Dependencies install first, recursively**, each with its own interview. No version solving exists: one household holds one version of each capability (§2.2).
+- **From another repo**: staged in `vendor/.staging/`, read in full, approved, then installed like any other (§2.2). Nothing in it runs before the yes.
 - **Already installed** = present in lockfile at current version → skip; at older version → this is an upgrade, go to §3.
 - **The diff gate is not optional.** No artifact lands without the user seeing the diff. (Degenerate case: user says "always accept" in global MOD.md — their right, recorded there.)
 - **Second-harness install** of the same capability re-runs only the transform + materialize steps (interview answers already in MOD.md), and takes **no schedules** unless the user reassigns them (single-owner rule, §5.5).
@@ -95,7 +96,9 @@ doctor verifies nothing orphaned                          [D]
 |---|---|---|
 | Manifest/schema/dep/feature checks | D | CI lints the same things upstream |
 | Interview | A | schema validation [D] on every answer |
-| Transform + cheat-sheet translation | A | diff gate [D] + origin tags |
+| Values and names in the render | D | an unknown slot fails the render |
+| Weaving the user's prose; cheat-sheet translation | A | only marked bodies (`swap` checks) · diff gate [D] · origin tags |
+| Reading what another repo ships | A | pinned commit [D], the tool's list of what acts [D], the user's yes [H] |
 | Writing artifacts | D | hashes into lockfile |
 | Zone grant registration | A (edits a live KB file) | append-only + lint audits the table |
 | Upgrade re-render (overlay re-apply) | A | drift-fold before, live-vs-staged diff gate after (`swap` = accept, `discard` = decline), reference/-file granularity |

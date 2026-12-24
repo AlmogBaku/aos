@@ -165,7 +165,7 @@ metadata:
 5. Confirm in one line — the user hates chatty confirmations.
 ```
 
-The `{{mod: …}}` slot is a *convention, not a template engine* — it marks where the installing LLM weaves overlay content in. The transform is agentic (§3.2); the slot just tells it where the seams are.
+A `{{mod: key}}` slot is filled by `aos-cap render` from the MOD.md frontmatter. Prose from the MOD.md body is woven in by a model, and only in a skill or agent marked `adapt` (§3.2).
 
 ## 4. Where each declared thing lands (Hermes example)
 
@@ -189,7 +189,7 @@ Skill scoping is the load-bearing row: **placement by presence, with no default 
 installs:
   work-tracker:
     version: 0.1.0
-    source_root: upstream            # which distribution shipped the package
+    source_root: upstream            # which root shipped it: upstream, personal or vendor
     artifacts:                       # path -> sha256 (render files + native artifacts)
       <HOME>/aos/rendered/work-tracker/skills/wt-capture/SKILL.md: sha256:…
       <HOME>/aos/rendered/work-tracker/agents/steward/AGENTS.md: sha256:…   # agents render too
