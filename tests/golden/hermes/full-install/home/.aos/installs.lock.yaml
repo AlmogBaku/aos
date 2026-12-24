@@ -89,7 +89,7 @@ installs:
       <HOME>/.hermes/profiles/aos-e2e/skills/skill-creator:
         agent: aos-e2e
         target: <KIT>/tests/.sandbox/aos-home/vendor/.agents/skills/skill-creator
-    version: 0.15.0
+    version: 0.15.1
   kb:
     adapted:
       skills/kb-route: <SHA256>

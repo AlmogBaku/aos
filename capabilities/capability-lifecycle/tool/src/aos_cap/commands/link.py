@@ -41,13 +41,17 @@ def _placements(data: dict, rows: list[dict], live: Path, home: Path, entry: dic
     receivers = sorted({a for r in rows if "main" in r["agents"]
                         for a in held.get(r["installed_name"], [])} - own)
     receivers = [agent] if agent else receivers or [adopted.get("main", "main")]
+
+    def holders(name: str) -> list[str]:
+        """The agents a root skill goes to: those that hold it, else every receiver."""
+        return ([] if agent else sorted(set(held.get(name, [])) - own)) or receivers
+
     out = []
     for r in rows:
         render = live / "skills" / r["installed_name"]
         for a in r["agents"]:
             if a == "main":
-                to = [] if agent else sorted(set(held.get(r["installed_name"], [])) - own)
-                out += [("--link", t, render) for t in to or receivers]
+                out += [("--link", t, render) for t in holders(r["installed_name"])]
             elif agent is None:
                 out.append(("--link", names.get(a, a), render))
     if agent is None:
@@ -61,8 +65,10 @@ def _placements(data: dict, rows: list[dict], live: Path, home: Path, entry: dic
             print(f"not downloaded: {v['source']}/{v['skill']} — run `aos-cap vendor stage`",
                   file=sys.stderr)
             continue
-        out += [("--uses-link", t, folder) for a in v["agents"] if agent is None or a == "main"
-                for t in (receivers if a == "main" else [names.get(a, a)])]
+        to = {t for name in v["by"] for t in holders(name)}
+        if agent is None:
+            to |= {names.get(a, a) for a in v["agents"] if a != "main"}
+        out += [("--uses-link", t, folder) for t in sorted(to)]
     return out
 
 

@@ -29,7 +29,8 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
    `aos-cap vendor swap`; no → `aos-cap vendor discard`. An updated capability is then one more
    entry of step 3; for skills, links and records do not change. Exit 30 → say what could not
    be reached (one dead repo stops every update) and continue; a stale reference is never a blocker.
-3. Per capability needing work:
+3. Per capability needing work, `capability-lifecycle` first (step 3 in full, `swap` included:
+   `aos-cap adapt` and `aos-cap link` read the live harness sheet):
    a. `aos-cap verify <id>` — two classes, two responses. *Artifact drift*
       (a render file's hash changed = the user's hand-edit) → fold each into
       MOD.md first per the `capability-lifecycle` skill's `reference/overlay.md` (edit the
