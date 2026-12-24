@@ -47,9 +47,8 @@ Resolution order — stop at the first match:
    bases are fine — the human named the destination.
 2. **Rules.** Channel binding (`routing.channels`) first, then keyword match
    (`routing.keywords`): case-insensitive substring, no model call. Record `method: rule`.
-   For this user: anything mentioning Acme, clients, or tickets belongs in the shared work
-   KB, but only by this rule or an explicit tag, never by model guess. Choir and family
-   things always go to the personal base.
+   Anything mentioning Acme, clients, or tickets routes to the shared work KB by this rule.
+   Choir and family things always route to the personal base.
 3. **Model classification** — only if **every remaining candidate is `audience: private`**
    (effective audience is the more restrictive of `.kb/base.yml` and the registry). One
    call, each candidate's `purpose` as the rubric, returning `{base, confidence}`. Accept

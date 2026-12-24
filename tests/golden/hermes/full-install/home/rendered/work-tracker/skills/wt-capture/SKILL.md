@@ -70,12 +70,12 @@ since: <DATE>
 slipped: 0
 ```
 
-Phrase the `title` verb-first. Anything with a deadline gets the deadline in the phrasing
-(*"submit the KubeCon CFP by <DATE>"*), because that is the part worth seeing at a glance.
-
 **The user's own words go in the body, verbatim** — that sentence is the only record of what
 they actually committed to, and a tidier paraphrase is usually a paraphrase of what you
 assumed they meant.
+
+Phrase the `title` verb-first. Anything with a deadline gets the deadline in the phrasing,
+because that is the part worth seeing at a glance.
 
 Then add the page to `index.md`, or it is invisible to the map even though every query still
 finds it: `kb --base commitments index rebuild` does it mechanically.
@@ -91,12 +91,11 @@ Needs real hours → invoke wt-schedule, in a sub-agent where the harness has th
 otherwise.
 
 The user should experience one act, not two. wt-schedule comes back with the time; you
-confirm once, after it.
+confirm once.
 
-**How the confirmation reads is the user's call**: confirm every commitment with a single 🦜
-emoji — nothing else, ever. Never echo the commitment back, not even the time. Honour it
-exactly — this is the line they see several times a day, and it is the whole surface of an
-interaction whose other half is silent.
+**The confirmation is a single 🦜 emoji — nothing else, ever.** Never echo the commitment
+back. Honour it exactly — this is the line they see several times a day, and it is the whole
+surface of an interaction whose other half is silent.
 
 ## When something fails
 

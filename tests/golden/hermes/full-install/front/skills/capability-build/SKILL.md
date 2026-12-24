@@ -14,7 +14,9 @@ description: 'Detects when a request has drifted from a one-off task into buildi
   or capability-evolve (one user''s install).'
 metadata:
   aos:
-    origin: capability-lifecycle@0.12.0
+    requires:
+    - anthropics/skills/skill-creator
+    origin: capability-lifecycle@0.15.0
 ---
 # capability-build — the detector
 

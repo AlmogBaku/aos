@@ -6,6 +6,7 @@ answers:
   create_default: true
   default_base: personal-kb
   sync_mode: manual
+adapt: [route]
 ---
 
 ## Routing preferences

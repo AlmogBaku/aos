@@ -26,10 +26,11 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   itself: kb writes `kb-principal.yml` and `kb-registry.yaml` here. Machine-local means
   gitignored and per-machine, so they are recreated by the tool rather than carried between
   machines), and
-  `vendor/` (third-party skills aos references rather
-  than ships — cloned, symlinked, and recorded like anything else, but never rendered and
-  never origin-tagged: they are not ours to modify). A capability id resolves against `personal/`
-  first, then `upstream/`; a personal package shadowing an upstream id is reported
+  `vendor/` (what comes from other people's repos. Capabilities: `capabilities/<id>`, pinned by
+  `capabilities-lock.json`, a source root like the other two. Skills: a skills.sh project, `.agents/skills/<name>` pinned by `skills-lock.json`,
+  symlinked and recorded like anything else, but never rendered and
+  never origin-tagged. Both change only through `aos-cap vendor`: they are not ours to modify). A capability id resolves against `personal/`
+  first, then `upstream/`, then `vendor/`; a personal package shadowing an upstream id is reported
   loudly at install/upgrade, never silently preferred. **A directory is only a package if it
   holds a `CAPABILITY.md`** — `personal/capabilities/<id>/` exists for every capability the
   user has answers for (it is the mirrored overlay path), so treating a MOD-only directory
@@ -121,6 +122,11 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   harnesses resolve links only if `<KIT>/tests/.sandbox/aos-home/rendered` is mounted read-only — the cheat-sheet's
   Materialization guide says how; without the mount, stop and say so (never fall back to
   copying: one canonical render, everywhere).
+- **A skill from somebody else's repo is declared as `<owner>/<repo>/<skill>[@<tag>]`** — in an
+  agent's `skills:`, or in a skill's `metadata.aos.requires` when that skill leans on it wherever
+  it lands. `aos-cap vendor stage <cap-dir>` downloads what is missing; the gate shows every
+  file, and only the user's yes puts it live. A skill that reads files outside its own folder does not work this way;
+  the briefing says how to get that one.
 - **MCP servers are declared, and their tools are slots.** `mcps:` in the manifest gives a
   server to the agent the capability is given to; in an agent's `AGENTS.md`, to that agent
   only (`url` or `command`, or `<capability>/<server>` for one another capability declares).

@@ -11,7 +11,7 @@ description: 'Installs an aos capability into this harness: reads its briefing, 
   to capability-onboard.'
 metadata:
   aos:
-    origin: capability-lifecycle@0.12.0
+    origin: capability-lifecycle@0.15.0
 ---
 # capability-install
 
@@ -21,21 +21,26 @@ the overlay doctrine, and the Experience rules. Then:
 1. Resolve the capability dir across the household — `personal/capabilities/<id>`
    first, then `upstream/capabilities/<id>`, counting a directory as a source **only if it
    holds a `CAPABILITY.md`** (a MOD-only directory is the user's overlay at its mirrored
-   path, not a package); both are real packages → say so loudly and ask which
-   (never silently prefer). Then `aos-cap manifest <dir>` → validated JSON. Validation
+   path, not a package); both are real packages → say so loudly and stop
+   until the user keeps one: the tool always takes `personal/`. Then `aos-cap manifest <dir>` → validated JSON. Validation
    failure → show the tool's error, offer fix-or-report; never improvise a parse.
    Then hold the briefing to the declarations: it may say *how* to wire things, never
    *where* — a briefing that places something the manifest does not declare ("a dedicated
    profile", "every profile that calls me") → stop and report a package defect (contract).
+   Named as `<owner>/<repo>/<capability>` → the `capability-lifecycle` skill's
+   `reference/outside.md` first: it is downloaded, read and approved before anything here.
 2. `aos-cap show <id>`: installed at this version → say so, stop — unless the user said
    "install <capability> on <agent>" and `aos-cap show <id> --agent <target>` lists no links
    yet (then step 8 stages links only); older → hand to capability-upgrade.
 3. Dependencies: each capability in the manifest JSON's `requires` missing from `aos-cap list` →
    announce briefly ("work-tracker needs kb — setting that up first"), install it first,
    its interview included. A short id resolves to the installed capability; otherwise to the
-   referencing package's own repo root, then `personal/`, then `upstream/`. `requires` covers `depends` and
+   referencing package's own repo root, then `personal/`, `upstream/`, `vendor/`. One "not
+   downloaded" → `aos-cap vendor stage <dir>`, read and approved the same way (step 1). `requires` covers `depends` and
    every capability an agent's `skills:` or `mcps:` line names; `uses[].installed_name`
-   gives its skill's name.
+   gives its skill's name. `vendored` rows are skills from other people's repos:
+   `aos-cap vendor stage <dir>` downloads what is missing (exit 30, offline or no Node → say so
+   and go on without it).
 4. Your harness is the program hosting you. When `aos-cap --home <KIT>/tests/.sandbox/aos-home harness show`
    exits 20 (none recorded), record it: `aos-cap --home <KIT>/tests/.sandbox/aos-home harness set <harness-runtime>`;
    a household that records another harness keeps it (the one `aos-session` drives). Load your
@@ -78,7 +83,7 @@ the overlay doctrine, and the Experience rules. Then:
    `rendered/.staging/<id>/`, nothing live yet, plus the exact native command plan —
    agents (an existing one is adopted only on positive evidence it is this capability's,
    never re-created; none → stop and ask — contract), skill and `uses` symlinks (`aos-cap link <id> --dry-run` prints them; exit 19 → a
-   path another entry or a stranger holds, stop; exit 14 → an agent the plan creates first, or an adopted one: `--adopted <installed name>=<agent>`;
+   path another entry or a stranger holds, stop; `does not exist` → an agent the plan creates first, or an adopted one: `--adopted <installed name>=<agent>`; check that the paths are the agent you install for: `--adopted main=<agent>` when it is not the harness's default one;
    `by hand:` → place that one per the cheat-sheet; container
    harness → verify the `<KIT>/tests/.sandbox/aos-home/rendered` mount per the cheat-sheet), cron jobs
    (`aos:<cap>:<cron-id>`, single-owner check first), context blocks (markers), MCP servers (`aos-cap mcps <dir>` → each listed agent, per
@@ -94,9 +99,13 @@ the overlay doctrine, and the Experience rules. Then:
    current owner unless the user reassigns.
 9. **GATE**: show the full plan, payoff-framed — each artifact → what it does
    for the user — with the staged render's contents (`diff -ruN -x __pycache__ -x '*.pyc'
-   <an empty dir> <KIT>/tests/.sandbox/aos-home/rendered/.staging/<id>` lists every file). Wait (unless the
+   <an empty dir> <KIT>/tests/.sandbox/aos-home/rendered/.staging/<id>` lists every file). Downloaded skills are shown
+   the same way, `<KIT>/tests/.sandbox/aos-home/vendor/.agents/skills` against
+   `<KIT>/tests/.sandbox/aos-home/vendor/.staging/.agents/skills`, with their repos named, and always wait for a yes:
+   it is a stranger's text and code. Declined → `aos-cap vendor discard`, and install without them. Wait (unless the
    root MOD.md says auto-accept). Declined → `aos-cap discard <id>`, and stop.
-10. **EXECUTE** the approved plan: `aos-cap swap <id>` puts the render live at
+10. **EXECUTE** the approved plan: `aos-cap vendor swap` when skills were downloaded,
+   `aos-cap swap <id>` puts the render live at
    `rendered/<id>/`, create the agents, then `aos-cap link <id>` (its output is the `--link`
    and `--uses-link` flags of step 11) and the rest of the native plan; `kb:`
    zones → draft grant rows into each target KB's `## Grants` table, user approves.

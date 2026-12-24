@@ -32,12 +32,11 @@ and meetings, the working hours in the global `MOD.md`, and the user's windows f
 work: the global working hours. Then two rules that come from the user, not from this skill:
 
 - **Working hours** bound where a block may land at all.
-- **Sacred time is never scheduled over, and never silently moved.** Sacred time: choir
-  practice Thursdays 19:00-21:00 — never book work there; surface the conflict and offer the
-  next window instead. This skill writes to a
+- **Sacred time is never scheduled over, and never silently moved.** This skill writes to a
   real calendar, so that rule is what makes the capability trustworthy rather than something
   the user has to check up on. A conflict gets surfaced — *"the only two-hour gap is during
   choir practice; shall I look at Friday instead?"* — never resolved on their behalf.
+- **Choir practice, Thursdays 19:00-21:00, is sacred time.** Never book work during it. Surface the conflict and offer the next window instead.
 
 The global `MOD.md`'s red lines apply here too. Sending an invitation to another person is
 acting outward as the user; blocking time on their own calendar is not.
