@@ -16,7 +16,7 @@ metadata:
   aos:
     requires:
     - anthropics/skills/skill-creator
-    origin: capability-lifecycle@0.15.0
+    origin: capability-lifecycle@0.15.1
 ---
 # capability-build — the detector
 

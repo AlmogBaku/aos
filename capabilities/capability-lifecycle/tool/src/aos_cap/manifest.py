@@ -280,30 +280,34 @@ def _agent_rows(cap_dir: Path, prefix: str, skills: list[dict],
 
 def _vendored_rows(cap_dir: Path, skills: list[dict], uses: list[dict],
                    listed: dict[str, list[str]], errs: list[str]) -> list[dict]:
-    """[{source, skill, ref, agents}] — the third-party skills this capability needs: an agent's
-    own lines, and what a skill names in `metadata.aos.requires`, for every agent that skill
-    lands on (another capability's skill included)."""
+    """[{source, skill, ref, agents, by}] — the third-party skills this capability needs: an
+    agent's own lines, and what a skill names in `metadata.aos.requires`, for every agent that
+    skill lands on (another capability's skill included). `by` is the installed names of the
+    root skills that need it: who holds those is the lockfile's answer, not the manifest's."""
     found: dict[str, dict] = {}
 
-    def need(ref, agents: list[str], where: str) -> None:
+    def need(ref, agents: list[str], where: str, by: str | None = None) -> None:
         parsed = parse_repo_skill(ref)
         if parsed is None:
             errs.append(f"{where}: {ref!r} is not <owner>/<repo>/<skill>[@<tag>]")
             return
-        row = found.setdefault(parsed["skill"], {**parsed, "agents": []})
+        row = found.setdefault(parsed["skill"], {**parsed, "agents": [], "by": []})
         if (row["source"].lower(), row["ref"]) != (parsed["source"].lower(), parsed["ref"]):
             errs.append(f"{where}: '{parsed['skill']}' is also named from {row['source']}"
                         f"{'@' + row['ref'] if row['ref'] else ''} — one skill name, one source")
         row["agents"] += [a for a in agents if a not in row["agents"]]
+        if by and by not in row["by"]:
+            row["by"].append(by)
 
     for agent, refs in listed.items():
         for ref in refs:
             need(ref, [agent], f"agents/{agent}/AGENTS.md: skills entry")
-    folders = [(cap_dir / r["path"], r["agents"]) for r in skills]
+    folders = [(cap_dir / r["path"], r["agents"],
+                r["installed_name"] if "main" in r["agents"] else None) for r in skills]
     for u in uses:
         p_dir, _, _ = resolve_capability(u["capability"], cap_dir)
-        folders.append((p_dir / "skills" / u["skill"], u["agents"]))
-    for folder, agents in folders:
+        folders.append((p_dir / "skills" / u["skill"], u["agents"], None))
+    for folder, agents, by in folders:
         meta = (frontmatter_soft(folder / "SKILL.md") or {}).get("metadata")
         aos = meta.get("aos") if isinstance(meta, dict) else None
         requires = aos.get("requires") if isinstance(aos, dict) else None
@@ -311,7 +315,7 @@ def _vendored_rows(cap_dir: Path, skills: list[dict], uses: list[dict],
             errs.append(f"{folder.name}: metadata.aos.requires must be a list")
             continue
         for ref in requires or []:
-            need(ref, agents, f"{folder.name}: metadata.aos.requires")
+            need(ref, agents, f"{folder.name}: metadata.aos.requires", by)
     return sorted(found.values(), key=lambda r: (r["source"], r["skill"]))
 
 

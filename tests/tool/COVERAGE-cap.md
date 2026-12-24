@@ -476,6 +476,7 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 - [ ] test_link_gives_the_agent_the_vendored_skill
 - [ ] test_a_dry_run_plans_the_vendored_skill_still_in_staging
 - [ ] test_relinking_keeps_a_vendored_skill_with_the_agent_that_got_the_capability
+- [ ] test_a_required_skill_goes_only_to_the_agents_holding_the_skill_that_needs_it — **PIN**; 0; a third-party skill went to every agent holding any skill of the capability
 - [ ] test_a_vendored_skill_not_downloaded_is_named_and_skipped
 - [ ] test_two_capabilities_may_need_one_vendored_skill_on_one_agent
 - [ ] test_remove_drops_an_unused_vendored_skill

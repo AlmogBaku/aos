@@ -3328,8 +3328,8 @@ lock.write_text(json.dumps(data))
         self.lists("acme/skills/pack@v2", "Big.Org/my_repo/other")
         m = self.manifest()
         self.assertEqual(m["vendored"], [
-            {"source": "Big.Org/my_repo", "skill": "other", "ref": None, "agents": ["helper"]},
-            {"source": "acme/skills", "skill": "pack", "ref": "v2", "agents": ["helper"]}])
+            {"source": "Big.Org/my_repo", "skill": "other", "ref": None, "agents": ["helper"], "by": []},
+            {"source": "acme/skills", "skill": "pack", "ref": "v2", "agents": ["helper"], "by": []}])
         self.assertEqual((m["uses"], m["requires"]), ([], []))
 
     def test_a_skill_brings_what_it_requires_to_every_agent_it_lands_on(self):
@@ -3337,7 +3337,8 @@ lock.write_text(json.dumps(data))
             "---\nname: democap\ndescription: d. Use when d.\nmetadata:\n  aos:\n    requires: [acme/skills/craft]\n---\nx\n")
         self.lists("democap")
         self.assertEqual(self.manifest()["vendored"], [
-            {"source": "acme/skills", "skill": "craft", "ref": None, "agents": ["main", "helper"]}])
+            {"source": "acme/skills", "skill": "craft", "ref": None, "agents": ["main", "helper"],
+             "by": ["democap"]}])
 
     def test_a_malformed_or_ambiguous_repo_reference_is_rejected(self):
         for refs in (["acme//pack"], ["../acme/pack"], ["acme/skills/Pack"], ["acme/skills/pack@"],
@@ -3439,6 +3440,25 @@ lock.write_text(json.dumps(data))
         self.assertIn("--uses-link cmo=", flags)
         self.cli("record", "other", "--version", "1.0.0", *flags.split())
         self.assertEqual(self.cli("link", "other").stdout, flags)
+
+    def test_a_required_skill_goes_only_to_the_agents_holding_the_skill_that_needs_it(self):
+        cap = write_cap(self.home, "other", ["other", "build"])
+        (cap / "skills/build/SKILL.md").write_text(
+            "---\nname: build\ndescription: d. Use when d.\nmetadata:\n  aos:\n    requires: [acme/skills/pack]\n---\nx\n")
+        self.cli("vendor", "stage", str(cap))
+        self.cli("vendor", "swap")
+        for skill in ("other", "build"):
+            self.cli("render", str(cap), skill, "--out", str(self.home / "rendered/.staging/other/skills"))
+        self.cli("swap", "other")
+        (self.user / ".hh/profiles/cmo").mkdir(parents=True)
+        cmo = self.user / ".hh/profiles/cmo/skills/other"
+        cmo.parent.mkdir()
+        cmo.symlink_to(self.home / "rendered/other/skills/other")
+        flags = self.cli("link", "other").stdout.split()
+        self.cli("record", "other", "--version", "1.0.0", *flags, "--link", f"cmo={cmo}")
+        out = self.cli("link", "other").stdout
+        self.assertIn("--uses-link main=", out)
+        self.assertNotIn("--uses-link cmo=", out)
 
     def test_a_vendored_skill_not_downloaded_is_named_and_skipped(self):
         self.go_live()
