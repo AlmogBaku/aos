@@ -52,7 +52,7 @@ Happy path: a valid package prints its frontmatter as JSON with `id` and `versio
 
 - [ ] test_manifest_valid_prints_json — 0; JSON on stdout, `id` + `version` round-trip
 - [ ] test_manifest_x_fields_allowed — 0; `x-*` is the third-party namespace in **our** schema
-- [ ] test_manifest_accepts_all_shipped_capabilities — 0; drift guard: the tool must accept every in-repo `CAPABILITY.md` the tier-1 lint accepts (`expectedFailure` until the shipped packages are in the 0.5 format)
+- [ ] test_manifest_accepts_all_shipped_capabilities — 0; drift guard: the tool must accept every in-repo `CAPABILITY.md` the tier-1 lint accepts
 - [ ] test_depends_resolves_across_the_two_household_roots — **PIN**; 0; the check was `cap_dir.parent / dep`, the sibling root only, so a `personal/` capability depending on an `upstream/` one failed validation on a **correct** declaration. One resolver (`names.resolve_capability`) now serves this and slot resolution, so the two cannot disagree about where a capability lives
 - [ ] test_manifest_unknown_key_rejected — 12; rule of two: an undeclared key is an error, and the message names it
 - [ ] test_manifest_bad_version_rejected — 12; version must be MAJOR.MINOR.PATCH
@@ -266,7 +266,7 @@ Declarations (§2.2), the derived rows `manifest` and `mcps` print, and the `{{t
 - [ ] test_args_and_env_need_command_and_headers_and_auth_need_url — 12; each key only with its transport
 - [ ] test_value_types_are_checked — 12; `args` list of strings, `env`/`headers` string maps, `url` a string
 - [ ] test_a_bad_server_name_is_rejected — 12
-- [ ] test_an_underscore_in_a_server_name_is_accepted — 0; a live server is named `posthog_ro`, and a rename would change its config key
+- [ ] test_an_underscore_in_a_server_name_is_accepted — 0; a harness config key may hold one, and a rename would change that key
 - [ ] test_a_bad_auth_value_is_rejected — 12; only `oauth`
 - [ ] test_a_definition_that_is_neither_mapping_nor_reference_is_rejected — 12
 - [ ] test_an_agent_level_server_is_validated_too — 12; the message names the agent file
@@ -287,6 +287,7 @@ Declarations (§2.2), the derived rows `manifest` and `mcps` print, and the `{{t
 - [ ] test_the_mcps_verb_rejects_an_invalid_manifest — 12
 - [ ] test_the_tool_slot_resolves_with_harness_and_sanitizes_both_parts — 0; `--harness hermes`: `docs-search/find-page` -> `mcp__docs_search__find_page`
 - [ ] test_the_tool_slot_without_sanitize_keeps_the_names — 0
+- [ ] test_the_tool_slot_accepts_an_underscore_in_the_server_name — 0
 - [ ] test_the_tool_slot_uses_the_recorded_harness — 0
 - [ ] test_the_recorded_harness_falls_back_to_the_kit_sheet — 0; the recorded `sheet` is missing
 - [ ] test_the_harness_option_wins_over_the_record — 0

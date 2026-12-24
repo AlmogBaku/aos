@@ -29,7 +29,7 @@ from .names import (
 # hold: "a backslash before any {{...}} slot makes it a literal example."
 SKILL_SLOT = re.compile(r"(?<!\\)\{\{skill:\s*([a-z0-9-]+)(?:/([a-z0-9-]+))?\s*\}\}")
 AGENT_SLOT = re.compile(r"(?<!\\)\{\{agent:\s*([a-z0-9-]+)(?:/([a-z0-9-]+))?\s*\}\}")
-TOOL_SLOT = re.compile(r"(?<!\\)\{\{tool:\s*([a-z0-9]+(?:-[a-z0-9]+)*)/([^\s{}/]+)\s*\}\}")
+TOOL_SLOT = re.compile(r"(?<!\\)\{\{tool:\s*([a-z0-9]+(?:[-_][a-z0-9]+)*)/([^\s{}/]+)\s*\}\}")
 ESCAPED_SLOT = re.compile(r"\\(\{\{(?:skill|agent|tool|mod):[^}]*\}\})")
 
 

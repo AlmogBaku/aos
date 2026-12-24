@@ -2014,8 +2014,8 @@ class McpTest(unittest.TestCase):
         self.rejected(self.cap(mcps="  Bad_Name:\n    url: https://x\n"), "Bad_Name")
 
     def test_an_underscore_in_a_server_name_is_accepted(self):
-        rows = self.data(self.cap(mcps="  posthog_ro:\n    url: https://x\n"))["mcps"]
-        self.assertEqual([r["name"] for r in rows], ["posthog_ro"])
+        rows = self.data(self.cap(mcps="  docs_ro:\n    url: https://x\n"))["mcps"]
+        self.assertEqual([r["name"] for r in rows], ["docs_ro"])
 
     def test_a_bad_auth_value_is_rejected(self):
         self.rejected(self.cap(mcps="  a:\n    url: https://x\n    auth: basic\n"),
@@ -2153,6 +2153,13 @@ class McpTest(unittest.TestCase):
         r = self.render(self.slot_cap(), "--harness", "nanobot")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("Call mcp_docs-search_find-page.", self.rendered())
+
+    def test_the_tool_slot_accepts_an_underscore_in_the_server_name(self):
+        cap = self.slot_cap("Call {{tool: docs_ro/find}}.\n",
+                            mcps="  docs_ro:\n    url: https://x\n")
+        r = self.render(cap, "--harness", "hermes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Call mcp__docs_ro__find.", self.rendered())
 
     def test_the_tool_slot_uses_the_recorded_harness(self):
         self.record("hermes", self.home / "upstream" / self.SHEET_REL / "harness-hermes.md")

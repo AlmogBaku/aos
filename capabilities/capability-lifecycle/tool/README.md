@@ -128,10 +128,10 @@ A leading backslash makes the slot a literal example: `\{{skill: <id>}}` renders
 `{{skill: <id>}}`, neither substituted nor validated (the same escape works for
 `{{mod:}}`) — needed because this capability documents the syntax it is itself rendered by.
 
-A slot naming no declared skill/agent, an unresolvable capability, or one that exists in
-**both** household roots is exit **18**: every error is printed and the render is removed,
+A slot naming no declared skill/agent or an unresolvable capability is exit **18**: every error is printed and the render is removed,
 so a half-substituted skill can never look complete to the next step. Cross-capability ids
-resolve `personal/` first then `upstream/` — a shadowed id is reported, never preferred.
+resolve to the installed capability, then the referencing package's own root, then
+`personal/`, then `upstream/`.
 `{{mod: …}}` slots are untouched by all of this: the agentic transform owns them.
 
 Lockfile entry fields (written only by `record`): `version`, `source_root` (which

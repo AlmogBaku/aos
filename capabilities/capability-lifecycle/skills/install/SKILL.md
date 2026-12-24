@@ -20,11 +20,11 @@ the overlay doctrine, and the Experience rules. Then:
 2. `aos-cap show <id>`: installed at this version → say so, stop — unless the user said
    "install <capability> on <agent>" and `aos-cap show <id> --agent <target>` lists no links
    yet (then step 8 stages links only); older → hand to {{skill: upgrade}}.
-3. Dependencies: each `depends.capabilities` missing from `aos-cap list` →
+3. Dependencies: each capability in the manifest JSON's `requires` missing from `aos-cap list` →
    announce briefly ("work-tracker needs kb — setting that up first"), install it first,
    its interview included. A short id resolves to the installed capability; otherwise to the
-   referencing package's own repo root, then `personal/`, then `upstream/`. Every capability in the manifest JSON's `requires` is installed
-   by now (an agent's `skills:` line names one without `depends`); `uses[].installed_name`
+   referencing package's own repo root, then `personal/`, then `upstream/`. `requires` covers `depends` and
+   every capability an agent's `skills:` or `mcps:` line names; `uses[].installed_name`
    gives its skill's name.
 4. Your harness is the program hosting you. When `aos-cap --home <aos_home> harness show`
    exits 20 (none recorded), record it: `aos-cap --home <aos_home> harness set <harness-runtime>`;
@@ -80,7 +80,7 @@ the overlay doctrine, and the Experience rules. Then:
    `reference/overlay.md`). Touch
    no harness file yet.
    Install on another agent (or harness): the capability's root skills go to that agent
-   instead of `main`; stage links only (the render exists; tools, cron jobs and the
+   instead of `main`; stage links and the manifest's own `mcps` servers only (the render exists; tools, cron jobs and the
    capability's own agents exist once and are not repeated); cron jobs stay with their
    current owner unless the user reassigns.
 9. **GATE**: show the full plan, payoff-framed — each artifact → what it does

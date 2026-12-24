@@ -80,7 +80,8 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
    f. **Reconcile links, then EXECUTE.** Compare the entry's recorded `links` and
       `uses_links` with what the fresh package declares — `aos-cap skills`' placement, each
       manifest `uses` row — plus the cheat-sheet's standing links, and any link a MOD
-      statement sanctions. Declared but missing → stage it. Recorded but not
+      statement sanctions. Placement prints `main` for root skills; the agents they really
+      went to are the ones the recorded `links` name, so compare against those. Declared but missing → stage it. Recorded but not
       declared → show it and ask; **never drop or move a link silently** — that is how a
       provider's upgrade once broke a consumer for weeks. Another entry's `uses_links` into
       this capability's render are that entry's: never touch them. A link this entry

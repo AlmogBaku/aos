@@ -66,7 +66,8 @@ package must add zero errors, and every warning it adds is resolved or justified
 briefing — and show the
 user the full file tree plus a one-line summary of each new file.
 
-**Then, the contribute question — judgment-gated, never reflexive.** Run the
+**Then, once Acceptance (below) has run or been declined, the contribute question —
+judgment-gated, never reflexive.** Run the
 generality judgment (capability-lifecycle's overlay reference, "Promote and retire":
 stranger test, dependency test, coherence test, the maintenance-willingness question,
 the ledger search):
@@ -93,6 +94,10 @@ yes; declined, or a harness that cannot create an agent or run one prompt unatte
    `aos-cap` call, `AOS_HOME` in the throwaway agent's environment) with `upstream` and
    `personal` linked to the real ones: the draft and the user's answers are read from
    where they are, and the real lockfile, renders and agents are never touched.
+   `uv tool` is machine-wide, so also set `UV_TOOL_DIR=<temp>/uv/tools` and
+   `UV_TOOL_BIN_DIR=<temp>/uv/bin`, with `<temp>/uv/bin` first on `PATH`, for every command
+   of this stage and in the throwaway agent's environment. Without them step 2 replaces the
+   user's own `kb` or `aos-cap`, and step 5 uninstalls it.
 2. **Install the draft there** through the {{skill: install}} flow, the throwaway agent
    standing in for `main`; dependencies install into the scratch household the same way.
    Agents the package ships are created as `aos-test-<agent>`, and every cron job is
