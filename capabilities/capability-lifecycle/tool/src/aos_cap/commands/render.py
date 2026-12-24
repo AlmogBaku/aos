@@ -111,10 +111,13 @@ def cmd_render(
     # `.staging/../<id>` or a symlinked `.staging/<id>` lands where it really points.
     # Outside the household (a golden snapshot re-render, a scratch dir) stays allowed.
     home = find_home_soft(ctx.obj)
+    # …and to the capability's OWN stage, `.staging/<id>/`: `--out .staging` alone would land
+    # at `.staging/<installed-name>/`, a mis-shaped stage `swap` accepts on a first install.
+    own_stage = staging_root(home).resolve() / cap_dir.name if home is not None else None
     if home is not None and is_under(dest.parent, home) and not (
-            staging_root(home).resolve() in dest_r.parents):
+            own_stage in dest_r.parents):
         fail(Exit.WRONG_PLACE,
-             f"--out {out} is inside the household but not under {staging_root(home)}/<id>/ "
+             f"--out {out} is inside the household but not under {staging_root(home)}/{cap_dir.name}/… "
              f"— a render is written to staging and put live by `aos-cap swap`.")
     if dest.is_symlink():
         # A link where the render belongs is someone else's artifact, not ours to rmtree.

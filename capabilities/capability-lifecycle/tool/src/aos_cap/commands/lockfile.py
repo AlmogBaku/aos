@@ -16,7 +16,7 @@ import typer
 from ..constants import LOCK_REL
 from ..errors import Exit, fail
 from ..household import find_home
-from ..rendered import staging_root
+from ..rendered import live_dir, staging_root
 from ..lockfile import (
     artifact_path, get_entry, link_target, load_lock, readlink_or_fail, save_lock, sha256,
 )
@@ -204,6 +204,23 @@ def list_installs(ctx: typer.Context) -> None:
 def cmd_remove(ctx: typer.Context, capability: str) -> None:
     root = find_home(ctx.obj)
     lock, _ = get_entry(root, capability)
+    live = live_dir(root, capability)
+    lives = {os.path.normpath(str(live.absolute())), os.path.normpath(str(live.resolve()))}
+    still = []
+    for other, held in sorted(lock["installs"].items()):
+        if other == capability:
+            continue
+        for link, target in sorted({**(held.get("links") or {}),
+                                    **(held.get("uses_links") or {})}.items()):
+            t = os.path.normpath(target)
+            if any(t == l or t.startswith(l + os.sep) for l in lives):
+                still.append((link, other, target))
+    if still:
+        for link, other, target in still:
+            print(f"STILL_LINKED: {link} (recorded by '{other}') -> {target}", file=sys.stderr)
+        others = ", ".join(f"'{o}'" for o in sorted({o for _, o, _ in still}))
+        fail(Exit.STILL_LINKED, f"{capability} is still linked into by {others} — remove or "
+                                f"re-record those links on {others} first")
     del lock["installs"][capability]
     save_lock(root, lock)
     print(f"removed lockfile entry for {capability}")
