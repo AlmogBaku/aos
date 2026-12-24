@@ -1,7 +1,9 @@
 import re
 
-_SKILL_MD = re.compile(r"^capabilities/[^/]+/skills/[^/]+/.*\.md$")
-_ENTRY = re.compile(r"^capabilities/[^/]+/skills/[^/]+/SKILL\.md$")
+from ..repo import SKILL_DIR
+
+_SKILL_MD = re.compile(r"^capabilities/[^/]+/(?:agents/[^/]+/)?skills/[^/]+/.*\.md$")
+_ENTRY = re.compile(r"^capabilities/[^/]+/(?:agents/[^/]+/)?skills/[^/]+/SKILL\.md$")
 
 # A bare relative path (no scheme, no anchor, not rooted at a household dir) whose first
 # segment is a capability-package directory. Deliberately narrow: `.kb/pending/…` and
@@ -55,14 +57,13 @@ def _check_own_references(ctx) -> None:
     for rel in ctx.files:
         if not _SKILL_MD.match(rel):
             continue
-        parts = rel.split("/")
-        skill_dir = "/".join(parts[:4])
+        m = SKILL_DIR.match(rel)
+        skill_dir = f"{m.group(1)}/{m.group(2)}"
         if skill_dir not in skill_dirs:
             continue
         # Skill names in this capability — a reference attributed to one of them is fine:
         # the agent loads that skill, and the path resolves inside it.
-        cap_prefix = "/".join(parts[:3])
-        siblings = [d.split("/")[-1] for d in skill_dirs if d.startswith(cap_prefix)]
+        siblings = [d.split("/")[-1] for d in skill_dirs if d.startswith(f"{m.group(1)}/")]
         lines = (ctx.root / rel).read_text(encoding="utf-8").split("\n")
         seen = set()
         for i, line in enumerate(lines):

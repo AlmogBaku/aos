@@ -31,6 +31,7 @@ from .constants import (
 from .errors import Exit, fail
 from .frontmatter import frontmatter_soft
 from .household import HasHome, find_home_soft
+from .lockfile import load_lock
 
 
 def effective_prefix(manifest: dict, cap_id: str) -> str:
@@ -61,38 +62,37 @@ def name_errors(name: str, what: str) -> list[str]:
 
 
 def capability_skill_names(cap_dir: Path) -> set[str]:
-    """Installed names a capability would claim — declared entries plus any on-disk
-    skill dir (an undeclared dir is a lint error, but it would still land if installed)."""
+    """Installed names a capability would claim — every skill found on disk, root or
+    agent-private."""
     data = frontmatter_soft(cap_dir / "CAPABILITY.md")
     if data is None:
         return set()
     prefix = effective_prefix(data, cap_dir.name)
-    ids = {e.get("id") for e in (data.get("skills") or []) if isinstance(e, dict)}
-    skills_dir = cap_dir / "skills"
-    if skills_dir.is_dir():
-        ids |= {d.name for d in skills_dir.iterdir() if (d / "SKILL.md").is_file()}
-    return {installed_name(cap_dir.name, prefix, i) for i in ids if isinstance(i, str) and i}
+    return {installed_name(cap_dir.name, prefix, i) for i, _ in discovered_skills(cap_dir)}
 
 
 def declared_agent_ids(cap_dir: Path) -> set[str]:
-    """Every agent this capability ships: each `agents/*.agent.yaml`'s `name:`, falling
-    back to the filename stem when the spec is unreadable or unnamed. Soft by design —
-    the same reason `frontmatter_soft` exists: a malformed spec must not raise out of a
-    name computation. `main` is NOT included: it is the harness's shared agent, not a
-    capability's, and the callers that need it add it themselves."""
-    out: set[str] = set()
+    """Every agent this capability ships: each `agents/<agent>/` directory that holds an
+    `AGENTS.md`; the folder name is the id. `main` is NOT included: it is the harness's
+    shared agent, not a capability's, and the callers that need it add it themselves."""
     agents_dir = Path(cap_dir) / "agents"
     if not agents_dir.is_dir():
-        return out
-    for spec in sorted(agents_dir.glob("*.agent.yaml")):
-        try:
-            name = (yaml.safe_load(spec.read_text()) or {}).get("name")
-        except (yaml.YAMLError, OSError):
-            name = None
-        if not isinstance(name, str) or not name.strip():
-            name = spec.name.replace(".agent.yaml", "")
-        out.add(name)
-    return out
+        return set()
+    return {d.name for d in agents_dir.iterdir() if (d / "AGENTS.md").is_file()}
+
+
+def discovered_skills(cap_dir: Path) -> list[tuple[str, str]]:
+    """(skill id, skill dir relative to the capability) for every `SKILL.md` present: the
+    root `skills/<id>/` first, then each agent's `agents/<agent>/skills/<id>/`. Sorted, and
+    duplicates are kept — the manifest check is what names them."""
+    cap_dir = Path(cap_dir)
+    found = [(d.name, f"skills/{d.name}")
+             for d in sorted((cap_dir / "skills").glob("*")) if (d / "SKILL.md").is_file()]
+    for agent in sorted(declared_agent_ids(cap_dir)):
+        found += [(d.name, f"agents/{agent}/skills/{d.name}")
+                  for d in sorted((cap_dir / "agents" / agent / "skills").glob("*"))
+                  if (d / "SKILL.md").is_file()]
+    return found
 
 
 def capability_agent_names(cap_dir: Path) -> set[str]:
@@ -135,33 +135,38 @@ def _household_of(cap_dir: Path) -> Optional[Path]:
 
 
 def resolve_capability(cap_id: str, cap_dir: Path) -> tuple[Optional[Path], Optional[dict], bool]:
-    """Resolve a capability id to (dir, manifest, shadowed) — personal/ first, then
-    upstream/, per the install contract. NOT `cap_dir.parent`: a capability in personal/
-    referencing one in upstream/ is the normal case for anything capability-build wrote,
-    and a sibling-only lookup fails it on a correct reference.
+    """Resolve a capability id to (dir, manifest, shadowed).
 
-    `shadowed` is True when the id exists in BOTH roots. The contract says that is
-    reported loudly, never silently preferred — so callers must not just take personal/.
+    In a household: the root the lockfile records for that id (`source_root`) wins; else
+    the root the referencing capability lives in, then `personal/`, then `upstream/`.
+    `shadowed` reports that the id exists in more than one of those roots — information,
+    never an error. A directory counts only if it holds a CAPABILITY.md.
 
-    The sibling directory is consulted only as a LAST resort, for a package that is in no
-    household at all: a bare kit clone (this repo's own flat `capabilities/`), a fixture
-    tree. That is a real invocation — `aos-cap manifest capabilities/kb` — and it has no
-    upstream/personal to resolve against.
+    A package in no household (a bare kit clone, a fixture tree) resolves against its
+    sibling directories instead.
     """
-    found: list[Path] = []
-    root = _household_of(cap_dir)
-    if root:
-        for label in ("personal", "upstream"):
-            cand = root / label / "capabilities" / cap_id
-            if (cand / "CAPABILITY.md").is_file():
-                found.append(cand)
-    if not found:
-        sibling = Path(cap_dir).resolve().parent / cap_id
-        if (sibling / "CAPABILITY.md").is_file():
-            found.append(sibling)
+    cap_dir = Path(cap_dir).resolve()
+    home = _household_of(cap_dir)
+    if home is None:
+        sibling = cap_dir.parent / cap_id
+        if not (sibling / "CAPABILITY.md").is_file():
+            return None, None, False
+        return sibling, frontmatter_soft(sibling / "CAPABILITY.md"), False
+    order: list[str] = []
+    if (home / LOCK_REL).is_file():
+        recorded = load_lock(home)["installs"].get(cap_id, {}).get("source_root")
+        if isinstance(recorded, str):
+            order.append(recorded)
+    if cap_dir.parent.name == "capabilities":
+        order.append(cap_dir.parent.parent.name)
+    order += ["personal", "upstream"]
+    found = {label: home / label / "capabilities" / cap_id for label in dict.fromkeys(order)
+             if (home / label / "capabilities" / cap_id / "CAPABILITY.md").is_file()}
     if not found:
         return None, None, False
-    return found[0], frontmatter_soft(found[0] / "CAPABILITY.md"), len(found) > 1
+    chosen = next(found[label] for label in order if label in found)
+    shadowed = len([label for label in ("personal", "upstream") if label in found]) > 1
+    return chosen, frontmatter_soft(chosen / "CAPABILITY.md"), shadowed
 
 
 def household_owners(root: Path, exclude_cap: str, namer=capability_skill_names,

@@ -11,7 +11,7 @@ description: 'Reviews a capability as architecture and then as prose — traces 
   that is capability-contribute upstream, or capability-evolve for one user.'
 metadata:
   aos:
-    origin: capability-lifecycle@0.9.1
+    origin: capability-lifecycle@0.10.0
 ---
 # capability-review
 
@@ -71,9 +71,9 @@ Then the edges: who invokes whom, who writes what, who owns which path. **A unit
 resource is a wish; a resource with no unit is dead weight.** Both are findings.
 
 Check the composition boundary too: a capability reaches another through the shared `main`
-agent, a tool on PATH, or a declared `uses` grant — a foreign skill a non-main agent loads
-with no `uses` entry is a defect, not a style choice. Check the other direction as well:
-every `uses` agent actually loads that skill, and no briefing places anything the manifest
+agent, a tool on PATH, or a `<capability>/<skill>` line in an agent's `AGENTS.md` — a
+foreign skill a non-main agent loads without such a line is a defect, not a style choice.
+Check the other direction as well: every such line's agent actually loads that skill, and no briefing places anything the manifest
 does not declare (a profile, an agent, a link) — the installer follows declarations only.
 
 ## 3. Diagram it **[A]**
@@ -158,7 +158,7 @@ the per-skill bodies it would save, so splitting by skill multiplies context ins
 Fan out **by capability** when reviewing several; keep one capability in one head.
 
 **a. Every command the prose names must exist, with those flags.** Run it, or read its
-`--help`. The kit's linter validates schema — frontmatter, `used_by`, reference depth — and
+`--help`. The kit's linter validates schema — frontmatter, reference depth — and
 cannot validate behaviour, so a verb that is really an option, a required flag omitted, or a
 flag deleted from the tool all ship green. The failure lands on the agent that followed the
 instruction.
@@ -191,7 +191,7 @@ protecting itself.
 test it. Take the two longest branches you drew in step 1 and name, concretely, the one fact a
 fresh agent would lack at each: an unstated prerequisite, a missing stop condition, a required
 flag the prose omits. If you cannot name one, say the branch is clean. Then check the aos-side
-mechanics: every skill declared in `used_by`, installed names computed not authored, and the
+mechanics: every skill's placement as `aos-cap skills` prints it, installed names computed not authored, and the
 manifest's own counts matching the README and its prose — a version-bumping commit is exactly
 where those drift.
 

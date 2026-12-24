@@ -5,9 +5,8 @@ file exists rather than the strings being inlined: `KIT_NAME` is a placeholder u
 picks the real name, and when it does, this file plus a grep is the change.
 
 What this file does NOT own: the SCHEMA vocabulary. `MANIFEST_KEYS`, `CAPABILITY_TAGS`,
-`HOST_FEATURES`, `HOST_LEVELS`, `CRON_KEYS`, `DEGRADED`, the `CHEATSHEET_*` sets, `SKILL_ENTRY_KEYS`, `KB_KEYS`,
-`USES_ENTRY_KEYS`,
-the name regexes, the slot regexes and `ORIGIN_PATH` are re-exported from
+`HOST_FEATURES`, `HOST_LEVELS`, `CRON_KEYS`, `DEGRADED`, the `CHEATSHEET_*` sets, `KB_KEYS`,
+`AGENT_KEYS`, the name regexes, the slot regexes and `ORIGIN_PATH` are re-exported from
 `aos_cap.constants` — the SHIPPED tool's. The .mjs version carried its own copies and a
 comment saying they "must agree", with nothing testing the agreement; a schema the lint and
 the installer disagree about is a bug in whichever one the goldens do not match, so there is
@@ -15,6 +14,7 @@ now one definition and the lint imports it.
 """
 
 from aos_cap.constants import (  # noqa: F401  (re-exported vocabulary)
+    AGENT_KEYS,
     CAPABILITY_TAGS,
     CHEATSHEET_CONCEPTS,
     CHEATSHEET_KEYS,
@@ -33,11 +33,9 @@ from aos_cap.constants import (  # noqa: F401  (re-exported vocabulary)
     RESERVED_NAME_WORDS,
     SEMVER,
     SESSION_KEYS,
-    SKILL_ENTRY_KEYS,
     SKILL_NAME_MAX,
     SKILL_NAME_RE,
     SKILL_PREFIX_RE,
-    USES_ENTRY_KEYS,
 )
 from aos_cap.slots import AGENT_SLOT, ESCAPED_SLOT, SKILL_SLOT  # noqa: F401
 
@@ -79,9 +77,8 @@ REFERENCE_TOC_LINES = 100
 # marker on the line keeps the intent local and greppable.
 HISTORICAL_NAME_MARKER = "<!-- aos-lint-allow: historical -->"
 
-# ARCHITECTURE §2.3 — neutral agent spec
-AGENT_KEYS = ["name", "purpose", "model_class", "tools", "workspace", "context_files"]
-AGENT_REQUIRED_KEYS = ["name", "purpose", "model_class"]
+# ARCHITECTURE §2.3 — neutral agent spec: `agents/<agent>/AGENTS.md` frontmatter
+AGENT_REQUIRED_KEYS = ["model_class"]
 MODEL_CLASSES = ["fast", "balanced", "deep"]
 AGENT_TOOLS = ["fs.read", "fs.write", "shell", "web"]
 AGENT_WORKSPACES = ["own", "shared"]
@@ -104,8 +101,9 @@ CHEATSHEET_SECTIONS = [
 # The vocabulary sets above arrive from aos_cap as SETS; the lint prints several of them in
 # error messages, where a set's iteration order would make the message unstable. These are
 # the ordered forms the messages use, and they are asserted to cover the same members.
-MANIFEST_KEYS_ORDERED = ["id", "version", "tags", "summary", "depends", "cron",
-                         "skills", "kb", "skill_prefix", "uses"]
+MANIFEST_KEYS_ORDERED = ["id", "version", "tags", "summary", "depends", "cron", "kb",
+                         "skill_prefix", "mcps"]
+AGENT_KEYS_ORDERED = ["model_class", "tools", "workspace", "skills", "mcps"]
 CAPABILITY_TAGS_ORDERED = ["infra", "usecase"]
 HOST_FEATURES_ORDERED = ["cron", "messaging.inbound", "messaging.outbound", "voice.stt",
                          "voice.tts", "calendar.read", "calendar.write", "email",
@@ -113,9 +111,7 @@ HOST_FEATURES_ORDERED = ["cron", "messaging.inbound", "messaging.outbound", "voi
 HOST_LEVELS_ORDERED = ["required", "preferred", "optional"]
 CRON_KEYS_ORDERED = ["id", "expr", "agent", "prompt_ref", "exec", "degraded"]
 DEGRADED_MODES = ["manual", "skip", "inline"]
-SKILL_ENTRY_KEYS_ORDERED = ["id", "used_by"]
 KB_KEYS_ORDERED = ["writes", "zones"]
-USES_ENTRY_KEYS_ORDERED = ["capability", "skill", "agents"]
 
 # The ordered forms are a display concern, never a second source of truth: if the shipped
 # tool gains a manifest key and this file is not updated, the mismatch fails at import time
@@ -127,9 +123,8 @@ for _ordered, _canonical, _what in [
     (HOST_LEVELS_ORDERED, HOST_LEVELS, "HOST_LEVELS"),
     (CRON_KEYS_ORDERED, CRON_KEYS, "CRON_KEYS"),
     (DEGRADED_MODES, DEGRADED, "DEGRADED"),
-    (SKILL_ENTRY_KEYS_ORDERED, SKILL_ENTRY_KEYS, "SKILL_ENTRY_KEYS"),
+    (AGENT_KEYS_ORDERED, AGENT_KEYS, "AGENT_KEYS"),
     (KB_KEYS_ORDERED, KB_KEYS, "KB_KEYS"),
-    (USES_ENTRY_KEYS_ORDERED, USES_ENTRY_KEYS, "USES_ENTRY_KEYS"),
 ]:
     if set(_ordered) != set(_canonical):
         raise AssertionError(

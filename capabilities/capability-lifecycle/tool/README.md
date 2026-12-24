@@ -12,15 +12,15 @@ uvx --from <aos_home>/upstream/capabilities/capability-lifecycle/tool aos-cap --
 ```
 
 Verbs: `manifest <dir>` · `skills <dir> [--check] [--harness-skills DIR]× [--json]` ·
-`agents <dir> [--check] [--json]` ·
-`render <dir> <skill-id> --out DIR [--force]` · `init` ·
-`record <cap> --version … --source-root upstream|personal|<org> --artifact …× --link …× --uses-link …× --job …× --config-key …× --env-line …× --script …×` ·
-`rehash <cap>` (refresh recorded hashes in place) · `verify [<cap>]` · `show <cap>` ·
+`agents <dir> [--check] [--json]` · `mcps <dir> [--json]` ·
+`render <dir> <skill-id> --out DIR [--force] [--harness <runtime>]` · `init` ·
+`record <cap> --version … --source-root upstream|personal|<org> --artifact …× --link <agent>=<path>× --uses-link <agent>=<path>× --job …× --config-key …× --env-line …× --script …×` ·
+`rehash <cap>` (refresh recorded hashes in place) · `verify [<cap>]` · `show <cap> [--agent <agent>]` ·
 `list` · `remove <cap>` · `harness set <runtime> [--source PATH] [--sheet PATH]` · `harness show` ·
 `swap <cap>` · `discard <cap>`. Household discovery: `--home` > `$AOS_HOME` > `~/aos`. Exit codes: 0 ok · 1 generic (init over an existing lockfile) · 12 manifest
 invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing / not a symlink ·
-17 skill- or agent-name collision · 18 unresolvable `{{skill:}}`/`{{agent:}}` slot ·
-19 a link another entry already records · 20 no harness recorded · 21 not a capability id,
+17 skill- or agent-name collision · 18 unresolvable `{{skill:}}`/`{{agent:}}`/`{{tool:}}` slot ·
+19 a link another entry already records · 20 no harness recorded (or none known for a `{{tool:}}` slot) · 21 not a capability id,
 or a symlinked render directory · 22 nothing staged · 23 the staged render bakes its own
 staging path or drops a linked target · 24 a path the layout forbids there · 26 an
 interrupted swap was put back · 27 `remove` while another entry still links into the render.
@@ -86,7 +86,7 @@ the harness's skills dirs explicitly.
 
 Harnesses keep agents in a flat per-harness namespace too (`~/.hermes/profiles/<name>/`,
 `~/.claude/agents/<name>.md`), so two capabilities shipping `archiver` silently override each
-other. `agents <dir>` prints each `agents/*.agent.yaml`'s **installed name**, computed by the
+other. `agents <dir>` prints each `agents/<agent>/`'s **installed name**, computed by the
 identical three lines above from the capability's `skill_prefix` — `archiver` in `kb` ships as
 `kb-archiver`. There is no `agent_prefix` field: §2.2's rule of two, and no in-repo capability
 wants divergent prefixes.
@@ -118,22 +118,27 @@ under the render:
 | `{{skill: <id>}}` | this capability's skill, at its installed name |
 | `{{agent: <id>}}` | this capability's agent — same prefix; agents share one flat namespace with skills |
 | `{{skill: <cap>/<id>}}` · `{{agent: <cap>/<id>}}` | another capability's, at *its* prefix |
+| `{{tool: <server>/<tool>}}` | the harness's name for that MCP tool; `<server>` must be declared or referenced in `mcps:` (exit 18) |
+
+`{{tool:}}` reads `mapping.mcp` (`tool_name`, optional `sanitize`) of the cheat-sheet for
+`--harness <runtime>`, else the recorded harness (exit 20 if neither; exit 18 if the sheet has
+no `tool_name`). Text with no `{{tool:}}` slot needs no harness.
 
 A leading backslash makes the slot a literal example: `\{{skill: <id>}}` renders as
 `{{skill: <id>}}`, neither substituted nor validated (the same escape works for
 `{{mod:}}`) — needed because this capability documents the syntax it is itself rendered by.
 
-A slot naming no declared skill/agent, an unresolvable capability, or one that exists in
-**both** household roots is exit **18**: every error is printed and the render is removed,
+A slot naming no declared skill/agent or an unresolvable capability is exit **18**: every error is printed and the render is removed,
 so a half-substituted skill can never look complete to the next step. Cross-capability ids
-resolve `personal/` first then `upstream/` — a shadowed id is reported, never preferred.
+resolve to the installed capability, then the referencing package's own root, then
+`personal/`, then `upstream/`.
 `{{mod: …}}` slots are untouched by all of this: the agentic transform owns them.
 
 Lockfile entry fields (written only by `record`): `version`, `source_root` (which
 household root shipped the capability), `artifacts` (path → sha256 — the render
-files under `rendered/<id>/` and native artifacts), `links` (harness symlink path → target, read from the link
-itself; `verify` flags MISSING/RELINKED/DANGLING links), `uses_links` (the same shape, for
-another capability's skill this capability's `uses` linked into one of its agents — kept
+files under `rendered/<id>/` and native artifacts), `links` (harness symlink path → `{target, agent}`: the target is read from the link
+itself, the agent is `main` or an installed agent name; `verify` flags MISSING/RELINKED/DANGLING links), `uses_links` (the same shape, for
+another capability's skill an agent's `skills:` line linked into one of its agents — kept
 apart because `links` basenames are name claims and these are not), `cron_owned` (job ids),
 `config_keys`, `env_lines` (variable *names*, never values), `scripts`. One owner per
 link: `record` refuses (19) a path another entry already records, own or used. Tests:

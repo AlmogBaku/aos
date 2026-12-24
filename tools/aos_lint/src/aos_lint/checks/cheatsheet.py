@@ -66,7 +66,7 @@ def _frontmatter_errors(path) -> list[str]:
             errs.append(f"mapping.{row} is missing (every sheet answers every row)")
     for row in mapping:
         if row not in CHEATSHEET_ROWS:
-            errs.append(f"mapping.{row} is not a row — the rows are the ten concepts and the "
+            errs.append(f"mapping.{row} is not a row — the rows are the concepts and the "
                         f"depends.host words")
     for row, value in mapping.items():
         if row in CHEATSHEET_ROWS:
@@ -91,6 +91,17 @@ def _row_errors(row: str, value) -> list[str]:
         if support == "none" and row in CHEATSHEET_CONCEPTS and not value.get("instead"):
             errs.append(f"{where}: support none on a concept says what the installer does "
                         f"`instead:`")
+    elif row == "mcp":
+        template = value.get("tool_name")
+        if not (isinstance(template, str) and "{server}" in template and "{tool}" in template):
+            errs.append(f"{where}: `tool_name` must be a template containing {{server}} and "
+                        f"{{tool}} — aos-cap render reads it for {{{{tool:}}}} slots")
+        if "sanitize" in value:
+            try:
+                re.compile(value["sanitize"])
+            except (re.error, TypeError):
+                errs.append(f"{where}: `sanitize` must be a regex (a character class such as "
+                            f"[^A-Za-z0-9_])")
     elif row == "session":
         for key in SESSION_KEYS:
             if key not in value:

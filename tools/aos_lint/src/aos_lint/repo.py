@@ -1,6 +1,7 @@
 """The two repo-wide walks every gate shares: which files exist, and which of them are
 capability packages."""
 
+import re
 from pathlib import Path
 from typing import NamedTuple
 
@@ -67,3 +68,8 @@ def list_capabilities(root=None) -> list[Capability]:
         for d in sorted(caps_dir.iterdir(), key=lambda p: p.name)
         if d.is_dir() and (d / "CAPABILITY.md").is_file()
     ]
+
+
+# A skill folder inside a capability: root `skills/<id>/` or an agent's own
+# `agents/<agent>/skills/<id>/`. Group 1 = the capability, 2 = the skill folder, 3 = the rest.
+SKILL_DIR = re.compile(r"^(capabilities/[^/]+)/((?:agents/[^/]+/)?skills/[^/]+)/(.*)$")

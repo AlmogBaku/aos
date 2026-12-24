@@ -21,21 +21,22 @@ Rows tagged **PIN** are regression pins for real bugs that shipped. Their one-li
 is the point of the row — a rewrite that drops one re-opens the bug, and a rewrite that
 keeps the assertion but loses the reason invites a later reader to "simplify" it away.
 
-## The surface: 13 verbs + `--version`
+## The surface: 14 verbs + `--version`
 
 | verb | promises | exits |
 |---|---|---|
-| `manifest <dir>` | parse + validate a `CAPABILITY.md` (§2.2), emit it as JSON on stdout; each `uses` row carries the provider's `installed_name` | 0, 12 |
-| `skills <dir>` | every skill's **installed** name (`<prefix><id>`, entry skill verbatim); `--json` adds the prefix; `--check` **is** the collision gate and names the sources it consulted | 0, 12, 15, 17, 1 |
-| `agents <dir>` | every agent's **installed** name (`<skill_prefix><agent-id>`, from `agents/*.agent.yaml`); `--json` adds the prefix; `--check` is the same single-owner gate over the agent namespace, against **two** of three sources — and names the third it cannot reach | 0, 12, 15, 17 |
-| `render <dir> <skill> --out` | copy `skills/<id>/` to `<out>/<installed-name>/`, rewrite `name`, stamp `metadata.aos.origin`, resolve the `{{skill:}}`/`{{agent:}}` name slots; mechanical + idempotent | 0, 1, 12, 14, 18 |
+| `manifest <dir>` | parse + validate a `CAPABILITY.md` (§2.2) and the package's skills and agents (found by presence), emit the frontmatter plus the derived `skills`, `agents`, `uses`, `mcps` and `requires` as JSON on stdout | 0, 12 |
+| `mcps <dir>` | every MCP server the package declares or references: name, agents, url or command, source; `--json` | 0, 12 |
+| `skills <dir>` | every skill's **installed** name (`<prefix><id>`, entry skill verbatim) and the agents it is placed for, then the `uses` rows; `--json` adds the prefix; `--check` **is** the collision gate and names the sources it consulted | 0, 12, 15, 17, 1 |
+| `agents <dir>` | every agent's **installed** name (`<skill_prefix><agent-id>`, from `agents/<agent>/AGENTS.md`); `--json` adds the prefix; `--check` is the same single-owner gate over the agent namespace, against **two** of three sources — and names the third it cannot reach | 0, 12, 15, 17 |
+| `render <dir> <skill> --out` · `render <dir> --agent <agent> --out` | copy the skill (root or agent-private) to `<out>/<installed-name>/`, rewrite `name`, stamp `metadata.aos.origin`; or copy the agent folder minus its `skills/` to `<out>/<agent>/`, unstamped; either way resolve the `{{skill:}}`/`{{agent:}}` name slots and, with `--harness` or a recorded harness, the `{{tool:}}` slots; mechanical + idempotent | 0, 1, 12, 14, 18, 20, 24 |
 | `harness set <runtime>` · `harness show` | write / print `<aos_home>/.aos/harness.yml` `{harness, sheet, cli}` | 0, 1, 15, 20 |
 | `home` | print the resolved household root | 0, 15 |
 | `init` | create an empty `<aos_home>/.aos/installs.lock.yaml`; the one verb that may find no `.aos/` | 0, 1, 15 |
-| `record <cap> --version` | write one capability's entry: artifact sha256s, link targets (own `--link`, used `--uses-link`), source root, jobs, config keys, env-var names, scripts; refuses a link another entry records | 0, 1, 15, 16, 19 |
+| `record <cap> --version` | write one capability's entry: artifact sha256s, link targets (own `--link <agent>=<path>`, used `--uses-link <agent>=<path>`), source root, jobs, config keys, env-var names, scripts; refuses a link another entry records | 0, 1, 15, 16, 19 |
 | `rehash <cap>` | re-hash the recorded artifacts in place after an approved evolve | 0, 14, 15, 16 |
 | `verify [<cap>]` | re-hash artifacts and re-read links (own and used) against disk | 0, 13, 14, 15 |
-| `show <cap>` | print one entry as JSON | 0, 14, 15 |
+| `show <cap> [--agent A]` | print one entry as JSON; `--agent` keeps only that agent's links | 0, 14, 15 |
 | `list` | installed capabilities + versions + counts | 0, 15 |
 | `remove <cap>` | drop one entry (after the removal walk) | 0, 14, 15 |
 | `--version` | `aos-cap <version>`, eager, before subcommand dispatch | 0 |
@@ -55,7 +56,6 @@ Happy path: a valid package prints its frontmatter as JSON with `id` and `versio
 - [ ] test_depends_resolves_across_the_two_household_roots — **PIN**; 0; the check was `cap_dir.parent / dep`, the sibling root only, so a `personal/` capability depending on an `upstream/` one failed validation on a **correct** declaration. One resolver (`names.resolve_capability`) now serves this and slot resolution, so the two cannot disagree about where a capability lives
 - [ ] test_manifest_unknown_key_rejected — 12; rule of two: an undeclared key is an error, and the message names it
 - [ ] test_manifest_bad_version_rejected — 12; version must be MAJOR.MINOR.PATCH
-- [ ] test_manifest_undeclared_skill_dir_rejected — 12; an on-disk `skills/<id>/SKILL.md` nobody declared would still install
 - [ ] test_manifest_cron_and_depends_rules — 12; one invocation reports **all** four problems (missing dependency, cron job `id`, `prompt_ref` for the agent form, required `degraded`) — an installer fixing a manifest wants every error at once, not the first
 - [ ] test_manifest_cron_entry_needs_expr — 12; a `cron` entry's expression field is `expr` (ALM-51: `cron` is the aos term)
 - [ ] test_manifest_malformed_shapes_exit_12 — 12; `depends:`/`cron:` of the wrong YAML *shape* is a clean error, never a traceback
@@ -63,7 +63,7 @@ Happy path: a valid package prints its frontmatter as JSON with `id` and `versio
 
 ## `skills` — the installed name and the collision gate — 30
 
-Happy path: one `id\tinstalled_name\tused_by` row per declared skill; `--check` adds
+Happy path: one `id\tinstalled_name\tagents` row per skill found, then one `<cap>/<skill>\t<installed_name>\t<agents>` row per `uses` grant; `--check` adds
 `clean: N skill names unclaimed` plus a `checked:` line per source consulted.
 
 ### the naming algorithm (§2.5) — 7
@@ -114,10 +114,10 @@ Happy path: one `id\tinstalled_name\tused_by` row per declared skill; `--check` 
 
 ## `agents` — the agent namespace and its gate — 11
 
-Happy path: one `id\tinstalled_name` row per `agents/*.agent.yaml`; `--check` adds
+Happy path: one `id\tinstalled_name` row per `agents/<agent>/AGENTS.md`; `--check` adds
 `clean: N agent names unclaimed` plus a `checked:` line per source — including the one it
 cannot reach. Skills had a full identity mechanism and agents had none, while
-`agents/archiver.agent.yaml` claimed the bare name `archiver` in the user's harness; the
+`agents/archiver/` claimed the bare name `archiver` in the user's harness; the
 test-only convention of hand-prefixing `tests/golden/PROTOCOL.md`'s profiles
 (`aos-archiver`, `aos-steward`) was the evidence the contract was missing rather than unused.
 The gate shares `_household_claims` + `_name_collisions` with the skills gate, so the two
@@ -146,9 +146,9 @@ cannot drift on what "already claimed" means.
 - [ ] test_over_long_agent_installed_name_rejected — 12; an agent name too long is as fatal as a skill's — the harness writes it as a directory or a filename
 - [ ] test_reserved_word_in_agent_installed_name_rejected — 12; `claude`/`anthropic` are reserved in the agent namespace too. `validated_manifest` checked skill names against `name_errors()` and nothing checked agents
 
-## `render` — 13 · name slots — 18
+## `render` — 21 · name slots — 19
 
-Happy path: `skills/<id>/` lands at `<out>/<installed-name>/`, `name:` rewritten to the
+Happy path: a skill's folder lands at `<out>/<installed-name>/`, `name:` rewritten to the
 installed name, `metadata.aos.origin` stamped `<cap>@<version>`, bundled `reference/`
 carried, `{{mod: …}}` slots untouched.
 
@@ -164,9 +164,18 @@ carried, `{{mod: …}}` slots untouched.
 - [ ] test_render_into_the_packages_own_skills_dir_is_refused — **PIN**; 1; the destructive case, and not a corner one: a capability written by `capability-build`/`capability-import` lives in `personal/capabilities/<id>/`, which is exactly where install and upgrade said to render before 0.7.0 — so `--out <pkg>/skills` fired on its **first** upgrade. For the entry skill dest == src, `rmtree` runs before `copytree`, and the user's hand-written skill plus its whole `reference/` tree is deleted before the copy dies on the source it just removed. Refuse before touching anything
 - [ ] test_render_of_a_non_entry_skill_into_the_package_is_refused_too — **PIN**; 1; the second half of the same defect, which a narrower `dest == src` guard misses: `skills/sort` → `skills/democap-sort` destroys nothing but plants an on-disk skill nothing declares, so every later `manifest`/`skills`/`render` exits 12 and the install can no longer be upgraded or removed
 - [ ] test_render_to_the_package_root_is_refused — **PIN**; 1; the mildest case (litter beside `CAPABILITY.md`), kept so the rule stays statable in one clause: `--out` lives outside the package
-- [ ] test_render_unknown_skill_errors — 14; an undeclared skill id
+- [ ] test_render_unknown_skill_errors — 14; a skill id the package does not ship
+- [ ] test_render_finds_an_agent_private_skill — 0; `render <dir> tidy` finds `agents/<agent>/skills/tidy/` and lands it at the installed name, stamped
+- [ ] test_render_agent_writes_the_agent_folder_without_its_skills — 0; `--agent` writes `<out>/<agent>/` (the agent id, not the installed name) with `AGENTS.md` and the job prompts, and no `skills/` subtree
+- [ ] test_render_agent_resolves_slots_and_leaves_frontmatter_alone — 0; `{{skill:}}`/`{{agent:}}` resolve in `AGENTS.md` and in a job prompt, `{{mod:}}` survives, and the frontmatter is byte-untouched: no origin stamp, `x-*` kept
+- [ ] test_render_agent_refuses_to_clobber_without_force — 1; same `--force` rule as a skill
+- [ ] test_render_agent_with_a_dangling_slot_exits_18_and_leaves_nothing — 18; the agent render is removed like a skill's
+- [ ] test_render_agent_into_the_package_is_refused — 1; `--out <pkg>/agents` would put the destination on the source; the source survives
+- [ ] test_render_agent_out_inside_the_household_must_be_the_capabilitys_stage — 24, 0; the skill render's household guard applies unchanged
+- [ ] test_render_needs_exactly_one_of_skill_or_agent — 1; neither, or both
+- [ ] test_render_unknown_agent_errors — 14
 
-## name slots — `{{skill:}}` / `{{agent:}}` at render — 18
+## name slots — `{{skill:}}` / `{{agent:}}` at render — 19
 
 The defect this section exists for: an installed name is **computed**
 (`<skill_prefix><id>`), so prose that hardcodes one silently points at nothing the moment
@@ -191,17 +200,18 @@ an unresolvable one is exit **18**.
 - [ ] test_escaped_mod_slot_renders_as_a_literal — 0; one escape rule for **every** slot type, so the rule is one sentence an author can hold
 - [ ] test_an_escaped_slot_naming_nothing_is_not_an_error — 0; the point of an example is that it names a placeholder — validating escaped slots would make every documented sample dangling
 
-### exit 18 — 7
+### exit 18 — 8
 
 - [ ] test_unknown_skill_id_in_a_slot_exits_18 — 18; names the slot **and** what is declared
 - [ ] test_unknown_agent_id_in_a_slot_exits_18 — 18
 - [ ] test_unknown_capability_in_a_slot_exits_18 — 18
-- [ ] test_a_shadowed_capability_in_a_slot_exits_18_naming_both_roots — 18; the install contract says a personal package shadowing an upstream id is reported loudly, never silently preferred — a slot that quietly took `personal/` would resolve against a package the installer never mentioned
+- [ ] test_a_shadowed_capability_in_a_slot_resolves_in_the_same_root_first — 0; an id in both roots is not an error: the referencing capability's own root answers first
+- [ ] test_a_private_skill_id_resolves_in_a_slot — 0; `{{skill: <id>}}` resolves against every skill found, root or agent-private
 - [ ] test_a_mod_only_personal_directory_is_not_a_shadow — 0; the contract's own caveat: `personal/capabilities/<id>/` is the mirrored **overlay** path and exists for every onboarded capability. Only a dir holding a `CAPABILITY.md` is a package, or a shadow fires on every ordinary install
 - [ ] test_a_bare_clone_resolves_siblings_not_a_household_above_it — 0; the household is derived by ANCHORING (the ancestor whose `upstream/`/`personal/` the package is inside), never by finding a marker: `.aos/` sits at `~/` on any machine that has ever installed aos, so a marker search would make a bare kit clone resolve references into the user's real `personal/`
 - [ ] test_a_failed_slot_pass_leaves_no_partial_render — 18; the copy already landed when the pass runs, and a half-substituted skill reads as complete to the next step (the diff gate, the symlink) — so the failure is total
 
-## the lockfile — `init record rehash verify show list remove` — 21
+## the lockfile — `init record rehash verify show list remove` — 24
 
 Happy path: `init` writes `version: 1` + `installs:`; `record` reports
 `N artifacts, N links, N cron jobs`; `verify` prints `clean: N entries verified`.
@@ -213,12 +223,14 @@ Happy path: `init` writes `version: 1` + `installs:`; `record` reports
 - [ ] test_init_over_existing_lockfile_errors — 1; "already exists"
 - [ ] test_init_requires_explicit_clone — 15; `init` creates state, so the household must be named (`--home`/`AOS_HOME`) — never defaulted to `~/aos`, even when one is there
 
-### `record` — 9
+### `record` — 11
 
 - [ ] test_record_then_show — 0; version, two artifacts with sha256s, a job, a config key
 - [ ] test_record_resolves_relative_paths — 0; a relative `--artifact` is stored absolute, so `verify` from a different cwd still passes
 - [ ] test_record_env_lines_and_scripts_roundtrip — 0; env var **names** (never values) and scripts
-- [ ] test_record_link_and_verify_clean — 0; the link's target is read from the link itself
+- [ ] test_record_link_and_verify_clean — 0; the link's target is read from the link itself and recorded with its agent
+- [ ] test_link_value_without_agent_is_a_usage_error — 1; `--link`/`--uses-link` values with no `=`, an empty agent, or `/` in the agent are refused and the message shows `<agent>=<path>`
+- [ ] test_link_path_is_everything_after_the_first_equals — 0; the agent is split at the first `=`; the entry records `{target, agent}` per link path
 - [ ] test_source_root_defaults_and_records — 0; defaults to `upstream`, records `personal`
 - [ ] test_relative_and_absolute_links_compare_equal — **PIN**; 0; link targets are compared absolute + lexically normalized, deliberately **not** `resolve()`d: the relative spelling of one destination must not read as drift, and neither must a household under a symlinked path
 - [ ] test_record_missing_artifact_clean_error — 16; names the path, no traceback
@@ -237,10 +249,58 @@ Happy path: `init` writes `version: 1` + `installs:`; `record` reports
 - [ ] test_verify_flags_dangling_link — 13; the link exists, its target does not
 - [ ] test_verify_unknown_capability — 14
 
-### `show` / `list` / `remove` — 2
+### `show` / `list` / `remove` — 3
 
 - [ ] test_show_unknown_capability — 14
+- [ ] test_show_agent_filters_links_and_uses_links — 0; `--agent` keeps only that agent's `links` and `uses_links`; an agent with none prints empty mappings
 - [ ] test_list_and_remove — 0; `list` shows name + version, `remove` drops the entry
+
+## MCP servers — `mcps:`, the `mcps` verb, `{{tool:}}` slots — 40
+
+Declarations (§2.2), the derived rows `manifest` and `mcps` print, and the `{{tool: <server>/<tool>}}` slot, resolved from the harness cheat-sheet's `mapping.mcp` (`--harness`, else the recorded harness; exit 20 if none, 18 on a dangling server or a sheet with no `tool_name`).
+
+- [ ] test_a_url_server_is_valid — 0; `url` + `headers` + `auth: oauth`; `${VAR}`, `{{mod:}}` stay text
+- [ ] test_a_command_server_is_valid — 0; `command` + `args` + `env`; `<aos_home>` stays text
+- [ ] test_both_or_neither_of_url_and_command_is_rejected — 12
+- [ ] test_an_unknown_key_is_rejected — 12
+- [ ] test_args_and_env_need_command_and_headers_and_auth_need_url — 12; each key only with its transport
+- [ ] test_value_types_are_checked — 12; `args` list of strings, `env`/`headers` string maps, `url` a string
+- [ ] test_a_bad_server_name_is_rejected — 12
+- [ ] test_an_underscore_in_a_server_name_is_accepted — 0; a harness config key may hold one, and a rename would change that key
+- [ ] test_a_bad_auth_value_is_rejected — 12; only `oauth`
+- [ ] test_a_definition_that_is_neither_mapping_nor_reference_is_rejected — 12
+- [ ] test_an_agent_level_server_is_validated_too — 12; the message names the agent file
+- [ ] test_a_reference_resolves_to_the_providers_definition — 0; row carries the provider definition and `source`; the provider joins `requires`
+- [ ] test_a_reference_may_be_filed_under_another_local_name — 0
+- [ ] test_an_unresolvable_reference_is_rejected — 12
+- [ ] test_a_reference_to_a_server_the_provider_does_not_declare_is_rejected — 12
+- [ ] test_a_reference_to_an_agent_level_server_is_rejected — 12; only manifest-level servers are referable
+- [ ] test_a_reference_to_the_own_capability_is_rejected — 12
+- [ ] test_a_reference_must_be_capability_slash_server — 12
+- [ ] test_conflicting_definitions_for_one_name_are_rejected — 12; manifest vs agent, and agent vs agent
+- [ ] test_an_identical_declaration_repeated_is_merged — 0; `agents` is `main` first, then sorted
+- [ ] test_agent_level_servers_go_to_that_agent_only — 0
+- [ ] test_a_reference_repeated_on_agents_is_merged_and_requires_once — 0
+- [ ] test_no_mcps_gives_an_empty_list — 0
+- [ ] test_the_mcps_verb_prints_one_tab_separated_line_per_row — 0; `name<TAB>agents<TAB>url-or-command<TAB>source`
+- [ ] test_the_mcps_verb_json — 0
+- [ ] test_the_mcps_verb_rejects_an_invalid_manifest — 12
+- [ ] test_the_tool_slot_resolves_with_harness_and_sanitizes_both_parts — 0; `--harness hermes`: `docs-search/find-page` -> `mcp__docs_search__find_page`
+- [ ] test_the_tool_slot_without_sanitize_keeps_the_names — 0
+- [ ] test_the_tool_slot_accepts_an_underscore_in_the_server_name — 0
+- [ ] test_the_tool_slot_uses_the_recorded_harness — 0
+- [ ] test_the_recorded_harness_falls_back_to_the_kit_sheet — 0; the recorded `sheet` is missing
+- [ ] test_the_harness_option_wins_over_the_record — 0
+- [ ] test_a_bare_kit_clone_serves_the_sheet_beside_the_capability — 0; no household: the kit the capability sits in
+- [ ] test_an_escaped_tool_slot_stays_literal_and_is_not_validated — 0; one escape rule for every slot type
+- [ ] test_an_escaped_tool_slot_alone_needs_no_harness — 0
+- [ ] test_a_tool_slot_naming_an_undeclared_server_exits_18 — 18; nothing left behind
+- [ ] test_a_referenced_server_is_a_declared_server — 0
+- [ ] test_a_tool_slot_with_no_harness_known_exits_20 — 20; with and without a household
+- [ ] test_a_sheet_without_tool_name_exits_18_naming_the_sheet — 18
+- [ ] test_an_unknown_harness_has_no_sheet_and_exits_20 — 20
+- [ ] test_an_agent_render_resolves_the_tool_slot — 0; `render --agent`
+- [ ] test_a_render_with_no_tool_slot_needs_no_harness — 0; renders exactly as before, and never reads the sheet
 
 ## the household — 6
 
@@ -269,21 +329,73 @@ boundary, so the one thing it structurally cannot prove gets its own subprocess 
 - [ ] test_the_installed_script_runs_and_reports_its_version — 0; the real `aos-cap` console script
 - [ ] test_the_installed_script_completes_a_real_verb_end_to_end — 0; `init` then `list` through a real process
 
-## `uses` — consumer-side composition (RFC-009 option 2) — 12
+## the 0.5 package format — skills and agents by presence — 30
 
-A consumer's agent loads a skill another capability ships: the consumer declares the grant,
-the installer links the provider's render into the consumer's agent and records it under
-the **consumer** (`uses_links`). The incident behind the section: a provider's upgrade
-re-derived its links from its own `used_by` and moved a consumer's link away; the
-consumer's jobs failed silently for two weeks.
+Nothing is declared: `skills/<id>/SKILL.md` and `agents/<agent>/skills/<id>/SKILL.md` are
+skills, `agents/<agent>/AGENTS.md` is an agent. An agent's `skills:` list holds string
+references; placement is derived.
+
+### manifest keys — 2
+
+- [ ] test_skills_and_uses_keys_are_unknown — 12; both fail as plain unknown keys, with no special message
+- [ ] test_mcps_must_be_a_mapping — 12, 0; nothing deeper is validated
+
+### skills by presence — 5
+
+- [ ] test_root_and_agent_private_skills_are_discovered — 0; rows carry the skill dir `path`
+- [ ] test_a_skill_id_shipped_twice_names_both_paths — 12; ids are unique across the whole package
+- [ ] test_a_skill_id_in_two_agent_folders_is_rejected — 12
+- [ ] test_a_private_skill_id_must_be_a_valid_name — 12
+- [ ] test_a_private_skills_installed_name_is_gated — 12; the Agent Skills limits bind private skills too
+
+### agents by presence — 8
+
+- [ ] test_agent_folder_is_discovered_with_its_wiring — 0; the manifest JSON agent row carries `model_class`, `tools`, `workspace`, `mcps`; `x-*` allowed
+- [ ] test_an_agent_folder_without_agents_md_is_rejected — 12
+- [ ] test_a_stray_agent_yaml_is_rejected — 12; the message says an agent is `agents/<name>/AGENTS.md`
+- [ ] test_a_name_key_in_agents_md_is_rejected — 12; the folder name is the id
+- [ ] test_an_empty_agent_body_is_rejected — 12; the body is the system prompt
+- [ ] test_agent_mcps_must_be_a_mapping — 12
+- [ ] test_agent_installed_name_is_computed_from_the_folder — 0; `<prefix><folder>`, never double-prefixed
+- [ ] test_cron_and_zone_owner_agents_are_agent_folders — 0, 12; `cron[].agent` and `kb.zones[].owner_agent` name `main` or a discovered folder
+
+### an agent's `skills:` references — 8
+
+- [ ] test_a_one_segment_reference_grants_a_root_skill — 0
+- [ ] test_one_segment_naming_an_own_private_skill_is_rejected — 12; private skills need no line
+- [ ] test_one_segment_naming_another_agents_private_skill_is_rejected — 12
+- [ ] test_one_segment_naming_nothing_is_rejected — 12
+- [ ] test_two_segments_name_another_capabilitys_root_skill — 0; a `uses` row and `requires`
+- [ ] test_two_segments_need_a_resolvable_capability_and_an_on_disk_root_skill — 12; also refuses the package's own id
+- [ ] test_unsupported_reference_forms_are_rejected — 12; three segments, a path, a mapping, a duplicate
+- [ ] test_uses_rows_group_agents_per_provider_skill — 0; one row per (capability, skill), agents sorted
+
+### placement — 3
+
+- [ ] test_placement_has_no_used_by — 0; root skill agents = `main` + granted agents, private = its agent, and `used_by` appears nowhere
+- [ ] test_skills_verb_prints_placement_then_uses — 0; text and `--json`
+- [ ] test_skills_check_gates_private_skills_too — 17
+
+### capability lookup — 4
+
+- [ ] test_a_lockfile_entry_decides_the_root — 0; the recorded `source_root` wins
+- [ ] test_the_referencing_capabilitys_own_root_comes_first — 0
+- [ ] test_personal_then_upstream_when_the_own_root_lacks_it — 0
+- [ ] test_an_id_in_both_roots_is_not_a_manifest_error — 0
+
+## `uses` — consumer-side composition (RFC-009 option 2) — 13
+
+A consumer's agent loads a root skill another capability ships, named `<capability>/<skill>`
+in its `AGENTS.md` `skills:` list. The installer links the provider's render into the
+consumer's agent and records it under the **consumer** (`uses_links`). The incident behind
+the section: a provider's upgrade re-derived its links from its own placement and moved a
+consumer's link away; the consumer's jobs failed silently for two weeks.
 
 - [ ] test_valid_grant_carries_the_providers_installed_name — 0; consumer in `personal/`, provider in `upstream/`; the row's `installed_name` uses the **provider's** prefix
-- [ ] test_provider_must_be_a_dependency — 12; a used skill's provider is installed first, so it must be in `depends.capabilities`
-- [ ] test_a_capability_cannot_use_itself — 12; own skills are scoped with `used_by`
-- [ ] test_skill_must_be_declared_by_the_provider — 12; the message lists what the provider declares
-- [ ] test_agents_must_be_main_or_declared_and_non_empty — 12; same agent vocabulary as `used_by`
-- [ ] test_duplicate_and_unknown_keys_rejected — 12; one invocation reports both
-- [ ] test_malformed_shape_is_exit_12_not_a_traceback — 12; `uses:` of the wrong YAML shape
+- [ ] test_requires_unions_depends_and_referenced_capabilities — 0; `requires` is the sorted union, and a referenced capability need not be in `depends.capabilities`
+- [ ] test_a_capability_cannot_reference_itself_with_two_segments — 12; own skills take one segment
+- [ ] test_skill_must_be_a_root_skill_of_the_provider — 12; absent, or private to a provider's agent, is the same refusal
+- [ ] test_unknown_provider_is_exit_12 — 12; the capability must resolve
 - [ ] test_uses_link_roundtrip_and_damage_is_drift — 0, 13; `--uses-link` lands in `uses_links`, not `links`; a removed one is `MISSING LINK`, the same label as an own link
 - [ ] test_a_link_has_exactly_one_owner — **PIN**; 19; the incident's shape: recording a path another entry already holds is refused and the lockfile is byte-identical, in both directions
 - [ ] test_rerecording_your_own_links_is_not_a_conflict — 0; the guard looks only at **other** entries

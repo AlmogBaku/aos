@@ -111,7 +111,7 @@ capabilities/<id>/
   skills/<id>/SKILL.md    # the ENTRY skill (named after the capability) — required
   skills/<id>/reference/  # depth, exactly one hop — no reference chains
   skills/<skill>/         # focused skills, each a valid Agent Skills folder
-  agents/<name>.agent.yaml + agents/<name>/   # only if it needs its own agent
+  agents/<name>/AGENTS.md + job prompts       # only if it needs its own agent
   ONBOARDING.md + MOD.example.md              # as a pair, or neither
   kb/ · tool/ · adapters/<harness>/           # only if needed (tool/ = an installable
                                               #   uv package, spec §2.4)
@@ -125,10 +125,11 @@ it, review the draft + `GAP.md` it emits, open the PR.
 
 House rules the linter can't fully check:
 
-- **Skills are scoped.** Every skill declares `used_by`; `used_by` cannot name another
-  capability's agent. A consumer whose own agent loads another capability's skill declares
-  a `uses` grant (RFC-009 option 2, resolution owed on `spec`); otherwise capabilities
-  compose through the shared `main` agent or a tool on PATH.
+- **Skills are scoped.** `skills/<id>/` goes to the agent the capability is given to
+  (`main` unless the install names another); `agents/<agent>/skills/<id>/` to that agent
+  only. An agent that loads another capability's skill lists `<capability>/<skill-id>` in
+  its `skills:`; otherwise capabilities compose through the shared `main` agent or a tool
+  on PATH.
 - **Shipped software is judgment-free.** A capability tool is standalone, behind a
   process boundary: files and exit codes, no LLM calls inside
   ([spec §2.4](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#24-harness-native-code-capabilities-ship-software)).

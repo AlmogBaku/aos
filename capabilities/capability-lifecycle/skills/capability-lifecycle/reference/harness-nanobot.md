@@ -42,6 +42,9 @@ mapping:
   session:
     support: unknown
     note: "research 2026-10-20: a new chat via the WebSocket protocol ({\"type\":\"new_chat\"}), no public title setter; `nanobot trigger` only continues an existing chat (docs/websocket.md, docs/cli-reference.md)"
+  mcp:
+    primitive: tools.mcpServers.<name> in config.json — stdio {command, args, env, cwd} or HTTP {url, headers}
+    tool_name: "mcp_{server}_{tool}"
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; the diff gate is the exit
@@ -141,14 +144,14 @@ service manager (`gateway install-service`), or a rerun in its terminal (foregro
 
 1. **Agents → instances.** `nanobot onboard` per `mapping.agent.create`; set a provider
    as `${VAR}` (never inline keys) until `nanobot status --config …` reports ready.
-   `purpose` + persona content → `SOUL.md` (replace the seeded default, never leave it
+   the rendered `AGENTS.md` body + persona content → `SOUL.md` (replace the seeded default, never leave it
    empty) and record that `SOUL.md` as an `--artifact` — the record that marks the instance
    as created by this capability.
 2. **Skills**: `aos-cap skills <cap-dir>` gives the installed name; the render lives once
-   at `<aos_home>/rendered/<capability>/skills/<installed-name>/` (contract); per `used_by`,
+   at `<aos_home>/rendered/<capability>/skills/<installed-name>/` (contract); per the `aos-cap skills` placement,
    `ln -s <render-dir> <workspace>/skills/<installed-name>` in that agent's instance. Never
-   copy. Record each link with `aos-cap record … --link <linkpath>`; a `uses` grant is one
-   more link into the grantee's `skills/`, recorded with `--uses-link`. Name gate: pass
+   copy. Record each link with `aos-cap record … --link <agent>=<linkpath>`; a `skills:` grant
+   is one more link into the grantee's `skills/`, recorded with `--uses-link <agent>=<linkpath>`. Name gate: pass
    `<workspace>/skills` and the package's built-in `nanobot/skills/` to `--harness-skills`
    (built-ins at the pin: `clawhub cron github image-generation memory my skill-creator
    summarize tmux update-setup weather`). Never route aos skills through WebUI Skills →

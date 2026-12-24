@@ -11,7 +11,7 @@ description: 'Records something the user has said they must do themselves: class
   are knowledge and belong to kb-capture.'
 metadata:
   aos:
-    origin: work-tracker@0.1.5
+    origin: work-tracker@0.2.0
 ---
 # capture
 
@@ -61,7 +61,7 @@ Frontmatter. The four marked `required` are the ones `kb lint` reports as missin
 seven anyway, since the steward's queries depend on `status` and `since`:
 
 ```yaml
-title: call the dentist        # required — verb-first; a deadline goes in the phrasing
+title: call the dentist        # required
 type: action                   # required
 created: <DATE>            # required
 timestamp: <TIMESTAMP>    # required
@@ -70,9 +70,9 @@ since: <DATE>
 slipped: 0
 ```
 
-**Titles are verb-first** (*"Email Sam the deck"*, never *"Sam has the deck"*), and anything
-with a deadline carries the deadline in the title (*"Submit the CFP by Fri 30 Jan"*), because
-that is the part worth seeing at a glance.
+**The `title` is verb-first** (*"email Sam the deck"*, not *"Sam has the deck"*), and anything
+with a deadline carries the deadline in the title (*"submit the KubeCon CFP by Fri 8 Jan"*),
+because that is the part worth seeing at a glance.
 
 **The user's own words go in the body, verbatim** — that sentence is the only record of what
 they actually committed to, and a tidier paraphrase is usually a paraphrase of what you
@@ -89,18 +89,18 @@ for a later pass to guess at.
 ## Hand off
 
 Needs real hours → invoke wt-schedule, in a sub-agent where the harness has them and inline
-otherwise. *"Blocked 14:00–16:00 tomorrow"* and *"filed, no calendar here"* are different
-promises, but this user wants the 🦜 alone as confirmation — so the slot (or its absence) is
-on the action page and in the calendar, and you give it only when they ask.
+otherwise. Keep track of which you did and what slot (if any) was booked — *"blocked
+14:00–16:00 tomorrow"* and *"filed, no calendar here"* are different promises — but the user
+has chosen not to hear it in the confirmation (below); give it the moment they ask.
 
 The user should experience one act, not two. wt-schedule comes back with the time; you
-confirm once — with the single 🦜 and nothing else, per the confirmation rule below.
+confirm once.
 
-**How the confirmation reads is the user's call**: confirm every commitment with a single 🦜
-emoji — nothing else, ever. Never echo the commitment back, not even with the scheduled time
-in it. Honour it exactly —
-this is the line they see several times a day, and it is the whole surface of an interaction
-whose other half is silent.
+**How the confirmation reads is the user's call, and they have made it: confirm every
+commitment with a single 🦜 emoji — nothing else, ever.** Never echo the commitment back, and
+do not append the slot, the status or which path ran. Honour it exactly — this is the line
+they see several times a day, and it is the whole surface of an interaction whose other half
+is silent.
 
 ## When something fails
 

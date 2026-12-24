@@ -103,7 +103,7 @@ private remote; only `.aos/` is machine-local.
    **GATE** (show the user the plan) → **EXECUTE** (`aos-cap --home ~/aos swap
    capability-lifecycle` puts the render live, then create the links) →
    `aos-cap record capability-lifecycle --version <manifest version> --source-root upstream
-   --artifact <render-file>… --link <symlink>…` — render files go to `--artifact` (hashed),
+   --artifact <render-file>… --link main=<symlink>…` — render files go to `--artifact` (hashed),
    symlinks to `--link` (a symlink passed as `--artifact` fails: exit 16).
 5. Then the briefing's remaining items: the **mode-boundary context block** on your identity file,
    the **global bootstrap interview** (§3 runs it), and **`skill-creator`** — referenced,

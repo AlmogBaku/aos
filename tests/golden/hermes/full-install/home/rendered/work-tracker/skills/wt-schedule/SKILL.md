@@ -8,7 +8,7 @@ description: Estimates a commitment, links it to its project, and blocks time fo
   a reminder, and do NOT use to change what the user committed to — that is wt-update.
 metadata:
   aos:
-    origin: work-tracker@0.1.5
+    origin: work-tracker@0.2.0
 ---
 # schedule
 
@@ -22,23 +22,25 @@ How long is this, honestly? Prefer the user's own number where they gave one; ot
 rough estimate beats none, because it decides how much calendar to look for and lets the
 steward spot a two-minute job that has sat for three weeks.
 
-Record it as `estimate:` on the action — `30m`, `1h`, `1h30m`, `2h`. Round to 30-minute
-granularity; invented precision (`37m`, even `45m`) reads as noise.
+Record it as `estimate:` on the action in **30-minute steps** — `30m`, `1h`, `1h30m`, `2h`.
+That is the granularity the user chose; invented precision (`37m`, `45m`) reads as noise.
 
 ## 2. Read the calendar before proposing anything
 
-Existing blocks, meetings, and the working windows from the global `MOD.md` (9:00–18:00
-weekdays, quiet Fridays). Blocks go on the user's **personal** calendar — never another one,
-because a block on the wrong calendar is visible to the wrong people. Then two rules
-that come from the user, not from this skill:
+Blocks go on the user's **personal** calendar — never another one, since a block on the wrong
+calendar is visible to the wrong people.
+
+Existing blocks, meetings, and the working windows from the global `MOD.md`
+(9:00–18:00 weekdays, quiet Fridays; mornings are deep work, so nothing interactive before
+noon). Then two rules that come from the user, not from this skill:
 
 - **Working hours** bound where a block may land at all.
-- **Sacred time is never scheduled over, and never silently moved.** This skill writes to a
+- **Sacred time is never scheduled over, and never silently moved.** Never book work during
+  choir practice, Thursdays 19:00–21:00 — surface the conflict and offer the next window
+  instead. This skill writes to a
   real calendar, so that rule is what makes the capability trustworthy rather than something
   the user has to check up on. A conflict gets surfaced — *"the only two-hour gap is during
-  choir practice; shall I look at Friday instead?"* — never resolved on their behalf. **Never
-book work during choir practice, Thursdays 19:00–21:00**: surface the conflict and offer the
-next free window instead.
+  choir practice; shall I look at Friday instead?"* — never resolved on their behalf.
 
 The global `MOD.md`'s red lines apply here too. Sending an invitation to another person is
 acting outward as the user; blocking time on their own calendar is not.
@@ -71,7 +73,7 @@ and never frontmatter.
 
 ## 4. Report the slot back
 
-Name the actual time — *"blocked 10:00–11:00 Saturday"*. A confirmation that does not say
+Name the actual time — *"blocked 10:00–10:45 Saturday"*. A confirmation that does not say
 when is the one thing the user cannot verify at a glance.
 
 ## Where this runs

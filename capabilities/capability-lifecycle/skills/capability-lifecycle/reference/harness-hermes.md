@@ -49,6 +49,10 @@ mapping:
     mark_unread: {http: 'PATCH http://127.0.0.1:8642/p/<profile>/api/sessions/<session_id>', json: {unread: true}, key: API_SERVER_KEY, env_file: 'hermes -p <profile> config env-path'}
     scrub_env: [HERMES_SESSION_*, HERMES_CRON_SESSION, HERMES_UI_SESSION_ID, HERMES_CRON_AUTO_DELIVER_*]
     branch: {support: none, instead: continue in place and say so}
+  mcp:
+    primitive: "mcp_servers.<name> in the profile's own config.yaml (hermes -p <profile> mcp add / config set); a profile does not inherit the default profile's servers"
+    tool_name: "mcp__{server}__{tool}"
+    sanitize: "[^A-Za-z0-9_]"
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; the diff gate is the exit
@@ -90,7 +94,7 @@ the judgment the rows cannot carry.
 
 - **Agent** (`mapping.agent`): target a profile with `hermes -p <name> …`. Adopt an existing
   profile instead of creating one when it is evidently this capability's (contract).
-- **Skill** (`mapping.skill`): per-profile links are how `used_by` scoping works, and a `uses`
+- **Skill** (`mapping.skill`): per-profile links are how skill placement works, and a `skills:`
   grant is one more link into the grantee's `profiles/<p>/skills/`; a profile sees only its own
   skills dir. Hermes follows symlinks in skills dirs. Name gate: one `--harness-skills` per dir
   (the flag repeats).
@@ -120,7 +124,7 @@ the profile's default doesn't already fit the class; never hardcode provider nam
 ## Materialization guide
 
 1. **Agents → profiles.** `hermes profile create <name>`; then inside the profile:
-   `purpose` + persona content → `SOUL.md` (replace the seeded default, never leave it
+   the rendered `AGENTS.md` body + persona content → `SOUL.md` (replace the seeded default, never leave it
    empty) and record that `SOUL.md` as an `--artifact` — that record is what marks the
    profile as created by this capability; `context_files` → workspace, referenced from
    `workspace/AGENTS.md`; `workspace: shared` → skip profile creation, wire into the
@@ -128,8 +132,8 @@ the profile's default doesn't already fit the class; never hardcode provider nam
    capability's (contract: its entry, its skill links or `aos:<capability>:` jobs) → adopt it:
    no `profile create`, no `SOUL.md` write, keep its `state.db`, sessions, gateway,
    workspace and hand-written identity files; record no `SOUL.md`.
-   **Background-only agent** (nobody chats with it — an archiver, a steward; its `purpose`
-   says it never messages anyone or only runs on schedule) → hide it from the Desktop bots
+   **Background-only agent** (nobody chats with it — an archiver, a steward; its
+   `AGENTS.md` body says it never messages anyone or only runs on schedule) → hide it from the Desktop bots
    roster: in the profile's `profile.yaml` set `ui_meta.hermes-bots.hidden: true`, merging
    into any existing `ui_meta`, and increment `_ui_meta_revisions.hermes-bots` (start at 1).
    An agent a person talks to stays visible. Adopting a profile never changes its visibility.
@@ -150,16 +154,18 @@ the profile's default doesn't already fit the class; never hardcode provider nam
      vendored `skill-creator` when present.
    - Installing or upgrading kb links {{skill: kb/recall}} and {{skill: kb/route}}.
 
-   Each link is recorded on its provider's entry with `--link`. The creator gets no other
+   Each link is recorded on its provider's entry with `--link <the creator profile's
+   name>=<path>`. The creator gets no other
    lifecycle or kb skill, and with no creator profile there is nothing to do.
 2. **Skills**: `aos-cap skills <cap-dir>` gives the installed name; the render lives once
    at `<aos_home>/rendered/<capability>/skills/<installed-name>/` (contract: written to
    `rendered/.staging/<capability>/`, put live by `aos-cap swap`);
-   create a symlink per `used_by` — `ln -s <render-dir> ~/.hermes/skills/<installed-name>`
+   create a symlink per the `aos-cap skills` placement — `ln -s <render-dir> ~/.hermes/skills/<installed-name>`
    (main) or into `profiles/<p>/skills/`. Never copy. Record each link with
-   `aos-cap record … --link <linkpath>`. Per `uses` row (`aos-cap manifest`): `ln -s
+   `aos-cap record … --link <agent>=<linkpath>` (`main` or the profile name). Per `uses` row
+   (`aos-cap manifest`): `ln -s
    <provider's recorded render dir> ~/.hermes/profiles/<agent>/skills/<installed_name>` for
-   each listed agent, recorded with `--uses-link` on **this** capability's entry. Enumerate what is already there for the name gate
+   each listed agent, recorded with `--uses-link <agent>=<path>` on **this** capability's entry. Enumerate what is already there for the name gate
    with `hermes skills list` (`-p <profile>` per profile), or the dirs themselves:
    `~/.hermes/skills` and `~/.hermes/profiles/*/skills`.
 3. **Cron jobs** (`mapping.cron`). Agent-type entries (`agent` + `prompt_ref`):

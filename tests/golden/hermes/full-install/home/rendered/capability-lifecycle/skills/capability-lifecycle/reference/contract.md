@@ -73,8 +73,9 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   the entry wholesale, so a second-harness install must re-record the *combined* set:
   start from `aos-cap show <id>` and add to it, never call `record` with a partial
   list). An entry carries: version, source root, render-file paths + sha256,
-  harness symlinks (`--link` — the tool reads each link's target itself), the links this
-  capability's `uses` made into its own agents (`--uses-link` — kept apart because `--link`
+  harness symlinks (`--link <agent>=<path>` — `main` or the installed agent name; the tool
+  reads each link's target itself), the links its agents' `skills:` lines made to other
+  capabilities' skills (`--uses-link <agent>=<path>` — kept apart because `--link`
   basenames are name claims and these name another capability's skill), cron job ids under
   `cron_owned`, config keys, `.env` variable names, scripts; a capability's
   installed tool binary is recorded as an `--artifact` — but **resolve the symlink first**
@@ -114,46 +115,52 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   intact) — that judgment is yours, the copy is not. A household path you bake names the
   live render, `<aos_home>/rendered/<capability>/…`, never the staging one: `aos-cap swap`
   refuses a staged file that names its own `.staging/` path. After the swap, symlink the render into the skills
-  location of every agent in its `used_by`, under the same installed name: **dir, frontmatter
+  location of every agent `aos-cap skills` places it with, under the same installed name: **dir, frontmatter
   `name`, and link all agree, on every harness — no per-harness renaming.** Container
   harnesses resolve links only if `<aos_home>/rendered` is mounted read-only — the cheat-sheet's
   Materialization guide says how; without the mount, stop and say so (never fall back to
   copying: one canonical render, everywhere).
-- **Declarations decide placement; the briefing never does.** `used_by`,
-  `cron[].agent`, `uses` and `agents/` say where every skill, job and link lands; the
+- **MCP servers are declared, and their tools are slots.** `mcps:` in the manifest gives a
+  server to the agent the capability is given to; in an agent's `AGENTS.md`, to that agent
+  only (`url` or `command`, or `<capability>/<server>` for one another capability declares).
+  `aos-cap mcps <cap-dir>` prints who gets what; register each per the cheat-sheet's
+  `mapping.mcp` and record the config key. Prose names a tool as `{{tool: <server>/<tool>}}`
+  and the render writes the harness's own name for it, from the recorded harness's sheet
+  (`--harness <runtime>` overrides); a sheet with no pattern fails the render (exit 18)
+  rather than guess. Secrets stay `${VAR}` names — values go to the harness store.
+- **Agents render too.** `aos-cap render <cap-dir> --agent <agent> --out
+  <aos_home>/rendered/.staging/<capability>/agents` writes
+  `rendered/<capability>/agents/<agent>/` (`AGENTS.md` + job prompts, slots resolved)
+  beside the skills. The agent's identity file is written from the rendered body and cron
+  prompts come from the rendered job prompts, so the gate, `verify` (record them as
+  `--artifact`) and upgrade cover them.
+- **Declarations decide placement; the briefing never does.** The package layout,
+  `cron[].agent` and each agent's `skills:` lines say where every skill, job and link lands; the
   briefing says *how* (toolsets, identity, wiring), never *where*. A briefing that places
   something the manifest does not declare — "install into a dedicated profile", "link me
   into every profile that calls me" — is a package defect: stop and report it (the fix is
   the package's, capability-contribute). `main` is the harness's front agent — the one the
   cheat-sheet names, or the disposable front profile a test run designates — and a briefing
   never turns it into a dedicated profile of its own.
-- **`uses` is the consumer's grant.** Each entry links the provider's existing render into
-  the skills location of every listed agent of *this* capability, under the provider's
-  installed name (`aos-cap manifest` prints it as `uses[].installed_name`; the target is
+- **A `<capability>/<skill-id>` line in an agent's `skills:` is the consumer's grant.** Each
+  links the provider's existing render into the skills location of that agent of *this*
+  capability, under the provider's installed name (`aos-cap manifest` prints it as
+  `uses[].installed_name`; the target is
   the provider's recorded render, from `aos-cap show <provider>`), recorded under **this**
   capability with `--uses-link`. The provider's install, upgrade and removal never create,
-  move or delete it. A grant to `main` that the provider's own `used_by: [main]` already
-  serves needs no second link. A harness that scopes skills by config rather than by
-  directory records the grant the way its cheat-sheet records `used_by`.
-- **The default an agent only the user talks to gets.** A package capability-build designed
-  declares it in `uses` (the build skill's design stage). For one that does not — older or
-  third-party — install and upgrade grant it as if declared. Each agent the package ships
-  whose only audience is the user (judged from its `purpose`; name each at the gate) gets
-  `capability-lifecycle` and capability-evolve linked, and with kb installed kb-recall,
-  kb-capture and kb-route — except that an agent reading content other people write gets
-  the kb links only after the user's yes. They are linked like a declared row: under the
-  provider's installed name, recorded on **this** capability's entry with `--uses-link`. Every
-  other agent gets them only when its job needs them, never by default, and an agent anyone
-  else can reach never gets `capability-lifecycle` or capability-evolve.
+  move or delete it. A harness that scopes skills by config rather than by directory
+  records the grant the way its cheat-sheet records a skill's placement.
+- **An agent gets exactly the skills its `AGENTS.md` lists, plus its own.** Nothing is
+  granted by default.
 - **Standing links.** A harness's cheat-sheet may name links that every install of a given
   provider adds to one harness-level agent — on Hermes, the AOS Agent creator. They are the
   provider's own `links`, recorded on the provider's entry, and its upgrade keeps them as it
-  keeps `used_by` links.
+  keeps its skill links.
 - **An agent that already exists is adopted, not re-created — on positive evidence only.**
   When an agent's computed name is already a harness agent, adopt it only if something shows
   it is this capability's: the lockfile already has this capability's entry (an upgrade), or
   the agent holds this capability's skill links or `aos:<capability>:` jobs. Then keep
-  everything it holds — sessions, workspace, identity file — and write `purpose` as its
+  everything it holds — sessions, workspace, identity file — and write its `AGENTS.md` body as its
   identity only when *creating* the agent. An agent with none of that is **not** evidence,
   however empty: it may be the user's own, so stop and ask. Removal deletes only agents this
   entry created (the cheat-sheet says how that is recorded); an adopted agent stays.
@@ -205,7 +212,7 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
 - **Removal** walks the lockfile entry backwards; `MOD.md` is never deleted (§3.3), and
   the render, `<aos_home>/rendered/<id>/` only, goes to the OS trash once its links are
   gone — never `rm -rf`, and never anything under `personal/`. A consumer's `uses_links` go with it; a provider is not removed while another
-  entry's `uses` still names it. Verify by
+  entry's `uses` (`aos-cap manifest`) still names it. Verify by
   re-running introspection until no aos provenance (`metadata.aos.origin`, `aos:` names,
   marker blocks, links into `rendered/<id>/`) remains.
 - **References resolve by three rules.** Inside a skill's own folder: relative paths

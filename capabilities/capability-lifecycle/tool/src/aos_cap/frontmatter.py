@@ -13,6 +13,11 @@ from .errors import Exit, fail
 
 
 def frontmatter(path: Path) -> dict:
+    return frontmatter_body(path)[0]
+
+
+def frontmatter_body(path: Path) -> tuple[dict, str]:
+    """(frontmatter, body) — the hard flavour: exits 12 on anything malformed."""
     text = path.read_text()
     if not text.startswith("---\n"):
         fail(Exit.MANIFEST_INVALID, f"{path}: no YAML frontmatter block")
@@ -26,7 +31,7 @@ def frontmatter(path: Path) -> dict:
         fail(Exit.MANIFEST_INVALID, f"{path}: frontmatter is not valid YAML: {e}")
     if not isinstance(data, dict):
         fail(Exit.MANIFEST_INVALID, f"{path}: frontmatter must be a YAML mapping")
-    return data
+    return data, text[end + len(m.group(0)):]
 
 
 def frontmatter_soft(path: Path) -> Optional[dict]:

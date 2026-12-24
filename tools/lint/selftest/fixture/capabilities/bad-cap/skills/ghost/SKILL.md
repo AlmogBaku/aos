@@ -1,6 +1,6 @@
 ---
 name: ghost
-description: Exists on disk but is not declared in the manifest. Use when testing the undeclared-skill check.
+description: Exists on disk. Use when testing skill discovery.
 ---
 
-Undeclared skill directory.
+Discovered skill directory.

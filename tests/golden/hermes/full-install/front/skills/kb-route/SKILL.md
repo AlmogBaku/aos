@@ -10,7 +10,7 @@ description: Decides which of the user's knowledge bases a piece of content shou
   an excuse to ask the user 'work or personal?' mid-capture.
 metadata:
   aos:
-    origin: kb@0.9.0
+    origin: kb@0.10.0
 ---
 # route
 
@@ -58,10 +58,10 @@ Resolution order — stop at the first match:
    for a human, whatever the target's audience. Landing in the default base is therefore cheap
    but not self-correcting — which is the price of never asking the user mid-capture.
 
-**This user's routing preferences.** Anything mentioning Acme, clients or tickets belongs in
-the shared work base (`tag: work`) — but only by an explicit tag (step 1) or a keyword rule
-(step 2), never by a model's guess (step 3 already excludes it). Choir and family things are
-always personal (`tag: personal`): route them there even when another rule would also match.
+**This user's routing rules** (from their kb MOD.md): anything mentioning Acme, clients or
+tickets belongs in the shared work base (`acme-kb`) — but only through step 1 or step 2 (an
+explicit tag or a registry keyword rule), never by a model's guess. Choir and family things
+always go to the personal base (`personal-kb`).
 
 `method` is a closed set — `explicit` `rule` `llm` `default` — and lint flags anything else,
 so do not invent a fifth.

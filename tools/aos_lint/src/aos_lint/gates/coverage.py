@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 
+from ..names import discovered_skills
 from ..repo import REPO_ROOT, list_capabilities, walk_repo
 
 # The lint's own check inventory lives in its check MODULES, the way it lived in
@@ -127,20 +128,13 @@ def main(argv=None) -> int:
                      f"claims {label} has {quoted.group(1)} tests; it has {ran.group(1)}")
 
     # The installed-skill count, wherever prose states one. `aos-cap skills` is the authority,
-    # and the same number appears in README support tables and the golden expectations.
-    # Scoped to the `skills:` block. A bare `/^\s+- id:/` also matched `schedules[]` and
-    # `kb.zones[]` entries, so it reported 26 where `aos-cap skills` — the authority this claim
-    # is about — reports 22. Nothing quotes the number today, which is exactly when a wrong
-    # check is cheapest to fix.
-    skill_count = 0
-    for cap in list_capabilities(REPO_ROOT):
-        block = re.search(r"^skills:\n((?:[ \t]+.*\n|\n)*)", read(f"{cap.rel}/CAPABILITY.md"),
-                          re.M)
-        skill_count += len(re.findall(r"^\s+- id:", block.group(1), re.M)) if block else 0
+    # and the same number appears in README support tables and the golden expectations; it is
+    # the skills found on disk, root and agent-private alike.
+    skill_count = sum(len(discovered_skills(cap.dir)) for cap in list_capabilities(REPO_ROOT))
     for doc in ["docs/TESTING.md", "README.md"]:
         m = re.search(r"\b(\d+) installed skills?\b", read(doc))
         if m and int(m.group(1)) != skill_count:
-            fail(doc, f"claims {m.group(1)} installed skills; the manifests declare "
+            fail(doc, f"claims {m.group(1)} installed skills; the packages ship "
                       f"{skill_count}")
 
     # 3. MOD.example.md's `onboarded_version` must match its own capability's version. It is

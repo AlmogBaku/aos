@@ -30,7 +30,7 @@ A capability is a directory composing five building blocks
 | Block | What it is | Shipped as |
 |---|---|---|
 | Skills | knowledge agents load on demand | `skills/<skill>/SKILL.md` — portable [Agent Skills](https://agentskills.io) folders |
-| Agents | personas that run scheduled/delegated work | `agents/<name>.agent.yaml` + prompt bodies in `agents/<name>/` |
+| Agents | personas that run scheduled/delegated work | `agents/<name>/AGENTS.md` (wiring + system prompt) + job prompts beside it |
 | Tools | deterministic executables (no LLM inside) | e.g. [`capabilities/kb/tool/`](../capabilities/kb/tool/) |
 | Cron jobs | timed jobs, agent-type or script-direct | `cron[]` in the manifest |
 | Patches | harness modifications, when unavoidable | `adapters/<harness>/` |

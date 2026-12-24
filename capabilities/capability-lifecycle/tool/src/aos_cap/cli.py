@@ -7,6 +7,7 @@ lockfile — only the last group is lockfile bookkeeping:
   manifest  parse + validate a CAPABILITY.md -> JSON on stdout
   skills    compute each skill's INSTALLED name; --check IS the collision gate
   agents    the same, for the agents it ships — one flat namespace, one exit code
+  mcps      the MCP servers it declares, and the agents each goes to
   render    copy one skill to its installed name, resolving its name slots
             (mechanical, idempotent)
   swap/discard  put a staged render (rendered/.staging/<id>) live, or decline it —
@@ -19,7 +20,7 @@ lockfile — only the last group is lockfile bookkeeping:
 The lockfile is THIS TOOL'S file: agents call verbs, never edit the YAML.
 Exit codes: 0 ok · 1 generic (e.g. init over an existing lockfile) · 12 manifest
 invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing ·
-17 skill-or-agent-name collision · 18 unresolvable {{skill:}}/{{agent:}} slot ·
+17 skill-or-agent-name collision · 18 unresolvable {{skill:}}/{{agent:}}/{{tool:}} slot ·
 19 a link another lockfile entry already records (one owner per link) · 20 no harness
 recorded (`harness set` first) · 21 not a capability id, or a symlinked render directory ·
 22 nothing staged · 23 the staged render bakes its own staging path or drops a linked

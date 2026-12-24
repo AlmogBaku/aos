@@ -1,6 +1,6 @@
 ---
 id: work-tracker
-version: 0.1.5
+version: 0.2.0
 tags: [usecase]
 summary: Commitments the user must keep themselves — captured as they speak, scheduled immediately, maintained nightly, and completed with an exit.
 depends:
@@ -12,17 +12,6 @@ depends:
     calendar.read: preferred
     calendar.write: preferred
 skill_prefix: wt-
-skills:
-  - id: work-tracker
-    used_by: [main, steward]
-  - id: capture
-    used_by: [main]
-  - id: schedule
-    used_by: [main]
-  - id: update
-    used_by: [main]
-  - id: steward
-    used_by: [steward]
 cron:
   - id: nightly-steward
     expr: "0 23 * * *"
@@ -55,13 +44,13 @@ the CFP"* is a commitment, which becomes a page. Same content words, different s
 
 ## What you materialize, and why
 
-1. **Skills** per `used_by`. The `work-tracker` entry skill goes to the front agent **and**
+1. **Skills** per `aos-cap skills`. The `work-tracker` entry skill goes to the front agent **and**
    the steward — it carries the map and the authority rules both need. `wt-capture`,
    `wt-schedule` and `wt-update` are the front agent's conversational paths. `wt-steward` is
    the steward's judgment skill, and it stays a real loadable skill rather than folding into
    the cron prompt because the user triggers it ad hoc (*"tidy my backlog"*), not only
    nightly.
-2. **The steward agent** (`agents/steward.agent.yaml`), per the cheat-sheet. Its prompt body
+2. **The steward agent** (`agents/steward/AGENTS.md`), per the cheat-sheet. Its prompt body
    is `agents/steward/nightly-steward.md`.
 3. **One cron job.** `nightly-steward` defaults to 23:00; the user's `steward_hour` answer
    overrides the cron at materialization. Degrades to `manual` without cron.
@@ -114,7 +103,7 @@ which is why each is spelled out:
    project` in `frontmatter.extensions`. The page schema is closed, so a field that is not
    declared is a finding on *every* action page. `status` and `project` are as undeclared as
    the six bookkeeping fields; a six-field list looks like a broken install.
-4. **Append two grant rows**, each with `via: work-tracker@0.1.0` so revocation is
+4. **Append two grant rows**, each with `via: work-tracker@<version>` so revocation is
    mechanical:
 
    | subject | object | verbs | notes |
@@ -122,7 +111,7 @@ which is why each is spelled out:
    | `agent:main` | `actions/** index.md` | write | the live commitment path (`wt-capture`, `wt-schedule`) |
    | `agent:steward` | `actions/** projects/** index.md` | write | nightly maintenance; project links |
 
-   **Both rows, not one.** `wt-capture` is `used_by: [main]`, so the *front* agent writes
+   **Both rows, not one.** `wt-capture` is a `main` skill, so the *front* agent writes
    action pages during an ordinary conversation while the steward writes overnight. Granting
    one leaves the other's writes as grants-audit criticals — and that failure mode is silent:
    the write succeeds, the commit lands, and the weekly lint surfaces it days later.

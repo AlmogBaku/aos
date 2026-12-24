@@ -41,6 +41,9 @@ mapping:
   session:
     support: unknown
     note: "research 2026-10-20: open via `claude --bg --name <title> <prompt>` (listed in the resume picker as bg; full id via `claude agents --json`); continue via `claude -p --resume <session_id> <prompt>`; `claude -p` sessions are hidden from the picker — not template-shaped yet (code.claude.com/docs/en/sessions, /agent-view, /headless)"
+  mcp:
+    support: unknown
+    note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
   plan_mode:
     primitive: native (Shift+Tab toggle, or harness starts in it)
   calendar.read:
@@ -110,7 +113,7 @@ user asks otherwise.
   this is how you enforce "no messaging tools". Whether skills can be scoped per-agent the
   way Hermes's per-agent dirs do is **unverified on this harness**: a skill in
   `~/.claude/skills/` is reachable by the main conversation at minimum. Do not promise
-  `used_by` scoping for safety on Claude Code until someone confirms the mechanism and
+  per-agent skill scoping for safety on Claude Code until someone confirms the mechanism and
   updates this row. Invoked by description-match or by name.
 - **Skill** (`mapping.skill`): user-scope and project-scope skills share one flat namespace
   and must be globally unique across both plus installed plugins (`plugin:skill`). The name
@@ -236,7 +239,7 @@ before relying on them.
 - **`mapping.hook`**: hooks run on the next matching event with no consent gate — the diff
   gate is the only approval. Neither `"disableAllHooks": true` nor `allowManagedHooksOnly`
   may be changed; if either is set, stop and tell the user.
-- **`mapping.agent` `used_by` scoping**: tool restriction (`tools:`) is confirmed; per-agent
+- **`mapping.agent` skill scoping**: tool restriction (`tools:`) is confirmed; per-agent
   skill scoping is unverified — do not promise it for safety until confirmed.
 - **`mapping.session`**: `/branch` is a conversation copy — same cwd, same skills, a new
   session id — which is what {{skill: build}} wants.

@@ -1,7 +1,9 @@
-name: drainer
-purpose: ""
+---
 model_class: enormous
 tools: [fs.read, quantum.compute]
 workspace: borrowed
-context_files: [does/not/exist.md]
+skills:
+  - nosuch
+  - ghost-cap/capture
 temperature: 0.7
+---

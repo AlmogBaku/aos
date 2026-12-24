@@ -61,9 +61,6 @@ id: democap
 version: 1.2.3
 tags: [usecase]
 summary: A demo capability for lock tests.
-skills:
-  - id: democap
-    used_by: [main]
 ---
 # democap briefing
 """
@@ -80,29 +77,43 @@ def write_cap(home, cap_id, skills, prefix=None, root="upstream", version="1.0.0
     `BaseToolTest` is a leaf, not a base), and three byte-identical copies of this is a
     worse answer than one function they each call.
 
-    `agents` writes an `agents/<name>.agent.yaml` per id — extended here rather than in a
-    second builder, since an agent is one more thing the same package declares and a
-    parallel `write_cap_with_agents` would drift from this one on the next manifest field.
+    `skills` become root skills, found by presence. `agents` writes an
+    `agents/<name>/AGENTS.md` per id — extended here rather than in a second builder,
+    since an agent is one more thing the same package ships and a parallel
+    `write_cap_with_agents` would drift from this one on the next field.
     """
     cap = home / root / "capabilities" / cap_id
     (cap / "skills").mkdir(parents=True)
-    entries = "".join(f"  - id: {s}\n    used_by: [main]\n" for s in skills)
     dep = (f"depends:\n  capabilities: [{', '.join(depends)}]\n" if depends else "")
     cap.joinpath("CAPABILITY.md").write_text(
         f"---\nid: {cap_id}\nversion: {version}\ntags: [usecase]\n"
         f"summary: Fixture capability {cap_id}.\n"
         + dep
         + (f"skill_prefix: {prefix}\n" if prefix is not None else "")
-        + f"skills:\n{entries}---\n# {cap_id}\n")
+        + f"---\n# {cap_id}\n")
     cap.joinpath("README.md").write_text(f"# {cap_id}\n")
     for s in skills:
         (cap / "skills" / s).mkdir()
         (cap / "skills" / s / "SKILL.md").write_text(SKILL_MD.format(name=s))
     for a in agents:
-        (cap / "agents").mkdir(exist_ok=True)
-        (cap / "agents" / f"{a}.agent.yaml").write_text(
-            f"name: {a}\npurpose: Fixture agent {a}.\nmodel_class: balanced\n")
+        write_agent(cap, a)
     return cap
+
+
+def write_agent(cap, agent, front="model_class: balanced\n", body="You are {a}.\n"):
+    """`agents/<agent>/AGENTS.md`: frontmatter is the wiring, the body the system prompt."""
+    (cap / "agents" / agent).mkdir(parents=True, exist_ok=True)
+    (cap / "agents" / agent / "AGENTS.md").write_text(
+        f"---\n{front}---\n{body.format(a=agent)}")
+    return cap / "agents" / agent
+
+
+def write_private_skill(cap, agent, skill):
+    """An agent-private skill: `agents/<agent>/skills/<skill>/SKILL.md`."""
+    d = cap / "agents" / agent / "skills" / skill
+    d.mkdir(parents=True)
+    (d / "SKILL.md").write_text(SKILL_MD.format(name=skill))
+    return d
 
 
 class Result:
@@ -226,20 +237,12 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(r.returncode, 12)
         self.assertIn("version", r.stderr)
 
-    def test_manifest_undeclared_skill_dir_rejected(self):
-        extra = self.cap_dir / "skills" / "ghost"
-        extra.mkdir()
-        (extra / "SKILL.md").write_text("---\nname: ghost\ndescription: g. Use when.\n---\n")
-        r = self.manifest(str(self.cap_dir))
-        self.assertEqual(r.returncode, 12)
-        self.assertIn("ghost", r.stderr)
-
     def test_manifest_cron_and_depends_rules(self):
         # One invocation reports EVERY problem: an installer fixing a manifest wants the
         # whole list, not the first line of it.
-        cap = self.rewrite("skills:",
+        cap = self.rewrite("---\n# democap",
                            "depends:\n  capabilities: [ghostcap]\n"
-                           "cron:\n  - expr: \"0 4 * * *\"\n    agent: main\nskills:")
+                           "cron:\n  - expr: \"0 4 * * *\"\n    agent: main\n---\n# democap")
         r = self.manifest(str(cap))
         self.assertEqual(r.returncode, 12)
         self.assertIn("ghostcap", r.stderr)      # missing dependency
@@ -249,14 +252,15 @@ class ManifestTest(unittest.TestCase):
 
     def test_manifest_cron_entry_needs_expr(self):
         # `cron` is the aos term (ALM-51): the entry's expression field is `expr`.
-        cap = self.rewrite("skills:", "cron:\n  - id: nightly\n    exec: true\n"
-                                      "    degraded: manual\nskills:")
+        cap = self.rewrite("---\n# democap", "cron:\n  - id: nightly\n    exec: true\n"
+                                             "    degraded: manual\n---\n# democap")
         r = self.manifest(str(cap))
         self.assertEqual(r.returncode, 12)
         self.assertIn("expr", r.stderr)
 
     def test_manifest_malformed_shapes_exit_12(self):
-        cap = self.rewrite("skills:", "depends: [not, a, mapping]\ncron: [oops]\nskills:")
+        cap = self.rewrite("---\n# democap",
+                           "depends: [not, a, mapping]\ncron: [oops]\n---\n# democap")
         r = self.manifest(str(cap))
         self.assertEqual(r.returncode, 12)
         self.assertNotIn("Traceback", r.stderr)
@@ -268,6 +272,263 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(r.returncode, 12)
         self.assertIn("mapping", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
+
+
+class PackageFormatTest(unittest.TestCase):
+    """The 0.5 package format: skills and agents are found by presence, an agent is
+    `agents/<agent>/AGENTS.md`, its `skills:` list holds string references, and placement
+    is derived. Mirrors `aos_cap.manifest` + `aos_cap.names.resolve_capability`."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name) / "home"
+        (self.home / ".aos").mkdir(parents=True)
+        self.cap = write_cap(self.home, "democap", ["democap", "recall"], prefix="demo-",
+                             agents=["archiver"])
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def manifest(self, cap=None):
+        return run(["--home", str(self.home), "manifest", str(cap or self.cap)])
+
+    def data(self, cap=None):
+        r = self.manifest(cap)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def agent(self, front, name="archiver", body="You are {a}.\n"):
+        write_agent(self.cap, name, front=front, body=body)
+
+    def refs(self, *refs, name="archiver"):
+        self.agent("skills: [" + ", ".join(refs) + "]\n", name)
+
+    def rejected(self, *needles, cap=None):
+        r = self.manifest(cap)
+        self.assertEqual(r.returncode, 12, r.stdout + r.stderr)
+        for n in needles:
+            self.assertIn(n, r.stderr)
+        return r
+
+    # -- manifest keys -----------------------------------------------------
+    def test_skills_and_uses_keys_are_unknown(self):
+        mf = self.cap / "CAPABILITY.md"
+        for key in ("skills", "uses"):
+            mf.write_text(mf.read_text().replace("---\n# democap", f"{key}: []\n---\n# democap"))
+            self.rejected(f"unknown key '{key}'")
+            mf.write_text(mf.read_text().replace(f"{key}: []\n", ""))
+
+    def test_mcps_must_be_a_mapping(self):
+        mf = self.cap / "CAPABILITY.md"
+        mf.write_text(mf.read_text().replace("---\n# democap", "mcps: [a]\n---\n# democap"))
+        self.rejected("mcps must be a mapping")
+        mf.write_text(mf.read_text().replace("mcps: [a]", "mcps: {search: {url: x}}"))
+        self.assertEqual(self.data()["mcps"], [
+            {"name": "search", "agents": ["main"], "definition": {"url": "x"},
+             "source": "democap"}])
+
+    # -- skills found by presence ------------------------------------------
+    def test_root_and_agent_private_skills_are_discovered(self):
+        write_private_skill(self.cap, "archiver", "tidy")
+        rows = {r["id"]: r for r in self.data()["skills"]}
+        self.assertEqual(sorted(rows), ["democap", "recall", "tidy"])
+        self.assertEqual(rows["recall"]["path"], "skills/recall")
+        self.assertEqual(rows["tidy"]["path"], "agents/archiver/skills/tidy")
+        self.assertEqual(rows["tidy"]["installed_name"], "demo-tidy")
+
+    def test_a_skill_id_shipped_twice_names_both_paths(self):
+        write_private_skill(self.cap, "archiver", "recall")
+        self.rejected("'recall'", "skills/recall", "agents/archiver/skills/recall")
+
+    def test_a_skill_id_in_two_agent_folders_is_rejected(self):
+        write_agent(self.cap, "router")
+        write_private_skill(self.cap, "archiver", "tidy")
+        write_private_skill(self.cap, "router", "tidy")
+        self.rejected("agents/archiver/skills/tidy", "agents/router/skills/tidy")
+
+    def test_a_private_skill_id_must_be_a_valid_name(self):
+        write_private_skill(self.cap, "archiver", "Bad_Id")
+        self.rejected("Bad_Id")
+
+    def test_a_private_skills_installed_name_is_gated(self):
+        write_private_skill(self.cap, "archiver", "claude-sync")
+        self.rejected("reserved")
+
+    # -- agents found by presence ------------------------------------------
+    def test_agent_folder_is_discovered_with_its_wiring(self):
+        self.agent("model_class: strong\ntools: [web]\nworkspace: shared\n"
+                   "mcps: {search: {url: 'https://x'}}\nx-vendor: 1\n")
+        row = self.data()["agents"][0]
+        self.assertEqual(row, {"id": "archiver", "installed_name": "demo-archiver",
+                               "model_class": "strong", "tools": ["web"],
+                               "workspace": "shared",
+                               "mcps": {"search": {"url": "https://x"}}})
+
+    def test_an_agent_folder_without_agents_md_is_rejected(self):
+        (self.cap / "agents" / "ghost").mkdir()
+        self.rejected("agents/ghost", "AGENTS.md")
+
+    def test_a_stray_agent_yaml_is_rejected(self):
+        (self.cap / "agents" / "old.agent.yaml").write_text("name: old\n")
+        self.rejected("agents/old.agent.yaml", "agents/<name>/AGENTS.md")
+
+    def test_a_name_key_in_agents_md_is_rejected(self):
+        self.agent("name: archiver\n")
+        self.rejected("agents/archiver/AGENTS.md", "unknown key 'name'")
+
+    def test_an_empty_agent_body_is_rejected(self):
+        self.agent("model_class: balanced\n", body="\n  \n")
+        self.rejected("system prompt", "must not be empty")
+
+    def test_agent_mcps_must_be_a_mapping(self):
+        self.agent("mcps: [a]\n")
+        self.rejected("mcps must be a mapping")
+
+    def test_agent_installed_name_is_computed_from_the_folder(self):
+        write_agent(self.cap, "kb-router")
+        names = {a["id"]: a["installed_name"] for a in self.data()["agents"]}
+        self.assertEqual(names, {"archiver": "demo-archiver", "kb-router": "demo-kb-router"})
+
+    def test_cron_and_zone_owner_agents_are_agent_folders(self):
+        mf = self.cap / "CAPABILITY.md"
+        cron = ("cron:\n  - id: nightly\n    expr: \"0 4 * * *\"\n    agent: {a}\n"
+                "    prompt_ref: agents/archiver/job.md\n    degraded: skip\n")
+        (self.cap / "agents" / "archiver" / "job.md").write_text("do the job\n")
+        mf.write_text(mf.read_text().replace("---\n# democap",
+                                             cron.format(a="archiver") + "---\n# democap"))
+        self.assertEqual(self.manifest().returncode, 0)
+        mf.write_text(mf.read_text().replace("agent: archiver", "agent: ghost"))
+        self.rejected("agent 'ghost' is not main or a declared agent")
+        mf.write_text(mf.read_text().replace("agent: ghost", "agent: archiver").replace(
+            "---\n# democap", "kb:\n  zones:\n    - {path: a, owner_agent: ghost}\n---\n# democap"))
+        self.rejected("owner_agent 'ghost'")
+
+    # -- an agent's skills: references -------------------------------------
+    def test_a_one_segment_reference_grants_a_root_skill(self):
+        self.refs("recall")
+        rows = {r["id"]: r for r in self.data()["skills"]}
+        self.assertEqual(rows["recall"]["agents"], ["main", "archiver"])
+        self.assertEqual(rows["democap"]["agents"], ["main"])
+
+    def test_one_segment_naming_an_own_private_skill_is_rejected(self):
+        write_private_skill(self.cap, "archiver", "tidy")
+        self.refs("tidy")
+        self.rejected("private to agent 'archiver'", "need no line")
+
+    def test_one_segment_naming_another_agents_private_skill_is_rejected(self):
+        write_agent(self.cap, "router")
+        write_private_skill(self.cap, "router", "tidy")
+        self.refs("tidy")
+        self.rejected("private to agent 'router'")
+
+    def test_one_segment_naming_nothing_is_rejected(self):
+        self.refs("ghost")
+        self.rejected("no root skill 'ghost'")
+
+    def test_two_segments_name_another_capabilitys_root_skill(self):
+        write_cap(self.home, "kb", ["kb", "capture"], prefix="kb-")
+        self.refs("kb/capture")
+        data = self.data()
+        self.assertEqual(data["uses"], [{"capability": "kb", "skill": "capture",
+                                         "agents": ["archiver"],
+                                         "installed_name": "kb-capture"}])
+        self.assertEqual(data["requires"], ["kb"])
+
+    def test_two_segments_need_a_resolvable_capability_and_an_on_disk_root_skill(self):
+        kb = write_cap(self.home, "kb", ["kb"], prefix="kb-")
+        write_agent(kb, "keeper")
+        write_private_skill(kb, "keeper", "hidden")
+        for ref, needle in (("ghostcap/x", "capability 'ghostcap'"),
+                            ("kb/nosuch", "ships no root skill 'nosuch'"),
+                            ("kb/hidden", "ships no root skill 'hidden'"),
+                            ("democap/recall", "use 'recall'")):
+            self.refs(ref)
+            self.rejected(needle)
+
+    def test_unsupported_reference_forms_are_rejected(self):
+        self.agent("skills:\n  - a/b/c\n")
+        self.rejected("'a/b/c'", "reference form is not supported")
+        self.agent("skills:\n  - ./skills/recall\n")
+        self.rejected("reference form is not supported")
+        self.agent("skills:\n  - {adapt: recall}\n")
+        self.rejected("reference form is not supported")
+        self.agent("skills: [recall, recall]\n")
+        self.rejected("'recall'", "reference form is not supported")
+
+    def test_uses_rows_group_agents_per_provider_skill(self):
+        write_cap(self.home, "kb", ["kb", "capture", "recall2"], prefix="kb-")
+        write_agent(self.cap, "router", front="skills: [kb/capture]\n")
+        self.refs("kb/capture", "kb/recall2")
+        uses = self.data()["uses"]
+        self.assertEqual([(u["skill"], u["agents"]) for u in uses],
+                         [("capture", ["archiver", "router"]), ("recall2", ["archiver"])])
+
+    # -- placement ---------------------------------------------------------
+    def test_placement_has_no_used_by(self):
+        write_private_skill(self.cap, "archiver", "tidy")
+        self.refs("recall")
+        data = self.data()
+        rows = {r["id"]: r["agents"] for r in data["skills"]}
+        self.assertEqual(rows, {"democap": ["main"], "recall": ["main", "archiver"],
+                                "tidy": ["archiver"]})
+        self.assertNotIn("used_by", self.manifest().stdout)
+
+    def test_skills_verb_prints_placement_then_uses(self):
+        write_cap(self.home, "kb", ["kb", "capture"], prefix="kb-")
+        self.refs("recall", "kb/capture")
+        r = run(["--home", str(self.home), "skills", str(self.cap)])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines(), [
+            "democap\tdemocap\tmain", "recall\tdemo-recall\tmain,archiver",
+            "kb/capture\tkb-capture\tarchiver"])
+        j = json.loads(run(["--home", str(self.home), "skills", str(self.cap),
+                            "--json"]).stdout)
+        self.assertEqual(j["uses"][0]["skill"], "capture")
+
+    def test_skills_check_gates_private_skills_too(self):
+        write_private_skill(self.cap, "archiver", "tidy")
+        write_cap(self.home, "othercap", ["othercap", "tidy"], prefix="demo-",
+                  root="personal")
+        r = run(["--home", str(self.home), "skills", str(self.cap), "--check"])
+        self.assertEqual(r.returncode, 17, r.stdout + r.stderr)
+        self.assertIn("demo-tidy", r.stderr)
+
+    # -- capability lookup -------------------------------------------------
+    def provider_prefix(self, cap):
+        return self.data(cap)["uses"][0]["installed_name"]
+
+    def consumer(self, root):
+        cap = write_cap(self.home, "conscap", ["conscap"], root=root)
+        write_agent(cap, "scribe", front="skills: [kbc/capture]\n")
+        return cap
+
+    def test_a_lockfile_entry_decides_the_root(self):
+        write_cap(self.home, "kbc", ["kbc", "capture"], prefix="up-", root="upstream")
+        write_cap(self.home, "kbc", ["kbc", "capture"], prefix="mine-", root="personal")
+        cap = self.consumer("personal")
+        self.assertEqual(self.provider_prefix(cap), "mine-capture")
+        (self.home / ".aos" / "installs.lock.yaml").write_text(
+            "version: 1\ninstalls:\n  kbc:\n    version: 1.0.0\n    source_root: upstream\n")
+        self.assertEqual(self.provider_prefix(cap), "up-capture")
+
+    def test_the_referencing_capabilitys_own_root_comes_first(self):
+        write_cap(self.home, "kbc", ["kbc", "capture"], prefix="up-", root="upstream")
+        write_cap(self.home, "kbc", ["kbc", "capture"], prefix="mine-", root="personal")
+        self.assertEqual(self.provider_prefix(self.consumer("upstream")), "up-capture")
+
+    def test_personal_then_upstream_when_the_own_root_lacks_it(self):
+        write_cap(self.home, "kbc", ["kbc", "capture"], prefix="mine-", root="personal")
+        self.assertEqual(self.provider_prefix(self.consumer("upstream")), "mine-capture")
+        shutil.rmtree(self.home / "personal")
+        (self.home / "personal").mkdir()
+        write_cap(self.home, "kbc", ["kbc", "capture"], prefix="up-", root="upstream")
+        self.assertEqual(self.provider_prefix(self.consumer("personal")), "up-capture")
+
+    def test_an_id_in_both_roots_is_not_a_manifest_error(self):
+        write_cap(self.home, "kbc", ["kbc"], root="upstream")
+        write_cap(self.home, "kbc", ["kbc"], root="personal")
+        mine = write_cap(self.home, "mine", ["mine"], root="personal", depends=["kbc"])
+        self.assertEqual(self.manifest(mine).returncode, 0)
 
 
 class LockfileTest(unittest.TestCase):
@@ -381,13 +642,52 @@ class LockfileTest(unittest.TestCase):
         self.init()
         link, target = self.make_link()
         r = self.lock("record", "democap", "--version", "1.2.3",
-                      "--artifact", str(target / "SKILL.md"), "--link", str(link))
+                      "--artifact", str(target / "SKILL.md"), "--link", f"main={link}")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("1 links", r.stdout)
         entry = json.loads(self.lock("show", "democap").stdout)
-        self.assertEqual(entry["links"][str(link)], str(target))
+        self.assertEqual(entry["links"], {str(link): {"target": str(target), "agent": "main"}})
         v = self.lock("verify", "democap")
         self.assertEqual(v.returncode, 0, v.stderr)
+
+    def test_link_value_without_agent_is_a_usage_error(self):
+        self.init()
+        link, _ = self.make_link()
+        for flag in ("--link", "--uses-link"):
+            for value in (str(link), f"={link}", f"a/b={link}"):
+                r = self.lock("record", "democap", "--version", "1.2.3", flag, value)
+                self.assertEqual(r.returncode, 1, (flag, value, r.stderr))
+                self.assertIn("<agent>=<path>", r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+
+    def test_link_path_is_everything_after_the_first_equals(self):
+        self.init()
+        link, target = self.make_link("odd=name")
+        r = self.lock("record", "democap", "--version", "1.2.3", "--link", f"scribe={link}")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        entry = json.loads(self.lock("show", "democap").stdout)
+        self.assertEqual(entry["links"], {str(link): {"target": str(target), "agent": "scribe"}})
+
+    def test_show_agent_filters_links_and_uses_links(self):
+        self.init()
+        a, _ = self.make_link("own-main")
+        b, _ = self.make_link("own-scribe")
+        c, _ = self.make_link("used-main")
+        d, _ = self.make_link("used-scribe")
+        r = self.lock("record", "democap", "--version", "1.2.3",
+                      "--link", f"main={a}", "--link", f"scribe={b}",
+                      "--uses-link", f"main={c}", "--uses-link", f"scribe={d}")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        both = json.loads(self.lock("show", "democap").stdout)
+        self.assertEqual((len(both["links"]), len(both["uses_links"])), (2, 2))
+        one = json.loads(self.lock("show", "democap", "--agent", "scribe").stdout)
+        self.assertEqual(list(one["links"]), [str(b)])
+        self.assertEqual(list(one["uses_links"]), [str(d)])
+        self.assertEqual(one["version"], "1.2.3")
+        r = self.lock("show", "democap", "--agent", "nobody")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        none = json.loads(r.stdout)
+        self.assertEqual((none["links"], none["uses_links"]), ({}, {}))
 
     def test_source_root_defaults_and_records(self):
         self.init()
@@ -407,7 +707,7 @@ class LockfileTest(unittest.TestCase):
         and every verify reports a break that is not there."""
         self.init()
         link, target = self.make_link()
-        self.lock("record", "democap", "--version", "1.2.3", "--link", str(link))
+        self.lock("record", "democap", "--version", "1.2.3", "--link", f"main={link}")
         link.unlink()
         link.symlink_to(os.path.relpath(target, link.parent))
         v = self.lock("verify", "democap")
@@ -423,7 +723,7 @@ class LockfileTest(unittest.TestCase):
 
     def test_record_link_on_regular_file_errors(self):
         self.init()
-        r = self.lock("record", "democap", "--version", "1.2.3", "--link", str(self.a1))
+        r = self.lock("record", "democap", "--version", "1.2.3", "--link", f"main={self.a1}")
         self.assertEqual(r.returncode, 16)
         self.assertIn("not a symlink", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
@@ -480,7 +780,7 @@ class LockfileTest(unittest.TestCase):
     def test_verify_flags_missing_and_retargeted_link(self):
         self.init()
         link, _ = self.make_link()
-        self.lock("record", "democap", "--version", "1.2.3", "--link", str(link))
+        self.lock("record", "democap", "--version", "1.2.3", "--link", f"main={link}")
         link.unlink()
         v = self.lock("verify", "democap")
         self.assertEqual(v.returncode, 13)
@@ -493,7 +793,7 @@ class LockfileTest(unittest.TestCase):
     def test_verify_flags_dangling_link(self):
         self.init()
         link, target = self.make_link()
-        self.lock("record", "democap", "--version", "1.2.3", "--link", str(link))
+        self.lock("record", "democap", "--version", "1.2.3", "--link", f"main={link}")
         (target / "SKILL.md").unlink()
         target.rmdir()
         v = self.lock("verify", "democap")
@@ -661,7 +961,8 @@ class SkillNameTest(unittest.TestCase):
         (self.home / ".aos" / "installs.lock.yaml").write_text(
             "version: 1\ninstalls:\n" + "".join(
                 f"  {cap}:\n    version: 1.0.0\n    links:\n" + "".join(
-                    f"      {k}: {v}\n" for k, v in entry["links"].items())
+                    f"      {k}: {{target: {v}, agent: main}}\n"
+                    for k, v in entry["links"].items())
                 for cap, entry in installs.items()))
 
     def skills(self, cap, *extra):
@@ -890,7 +1191,7 @@ class SkillNameTest(unittest.TestCase):
         (lone / "skills" / "lonecap").mkdir(parents=True)
         (lone / "CAPABILITY.md").write_text(
             "---\nid: lonecap\nversion: 1.0.0\ntags: [infra]\nsummary: No household.\n"
-            "skills:\n  - id: lonecap\n    used_by: [main]\n---\nbody\n")
+            "---\nbody\n")
         (lone / "README.md").write_text("# lonecap\n")
         (lone / "skills" / "lonecap" / "SKILL.md").write_text(SKILL_MD.format(name="lonecap"))
         r = run(["skills", str(lone), "--check"])    # no --home, and no ~/aos either
@@ -955,7 +1256,8 @@ class AgentNameTest(unittest.TestCase):
         (self.home / ".aos" / "installs.lock.yaml").write_text(
             "version: 1\ninstalls:\n" + "".join(
                 f"  {cap}:\n    version: 1.0.0\n    links:\n" + "".join(
-                    f"      {k}: {v}\n" for k, v in entry["links"].items())
+                    f"      {k}: {{target: {v}, agent: main}}\n"
+                    for k, v in entry["links"].items())
                 for cap, entry in installs.items()))
 
     def agents(self, cap, *extra):
@@ -1222,6 +1524,95 @@ class RenderTest(unittest.TestCase):
         r = self.render(cap, "ghost")
         self.assertEqual(r.returncode, 14)
 
+    # -- agent-private skills and `--agent` --------------------------------
+    def agent_cap(self):
+        cap = self.cap("democap", ["democap", "sort"], agents=["archiver"], prefix="demo-")
+        agent = cap / "agents" / "archiver"
+        (agent / "AGENTS.md").write_text(
+            "---\nmodel_class: balanced\nx-note: keep\n---\n"
+            "You are the archiver. Load {{skill: sort}}; hand off to {{agent: archiver}}. "
+            "{{mod: tone}}\n")
+        (agent / "job.md").write_text("Run {{skill: tidy}}.\n")
+        write_private_skill(cap, "archiver", "tidy")
+        return cap
+
+    def test_render_finds_an_agent_private_skill(self):
+        cap = self.agent_cap()
+        r = self.render(cap, "tidy")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        rendered = self.out / "demo-tidy" / "SKILL.md"
+        self.assertIn("name: demo-tidy", rendered.read_text())
+        self.assertEqual(self.origin(rendered), "democap@1.0.0")
+
+    def agent_render(self, cap, *extra, out=None, agent="archiver"):
+        return run(["render", str(cap), "--agent", agent, "--out", str(out or self.out),
+                    *extra])
+
+    def test_render_agent_writes_the_agent_folder_without_its_skills(self):
+        cap = self.agent_cap()
+        r = self.agent_render(cap)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        dest = self.out / "archiver"                  # the agent id, not the installed name
+        self.assertEqual(sorted(p.name for p in dest.iterdir()), ["AGENTS.md", "job.md"])
+        self.assertFalse((dest / "skills").exists())
+
+    def test_render_agent_resolves_slots_and_leaves_frontmatter_alone(self):
+        cap = self.agent_cap()
+        self.agent_render(cap)
+        text = (self.out / "archiver" / "AGENTS.md").read_text()
+        self.assertEqual(
+            text, "---\nmodel_class: balanced\nx-note: keep\n---\n"
+                  "You are the archiver. Load demo-sort; hand off to demo-archiver. "
+                  "{{mod: tone}}\n")
+        self.assertNotIn("origin", text)
+        self.assertEqual((self.out / "archiver" / "job.md").read_text(), "Run demo-tidy.\n")
+
+    def test_render_agent_refuses_to_clobber_without_force(self):
+        cap = self.agent_cap()
+        self.agent_render(cap)
+        r = self.agent_render(cap)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("--force", r.stderr)
+        self.assertEqual(self.agent_render(cap, "--force").returncode, 0)
+
+    def test_render_agent_with_a_dangling_slot_exits_18_and_leaves_nothing(self):
+        cap = self.agent_cap()
+        (cap / "agents" / "archiver" / "job.md").write_text("Run {{skill: ghost}}.\n")
+        r = self.agent_render(cap)
+        self.assertEqual(r.returncode, 18, r.stdout + r.stderr)
+        self.assertFalse((self.out / "archiver").exists())
+
+    def test_render_agent_into_the_package_is_refused(self):
+        cap = self.agent_cap()
+        r = self.agent_render(cap, "--force", out=cap / "agents")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("inside the package", r.stderr)
+        self.assertTrue((cap / "agents" / "archiver" / "AGENTS.md").is_file())
+
+    def test_render_agent_out_inside_the_household_must_be_the_capabilitys_stage(self):
+        cap = self.agent_cap()
+        home = ["--home", str(self.home)]
+        bad = self.home / "rendered" / "democap" / "agents"
+        r = run([*home, "render", str(cap), "--agent", "archiver", "--out", str(bad)])
+        self.assertEqual(r.returncode, 24, r.stderr)
+        stage = self.home / "rendered" / ".staging" / "democap" / "agents"
+        r = run([*home, "render", str(cap), "--agent", "archiver", "--out", str(stage)])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((stage / "archiver" / "AGENTS.md").is_file())
+
+    def test_render_needs_exactly_one_of_skill_or_agent(self):
+        cap = self.agent_cap()
+        for args in (["render", str(cap), "--out", str(self.out)],
+                     ["render", str(cap), "sort", "--agent", "archiver",
+                      "--out", str(self.out)]):
+            r = run(args)
+            self.assertEqual(r.returncode, 1, r.stderr)
+            self.assertIn("exactly one", r.stderr)
+
+    def test_render_unknown_agent_errors(self):
+        cap = self.agent_cap()
+        self.assertEqual(self.agent_render(cap, agent="ghost").returncode, 14)
+
 
 class HarnessTest(unittest.TestCase):
     """`harness set|show` — the record of the harness `aos-session` drives — and the render,
@@ -1463,18 +1854,24 @@ class SlotTest(unittest.TestCase):
         self.assertEqual(r.returncode, 18, r.stdout + r.stderr)
         self.assertIn("ghostcap", r.stderr)
 
-    def test_a_shadowed_capability_in_a_slot_exits_18_naming_both_roots(self):
-        """The install contract: a personal package shadowing an upstream id is reported
-        loudly, never silently preferred. A slot that quietly took personal/ would resolve
-        against a package the installer never mentioned."""
+    def test_a_shadowed_capability_in_a_slot_resolves_in_the_same_root_first(self):
+        """An id in both roots is no longer an error: the referencing capability's own
+        root answers first, so an upstream package reads upstream's `kbc`."""
         self.cap("kbc", ["kbc", "capture"], prefix="kb-", root="upstream")
         self.cap("kbc", ["kbc", "capture"], prefix="mine-", root="personal")
         cap = self.cap("wt", ["wt"], root="upstream")
         self.body(cap, "wt", "Capture with {{skill: kbc/capture}}.\n")
         r = self.render(cap, "wt")
-        self.assertEqual(r.returncode, 18, r.stdout + r.stderr)
-        self.assertIn("personal/", r.stderr)
-        self.assertIn("upstream/", r.stderr)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("kb-capture", self.rendered("wt"))
+
+    def test_a_private_skill_id_resolves_in_a_slot(self):
+        cap = self.cap("kbc", ["kbc"], prefix="kb-", agents=["keeper"])
+        write_private_skill(cap, "keeper", "tidy")
+        self.body(cap, "kbc", "Tidy with {{skill: tidy}}.\n")
+        r = self.render(cap, "kbc")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("kb-tidy", self.rendered("kbc"))
 
     def test_a_mod_only_personal_directory_is_not_a_shadow(self):
         """The contract's own caveat: `personal/capabilities/<id>/` exists for every
@@ -1519,6 +1916,347 @@ class SlotTest(unittest.TestCase):
         self.assertFalse((self.out / "kbc").exists(), "a partial render survived")
 
 
+class McpTest(unittest.TestCase):
+    """`mcps:` declarations, the derived `mcps` rows, the `mcps` verb and the
+    `{{tool: <server>/<tool>}}` slot. Mirrors `aos_cap.mcps`, `aos_cap.sheets` and
+    `aos_cap.slots`."""
+
+    SHEET_REL = "capabilities/capability-lifecycle/skills/capability-lifecycle/reference"
+    HERMES = ("---\nharness: hermes\nmapping:\n  mcp:\n    primitive: servers in config\n"
+              "    tool_name: \"mcp__{server}__{tool}\"\n"
+              "    sanitize: \"[^A-Za-z0-9_]\"\n---\n# Hermes\n")
+    NANOBOT = ("---\nharness: nanobot\nmapping:\n  mcp:\n    primitive: tools.mcpServers\n"
+               "    tool_name: \"mcp_{server}_{tool}\"\n---\n# Nanobot\n")
+    NOTOOL = "---\nharness: codex\nmapping:\n  mcp:\n    support: unknown\n---\n# Codex\n"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name) / "home"
+        (self.home / ".aos").mkdir(parents=True)
+        self.out = Path(self.tmp.name) / "renders"
+        self.sheet("hermes", self.HERMES)
+        self.sheet("nanobot", self.NANOBOT)
+        self.sheet("codex", self.NOTOOL)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sheet(self, runtime, text, root=None):
+        d = (root or self.home / "upstream") / self.SHEET_REL
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"harness-{runtime}.md").write_text(text)
+
+    def cap(self, cap_id="democap", mcps=None, agents=None, root="upstream", skills=None,
+            **kw):
+        """`mcps` is manifest-level YAML text; `agents` maps agent id -> its mcps YAML."""
+        cap = write_cap(self.home, cap_id, skills or [cap_id], root=root, **kw)
+        if mcps:
+            mf = cap / "CAPABILITY.md"
+            mf.write_text(mf.read_text().replace("\n---\n#", f"\nmcps:\n{mcps}---\n#", 1))
+        for a, text in (agents or {}).items():
+            write_agent(cap, a, front=f"model_class: balanced\nmcps:\n{text}")
+        return cap
+
+    def manifest(self, cap):
+        return run(["--home", str(self.home), "manifest", str(cap)])
+
+    def data(self, cap):
+        r = self.manifest(cap)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def rejected(self, cap, *needles):
+        r = self.manifest(cap)
+        self.assertEqual(r.returncode, 12, r.stdout + r.stderr)
+        for n in needles:
+            self.assertIn(n, r.stderr)
+
+    # -- declaration -------------------------------------------------------
+    def test_a_url_server_is_valid(self):
+        cap = self.cap(mcps="  docs-search:\n    url: \"https://x/${PORT}/{{mod: path}}\"\n"
+                            "    headers: {Authorization: 'Bearer ${TOKEN}'}\n    auth: oauth\n")
+        row = self.data(cap)["mcps"][0]
+        self.assertEqual(row["name"], "docs-search")
+        self.assertEqual(row["definition"]["url"], "https://x/${PORT}/{{mod: path}}")
+
+    def test_a_command_server_is_valid(self):
+        cap = self.cap(mcps="  local:\n    command: <aos_home>/bin/srv\n"
+                            "    args: [--port, '1']\n    env: {KEY: '${KEY}'}\n")
+        self.assertEqual(self.data(cap)["mcps"][0]["definition"]["args"], ["--port", "1"])
+
+    def test_both_or_neither_of_url_and_command_is_rejected(self):
+        self.rejected(self.cap(mcps="  a:\n    url: https://x\n    command: y\n"),
+                      "mcps.a", "exactly one of")
+        self.rejected(self.cap("c2", mcps="  a:\n    args: [x]\n"), "exactly one of")
+
+    def test_an_unknown_key_is_rejected(self):
+        self.rejected(self.cap(mcps="  a:\n    url: https://x\n    transport: sse\n"),
+                      "mcps.a: unknown key 'transport'")
+
+    def test_args_and_env_need_command_and_headers_and_auth_need_url(self):
+        self.rejected(self.cap(mcps="  a:\n    url: https://x\n    args: [y]\n"),
+                      "mcps.a: args only with command")
+        self.rejected(self.cap("c2", mcps="  a:\n    url: https://x\n    env: {A: b}\n"),
+                      "env only with command")
+        self.rejected(self.cap("c3", mcps="  a:\n    command: x\n    headers: {A: b}\n"),
+                      "headers only with url")
+        self.rejected(self.cap("c4", mcps="  a:\n    command: x\n    auth: oauth\n"),
+                      "auth only with url")
+
+    def test_value_types_are_checked(self):
+        self.rejected(self.cap(mcps="  a:\n    command: x\n    args: [1]\n"),
+                      "args must be a list of strings")
+        self.rejected(self.cap("c2", mcps="  a:\n    command: x\n    env: {A: 1}\n"),
+                      "env must map names to strings")
+        self.rejected(self.cap("c3", mcps="  a:\n    url: [x]\n"), "url must be a string")
+
+    def test_a_bad_server_name_is_rejected(self):
+        self.rejected(self.cap(mcps="  Bad_Name:\n    url: https://x\n"), "Bad_Name")
+
+    def test_an_underscore_in_a_server_name_is_accepted(self):
+        rows = self.data(self.cap(mcps="  docs_ro:\n    url: https://x\n"))["mcps"]
+        self.assertEqual([r["name"] for r in rows], ["docs_ro"])
+
+    def test_a_bad_auth_value_is_rejected(self):
+        self.rejected(self.cap(mcps="  a:\n    url: https://x\n    auth: basic\n"),
+                      "auth must be 'oauth'")
+
+    def test_a_definition_that_is_neither_mapping_nor_reference_is_rejected(self):
+        self.rejected(self.cap(mcps="  a: just-text\n"), "mcps.a")
+
+    def test_an_agent_level_server_is_validated_too(self):
+        cap = self.cap(agents={"archiver": "  a:\n    url: https://x\n    args: [y]\n"})
+        self.rejected(cap, "agents/archiver/AGENTS.md: mcps.a: args only with command")
+
+    # -- references --------------------------------------------------------
+    def provider(self, mcps="  search:\n    url: https://p/mcp\n", **kw):
+        return self.cap("provcap", mcps=mcps, **kw)
+
+    def test_a_reference_resolves_to_the_providers_definition(self):
+        self.provider()
+        cap = self.cap("mine", mcps="  search: provcap/search\n", root="personal")
+        data = self.data(cap)
+        self.assertEqual(data["mcps"], [
+            {"name": "search", "agents": ["main"], "definition": {"url": "https://p/mcp"},
+             "source": "provcap"}])
+        self.assertEqual(data["requires"], ["provcap"])
+
+    def test_a_reference_may_be_filed_under_another_local_name(self):
+        self.provider()
+        cap = self.cap("mine", mcps="  web: provcap/search\n")
+        self.assertEqual(self.data(cap)["mcps"][0]["name"], "web")
+
+    def test_an_unresolvable_reference_is_rejected(self):
+        self.rejected(self.cap(mcps="  a: ghostcap/search\n"), "ghostcap")
+
+    def test_a_reference_to_a_server_the_provider_does_not_declare_is_rejected(self):
+        self.provider()
+        self.rejected(self.cap("mine", mcps="  a: provcap/other\n"), "provcap", "other")
+
+    def test_a_reference_to_an_agent_level_server_is_rejected(self):
+        self.provider(mcps=None, agents={"archiver": "  hidden:\n    url: https://p\n"})
+        self.rejected(self.cap("mine", mcps="  a: provcap/hidden\n"), "provcap", "hidden")
+
+    def test_a_reference_to_the_own_capability_is_rejected(self):
+        self.rejected(self.cap(mcps="  a:\n    url: https://x\n  b: democap/a\n"),
+                      "names this capability")
+
+    def test_a_reference_must_be_capability_slash_server(self):
+        self.rejected(self.cap(mcps="  a: x/y/z\n"), "mcps.a")
+
+    # -- derived rows ------------------------------------------------------
+    def test_conflicting_definitions_for_one_name_are_rejected(self):
+        cap = self.cap(mcps="  a:\n    url: https://x\n",
+                       agents={"archiver": "  a:\n    url: https://y\n"})
+        self.rejected(cap, "mcps.a", "declared twice")
+        cap = self.cap("c2", agents={"one": "  a:\n    url: https://x\n",
+                                     "two": "  a:\n    command: y\n"})
+        self.rejected(cap, "mcps.a", "declared twice")
+
+    def test_an_identical_declaration_repeated_is_merged(self):
+        decl = "  a:\n    url: https://x\n"
+        cap = self.cap(mcps=decl, agents={"zeta": decl, "archiver": decl})
+        self.assertEqual(self.data(cap)["mcps"], [
+            {"name": "a", "agents": ["main", "archiver", "zeta"],
+             "definition": {"url": "https://x"}, "source": "democap"}])
+
+    def test_agent_level_servers_go_to_that_agent_only(self):
+        cap = self.cap(mcps="  m:\n    command: x\n",
+                       agents={"archiver": "  z:\n    url: https://z\n"})
+        rows = {r["name"]: r["agents"] for r in self.data(cap)["mcps"]}
+        self.assertEqual(rows, {"m": ["main"], "z": ["archiver"]})
+
+    def test_a_reference_repeated_on_agents_is_merged_and_requires_once(self):
+        self.provider()
+        cap = self.cap("mine", mcps="  search: provcap/search\n",
+                       agents={"archiver": "  search: provcap/search\n"})
+        data = self.data(cap)
+        self.assertEqual(data["mcps"][0]["agents"], ["main", "archiver"])
+        self.assertEqual(data["requires"], ["provcap"])
+
+    def test_no_mcps_gives_an_empty_list(self):
+        self.assertEqual(self.data(self.cap())["mcps"], [])
+
+    # -- the verb ----------------------------------------------------------
+    def mcps(self, cap, *extra):
+        return run(["--home", str(self.home), "mcps", str(cap), *extra])
+
+    def test_the_mcps_verb_prints_one_tab_separated_line_per_row(self):
+        self.provider()
+        cap = self.cap("mine", mcps="  search: provcap/search\n  loc:\n    command: srv\n",
+                       agents={"archiver": "  z:\n    url: https://z\n"})
+        r = self.mcps(cap)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines(), [
+            "loc\tmain\tsrv\tmine", "search\tmain\thttps://p/mcp\tprovcap",
+            "z\tarchiver\thttps://z\tmine"])
+
+    def test_the_mcps_verb_json(self):
+        cap = self.cap(mcps="  a:\n    url: https://x\n")
+        r = self.mcps(cap, "--json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), {"capability": "democap", "mcps": [
+            {"name": "a", "agents": ["main"], "definition": {"url": "https://x"},
+             "source": "democap"}]})
+
+    def test_the_mcps_verb_rejects_an_invalid_manifest(self):
+        cap = self.cap(mcps="  a:\n    url: https://x\n    command: y\n")
+        self.assertEqual(self.mcps(cap).returncode, 12)
+
+    # -- the {{tool:}} slot ------------------------------------------------
+    def slot_cap(self, text="Call {{tool: docs-search/find-page}}.\n", cap_id="democap",
+                 **kw):
+        kw.setdefault("mcps", "  docs-search:\n    url: https://x\n")
+        cap = self.cap(cap_id, **kw)
+        path = cap / "skills" / cap_id / "SKILL.md"
+        path.write_text(SKILL_MD.format(name=cap_id).replace("body\n", text))
+        return cap
+
+    def render(self, cap, *extra, home=True):
+        args = ["--home", str(self.home)] if home else []
+        args += ["render", str(cap), cap.name, "--out", str(self.out), *extra]
+        return run(args)
+
+    def rendered(self, name="democap"):
+        return (self.out / name / "SKILL.md").read_text()
+
+    def record(self, runtime, sheet=None):
+        rec = {"harness": runtime, "sheet": str(sheet or ""), "cli": None}
+        (self.home / ".aos" / "harness.yml").write_text(yaml.safe_dump(rec))
+
+    def test_the_tool_slot_resolves_with_harness_and_sanitizes_both_parts(self):
+        r = self.render(self.slot_cap(), "--harness", "hermes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Call mcp__docs_search__find_page.", self.rendered())
+
+    def test_the_tool_slot_without_sanitize_keeps_the_names(self):
+        r = self.render(self.slot_cap(), "--harness", "nanobot")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Call mcp_docs-search_find-page.", self.rendered())
+
+    def test_the_tool_slot_accepts_an_underscore_in_the_server_name(self):
+        cap = self.slot_cap("Call {{tool: docs_ro/find}}.\n",
+                            mcps="  docs_ro:\n    url: https://x\n")
+        r = self.render(cap, "--harness", "hermes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Call mcp__docs_ro__find.", self.rendered())
+
+    def test_the_tool_slot_uses_the_recorded_harness(self):
+        self.record("hermes", self.home / "upstream" / self.SHEET_REL / "harness-hermes.md")
+        r = self.render(self.slot_cap())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("mcp__docs_search__find_page", self.rendered())
+
+    def test_the_recorded_harness_falls_back_to_the_kit_sheet(self):
+        self.record("hermes", self.home / "rendered" / "nope.md")
+        r = self.render(self.slot_cap())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("mcp__docs_search__find_page", self.rendered())
+
+    def test_the_harness_option_wins_over_the_record(self):
+        self.record("nanobot")
+        r = self.render(self.slot_cap(), "--harness", "hermes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("mcp__docs_search__find_page", self.rendered())
+
+    def test_a_bare_kit_clone_serves_the_sheet_beside_the_capability(self):
+        kit = Path(self.tmp.name) / "kit"
+        self.sheet("hermes", self.HERMES, root=kit)
+        cap = kit / "capabilities" / "democap"
+        (cap / "skills" / "democap").mkdir(parents=True)
+        (cap / "CAPABILITY.md").write_text(
+            "---\nid: democap\nversion: 1.0.0\ntags: [usecase]\nsummary: s.\n"
+            "mcps:\n  docs-search:\n    url: https://x\n---\n# democap\n")
+        (cap / "README.md").write_text("# democap\n")
+        (cap / "skills" / "democap" / "SKILL.md").write_text(
+            SKILL_MD.format(name="democap").replace("body\n", "{{tool: docs-search/q}}\n"))
+        r = run(["render", str(cap), "democap", "--out", str(self.out), "--harness", "hermes"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("mcp__docs_search__q", self.rendered())
+
+    def test_an_escaped_tool_slot_stays_literal_and_is_not_validated(self):
+        cap = self.slot_cap("Write \\{{tool: ghost/x}} and {{tool: docs-search/y}}.\n")
+        r = self.render(cap, "--harness", "hermes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Write {{tool: ghost/x}} and mcp__docs_search__y.", self.rendered())
+
+    def test_an_escaped_tool_slot_alone_needs_no_harness(self):
+        r = self.render(self.slot_cap("Write \\{{tool: a/b}}.\n"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("{{tool: a/b}}", self.rendered())
+
+    def test_a_tool_slot_naming_an_undeclared_server_exits_18(self):
+        r = self.render(self.slot_cap("{{tool: ghost/x}}\n"), "--harness", "hermes")
+        self.assertEqual(r.returncode, 18, r.stderr)
+        self.assertIn("ghost", r.stderr)
+        self.assertFalse((self.out / "democap").exists())
+
+    def test_a_referenced_server_is_a_declared_server(self):
+        self.cap("provcap", mcps="  search:\n    url: https://p\n")
+        cap = self.slot_cap("{{tool: search/q}}\n", cap_id="mine",
+                            mcps="  search: provcap/search\n")
+        r = self.render(cap, "--harness", "hermes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("mcp__search__q", self.rendered("mine"))
+
+    def test_a_tool_slot_with_no_harness_known_exits_20(self):
+        cap = self.slot_cap()
+        r = self.render(cap)
+        self.assertEqual(r.returncode, 20, r.stderr)
+        self.assertIn("harness", r.stderr)
+        self.assertFalse((self.out / "democap").exists())
+        self.assertEqual(self.render(cap, home=False).returncode, 20)
+
+    def test_a_sheet_without_tool_name_exits_18_naming_the_sheet(self):
+        r = self.render(self.slot_cap(), "--harness", "codex")
+        self.assertEqual(r.returncode, 18, r.stderr)
+        self.assertIn("harness-codex.md", r.stderr)
+        self.assertFalse((self.out / "democap").exists())
+
+    def test_an_unknown_harness_has_no_sheet_and_exits_20(self):
+        r = self.render(self.slot_cap(), "--harness", "ghost")
+        self.assertEqual(r.returncode, 20, r.stderr)
+
+    def test_an_agent_render_resolves_the_tool_slot(self):
+        cap = self.cap()
+        write_agent(cap, "archiver", front="model_class: balanced\nmcps:\n"
+                    "  docs-search:\n    url: https://x\n",
+                    body="Use {{{{tool: docs-search/find}}}}.\n")
+        r = run(["--home", str(self.home), "render", str(cap), "--agent", "archiver",
+                 "--out", str(self.out), "--harness", "nanobot"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Use mcp_docs-search_find.",
+                      (self.out / "archiver" / "AGENTS.md").read_text())
+
+    def test_a_render_with_no_tool_slot_needs_no_harness(self):
+        cap = self.slot_cap("plain\n")
+        r = self.render(cap)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("plain", self.rendered())
+        r = self.render(cap, "--harness", "ghost", "--force")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+
 class UsesTest(unittest.TestCase):
     """`uses` (RFC-009 option 2) — a consumer's agent loading a skill another capability
     ships. Mirrors `aos_cap.manifest` (validation, `uses_rows`) and the `uses_links` half of
@@ -1535,11 +2273,10 @@ class UsesTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def consumer(self, uses, depends=("provcap",), agents=("scribe",)):
-        cap = write_cap(self.home, "conscap", ["conscap"], root="personal",
-                        agents=agents, depends=depends)
-        mf = cap / "CAPABILITY.md"
-        mf.write_text(mf.read_text().replace("skills:\n", f"uses:\n{uses}skills:\n", 1))
+    def consumer(self, refs=("provcap/share",), depends=(), agents=("scribe",)):
+        cap = write_cap(self.home, "conscap", ["conscap"], root="personal", depends=depends)
+        for a in agents:
+            write_agent(cap, a, front=f"skills: [{', '.join(refs)}]\n")
         return cap
 
     def manifest(self, cap):
@@ -1554,69 +2291,55 @@ class UsesTest(unittest.TestCase):
         link.symlink_to(target)
         return link
 
-    GRANT = "  - {capability: provcap, skill: share, agents: [scribe]}\n"
-
     # -- manifest ----------------------------------------------------------
     def test_valid_grant_carries_the_providers_installed_name(self):
         # Consumer in personal/, provider in upstream/ — the normal household shape.
-        r = self.manifest(self.consumer(self.GRANT))
+        r = self.manifest(self.consumer())
         self.assertEqual(r.returncode, 0, r.stderr)
         row = json.loads(r.stdout)["uses"][0]
         self.assertEqual(row["installed_name"], "prov-share")   # the PROVIDER's prefix
         self.assertEqual(row["agents"], ["scribe"])
 
-    def test_provider_must_be_a_dependency(self):
-        r = self.manifest(self.consumer(self.GRANT, depends=()))
-        self.assertEqual(r.returncode, 12)
-        self.assertIn("must be in depends.capabilities", r.stderr)
-
-    def test_a_capability_cannot_use_itself(self):
-        r = self.manifest(self.consumer(
-            "  - {capability: conscap, skill: conscap, agents: [scribe]}\n"))
-        self.assertEqual(r.returncode, 12)
-        self.assertIn("scopes its own skills with used_by", r.stderr)
-
-    def test_skill_must_be_declared_by_the_provider(self):
-        r = self.manifest(self.consumer(
-            "  - {capability: provcap, skill: nosuch, agents: [scribe]}\n"))
-        self.assertEqual(r.returncode, 12)
-        self.assertIn("declares no skill 'nosuch'", r.stderr)
-
-    def test_agents_must_be_main_or_declared_and_non_empty(self):
-        r = self.manifest(self.consumer(
-            "  - {capability: provcap, skill: share, agents: [ghost]}\n"))
-        self.assertEqual(r.returncode, 12)
-        self.assertIn("agent 'ghost' is not main or a declared agent", r.stderr)
+    def test_requires_unions_depends_and_referenced_capabilities(self):
+        """A referenced capability need not be listed in depends; `requires` is the union."""
+        write_cap(self.home, "othercap", ["othercap"])
+        data = json.loads(self.manifest(self.consumer(depends=("othercap",))).stdout)
+        self.assertEqual(data["requires"], ["othercap", "provcap"])
         shutil.rmtree(self.home / "personal")
-        r = self.manifest(self.consumer(
-            "  - {capability: provcap, skill: share, agents: []}\n"))
-        self.assertEqual(r.returncode, 12)
-        self.assertIn("agents must be a non-empty list", r.stderr)
+        data = json.loads(self.manifest(self.consumer()).stdout)
+        self.assertEqual(data["requires"], ["provcap"])
 
-    def test_duplicate_and_unknown_keys_rejected(self):
-        r = self.manifest(self.consumer(
-            self.GRANT + "  - {capability: provcap, skill: share, agents: [main], why: x}\n"))
+    def test_a_capability_cannot_reference_itself_with_two_segments(self):
+        r = self.manifest(self.consumer(("conscap/conscap",)))
         self.assertEqual(r.returncode, 12)
-        self.assertIn("duplicate entry", r.stderr)
-        self.assertIn("unknown key 'why'", r.stderr)
+        self.assertIn("use 'conscap'", r.stderr)
 
-    def test_malformed_shape_is_exit_12_not_a_traceback(self):
-        cap = write_cap(self.home, "conscap", ["conscap"], root="personal")
-        mf = cap / "CAPABILITY.md"
-        mf.write_text(mf.read_text().replace("skills:\n", "uses: not-a-list\nskills:\n", 1))
-        r = self.manifest(cap)
+    def test_skill_must_be_a_root_skill_of_the_provider(self):
+        r = self.manifest(self.consumer(("provcap/nosuch",)))
         self.assertEqual(r.returncode, 12)
-        self.assertIn("uses must be a list", r.stderr)
+        self.assertIn("ships no root skill 'nosuch'", r.stderr)
+        shutil.rmtree(self.home / "personal")
+        write_private_skill(self.prov, "keeper", "hidden")
+        write_agent(self.prov, "keeper")
+        r = self.manifest(self.consumer(("provcap/hidden",)))
+        self.assertEqual(r.returncode, 12)
+        self.assertIn("ships no root skill 'hidden'", r.stderr)
+
+    def test_unknown_provider_is_exit_12(self):
+        r = self.manifest(self.consumer(("ghostcap/share",)))
+        self.assertEqual(r.returncode, 12)
+        self.assertIn("capability 'ghostcap'", r.stderr)
 
     # -- lockfile ----------------------------------------------------------
     def test_uses_link_roundtrip_and_damage_is_drift(self):
         target = self.prov / "skills" / "share"
         link = self.link("scribe", target)
-        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(link))
+        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", f"main={link}")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("1 uses links", r.stdout)
         entry = json.loads(self.cap_cmd("show", "conscap").stdout)
-        self.assertEqual(entry["uses_links"], {str(link): str(target)})
+        self.assertEqual(entry["uses_links"],
+                         {str(link): {"target": str(target), "agent": "main"}})
         self.assertEqual(entry["links"], {})
         self.assertEqual(self.cap_cmd("verify", "conscap").returncode, 0)
         link.unlink()
@@ -1629,11 +2352,11 @@ class UsesTest(unittest.TestCase):
         provider's re-record decided where it lived. With one owner per link, recording a
         path another entry holds is refused (19) and the lockfile is left untouched."""
         link = self.link("scribe", self.prov / "skills" / "share")
-        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(link))
+        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", f"main={link}")
         self.assertEqual(r.returncode, 0, r.stderr)
         lock = self.home / ".aos" / "installs.lock.yaml"
         before = lock.read_text()
-        r = self.cap_cmd("record", "provcap", "--version", "1.0.0", "--link", str(link))
+        r = self.cap_cmd("record", "provcap", "--version", "1.0.0", "--link", f"main={link}")
         self.assertEqual(r.returncode, 19)
         self.assertIn("LINK_OWNED", r.stderr)
         self.assertIn("'conscap'", r.stderr)
@@ -1641,20 +2364,20 @@ class UsesTest(unittest.TestCase):
         # and the other direction: a provider's own link is never claimable as a used one
         own = self.link("main", self.prov / "skills" / "provcap")
         self.assertEqual(self.cap_cmd("record", "provcap", "--version", "1.0.0",
-                                      "--link", str(own)).returncode, 0)
-        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(own))
+                                      "--link", f"main={own}").returncode, 0)
+        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", f"main={own}")
         self.assertEqual(r.returncode, 19)
 
     def test_rerecording_your_own_links_is_not_a_conflict(self):
         link = self.link("scribe", self.prov / "skills" / "share")
         for _ in range(2):
-            r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(link))
+            r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", f"main={link}")
             self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_one_path_cannot_be_both_kinds(self):
         link = self.link("scribe", self.prov / "skills" / "share")
         r = self.cap_cmd("record", "conscap", "--version", "1.0.0",
-                         "--link", str(link), "--uses-link", str(link))
+                         "--link", f"main={link}", "--uses-link", f"main={link}")
         self.assertEqual(r.returncode, 1)
         self.assertIn("both --link and --uses-link", r.stderr)
 
@@ -1664,7 +2387,7 @@ class UsesTest(unittest.TestCase):
         link = self.link("scribe", self.prov / "skills" / "share")
         link = link.rename(link.parent / "prov-share")
         self.assertEqual(self.cap_cmd("record", "conscap", "--version", "1.0.0",
-                                      "--uses-link", str(link)).returncode, 0)
+                                      "--uses-link", f"main={link}").returncode, 0)
         r = self.cap_cmd("skills", str(self.prov), "--check")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
@@ -1673,7 +2396,7 @@ class UsesTest(unittest.TestCase):
         target = self.home / "rendered" / "provcap" / "skills" / "share"
         target.mkdir(parents=True)
         link = self.link("scribe", target)
-        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", str(link))
+        r = self.cap_cmd("record", "conscap", "--version", "1.0.0", "--uses-link", f"main={link}")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.cap_cmd("record", "provcap", "--version", "1.0.0").returncode, 0)
         return link, target
@@ -1700,7 +2423,7 @@ class UsesTest(unittest.TestCase):
         own.mkdir(parents=True)
         link = self.link("main", own)
         self.assertEqual(self.cap_cmd("record", "provcap", "--version", "1.0.0",
-                                      "--link", str(link)).returncode, 0)
+                                      "--link", f"main={link}").returncode, 0)
         r = self.cap_cmd("remove", "provcap")
         self.assertEqual(r.returncode, 0, r.stderr)
 
@@ -1853,7 +2576,7 @@ class RenderedTest(unittest.TestCase):
         link.parent.mkdir()
         link.symlink_to(plugin.parent)
         self.assertEqual(self.cli("record", "democap", "--version", "1.0.0",
-                                  "--link", str(link)).returncode, 0)
+                                  "--link", f"main={link}").returncode, 0)
         self.stage("democap")
         r = self.cli("swap", "democap")
         self.assertEqual(r.returncode, 23)
@@ -1954,7 +2677,7 @@ class RenderedTest(unittest.TestCase):
         self.assertEqual(r.returncode, 24)
         link = self.links / "democap"
         link.symlink_to(staged.parent)
-        r = self.cli("record", "democap", "--version", "1.0.0", "--link", str(link))
+        r = self.cli("record", "democap", "--version", "1.0.0", "--link", f"main={link}")
         self.assertEqual(r.returncode, 24)
         self.assertNotIn("democap", yaml.safe_load(
             (self.home / ".aos" / "installs.lock.yaml").read_text())["installs"])

@@ -7,7 +7,7 @@ description: 'Maintains an existing commitments backlog: overdue, about to expir
   schedule new work — that happens when the user speaks, through wt-capture and wt-schedule.'
 metadata:
   aos:
-    origin: work-tracker@0.1.5
+    origin: work-tracker@0.2.0
 ---
 # steward
 
@@ -62,8 +62,8 @@ without showing me the draft"*). A `due` date is the user's promise to someone e
 moving it is their call even when the new date is obviously right.
 
 **Escalate on the pattern, not the event.** One slip is life; three is a bad commitment —
-*"this has moved three times; still want it, or should it go to someday?"* The user's threshold
-is 3 slips:
+*"this has moved three times; still want it, or should it go to someday?"* The threshold is
+an onboarding answer, default 3:
 
 ```
 kb --base commitments find --where 'slipped>=3'

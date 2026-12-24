@@ -1,23 +1,24 @@
 """CAPABILITY.md validation (§2.2) — the one place that decides whether a package is
 well-formed. Every check appends to one `errs` list and the whole list is printed
 before exit 12, because an installer fixing a manifest wants every problem at once,
-not the first one. `skill_rows()` is the shape both `skills` and `render` need, and
-`agent_rows()` is its twin for the `agents` verb, and `uses_rows()` gives each `uses` grant
-the name its provider installs the skill under."""
+not the first one. Skills and agents are discovered by presence, never declared: the
+placement (`skill_rows`), the agent list (`agent_rows`) and the cross-capability grants
+(`uses_rows`) are all derived from the tree and from each `AGENTS.md`'s `skills:` list."""
 
 import sys
 from pathlib import Path
 
 from .constants import (
-    CAPABILITY_TAGS, CRON5, DEGRADED, HOST_FEATURES, HOST_LEVELS, KB_KEYS,
-    CRON_KEYS, MANIFEST_KEYS, SEMVER, SKILL_ENTRY_KEYS, SKILL_NAME_RE,
-    SKILL_PREFIX_RE, USES_ENTRY_KEYS,
+    AGENT_KEYS, CAPABILITY_TAGS, CRON5, DEGRADED, HOST_FEATURES, HOST_LEVELS, KB_KEYS,
+    CRON_KEYS, MANIFEST_KEYS, SEMVER, SKILL_NAME_RE, SKILL_PREFIX_RE,
 )
 from .errors import Exit, fail
-from .frontmatter import frontmatter
+from .frontmatter import frontmatter, frontmatter_body
 from .names import (
-    declared_agent_ids, effective_prefix, installed_name, name_errors, resolve_capability,
+    declared_agent_ids, discovered_skills, effective_prefix, installed_name, name_errors,
+    resolve_capability,
 )
+from .mcps import mcp_rows
 
 
 def validated_manifest(cap_dir: Path) -> dict:
@@ -59,63 +60,19 @@ def validated_manifest(cap_dir: Path) -> dict:
         if level not in HOST_LEVELS:
             errs.append(f"depends.host.{feat}: level '{level}' not in {sorted(HOST_LEVELS)}")
 
+    mcps = data.get("mcps")
+    if mcps is not None and not isinstance(mcps, dict):
+        errs.append("mcps must be a mapping")
+
     # `main` is the harness's shared agent, which every capability may name; the rest are
-    # this package's own. One scan, in names.py, serves both this check and slot resolution
-    # — two readers of `agents/*.agent.yaml` could disagree about what an agent is called.
+    # this package's own, found by presence — one scan, in names.py, serves this check and
+    # slot resolution alike.
     agent_names = {"main"} | declared_agent_ids(cap_dir)
-    # Two-root resolution (the install contract): personal/ first, then upstream/. The
-    # old sibling-only lookup failed a CORRECT declaration for every capability
-    # `capability-build` writes — those live in personal/ and depend on kb in upstream/.
     for dep in (depends.get("capabilities") or []):
-        dep_dir, _, shadowed = resolve_capability(str(dep), cap_dir)
+        dep_dir, _, _ = resolve_capability(str(dep), cap_dir)
         if dep_dir is None:
             errs.append(f"depends.capabilities: '{dep}' has no capabilities/{dep}/CAPABILITY.md "
                         f"in personal/ or upstream/")
-        elif shadowed:
-            errs.append(f"depends.capabilities: '{dep}' exists in BOTH personal/ and upstream/ "
-                        f"— resolve the shadow before installing (never silently preferred)")
-    # `uses` (RFC-009 option 2): one of THIS capability's agents loads a skill another
-    # capability ships. The consumer declares the grant and the installer does the join, so
-    # the provider never has to know its consumers — and its own upgrade can never move a
-    # consumer's link, because that link is recorded under the consumer.
-    uses = data.get("uses")
-    if uses is not None and not isinstance(uses, list):
-        errs.append("uses must be a list of {capability, skill, agents} mappings")
-        uses = []
-    dep_ids = {str(d) for d in (depends.get("capabilities") or [])}
-    seen_uses = set()
-    for u in uses or []:
-        if not isinstance(u, dict):
-            errs.append(f"uses: entry {u!r} must be a mapping")
-            continue
-        for key in u:
-            if key not in USES_ENTRY_KEYS:
-                errs.append(f"uses: unknown key '{key}'")
-        prov, skill, agents = u.get("capability"), u.get("skill"), u.get("agents")
-        where = f"uses[{prov}/{skill}]"
-        if (prov, skill) in seen_uses:
-            errs.append(f"{where}: duplicate entry — merge the agents lists")
-        seen_uses.add((prov, skill))
-        if prov == cap_dir.name:
-            errs.append(f"{where}: a capability scopes its own skills with used_by, not uses")
-        elif str(prov) not in dep_ids:
-            errs.append(f"{where}: '{prov}' must be in depends.capabilities — a used skill's "
-                        f"provider is installed first")
-        else:
-            # Unresolvable or shadowed providers are already reported by the depends loop.
-            p_dir, p_mf, shadowed = resolve_capability(str(prov), cap_dir)
-            if p_dir is not None and not shadowed:
-                p_skills = sorted(e["id"] for e in ((p_mf or {}).get("skills") or [])
-                                  if isinstance(e, dict) and isinstance(e.get("id"), str))
-                if skill not in p_skills:
-                    errs.append(f"{where}: '{prov}' declares no skill '{skill}' "
-                                f"(it declares {p_skills})")
-        if not isinstance(agents, list) or not agents:
-            errs.append(f"{where}: agents must be a non-empty list")
-        else:
-            for a in agents:
-                if a not in agent_names:
-                    errs.append(f"{where}: agent '{a}' is not main or a declared agent")
     if not (cap_dir / "README.md").is_file():
         errs.append("README.md is required")
     if (cap_dir / "ONBOARDING.md").is_file() and not (cap_dir / "MOD.example.md").is_file():
@@ -168,45 +125,11 @@ def validated_manifest(cap_dir: Path) -> dict:
         errs.append(f"skill_prefix must be a string (got {prefix_declared!r})")
     prefix = effective_prefix(data, cap_dir.name)
 
-    # Agents ship under a computed name too (`<prefix><agent-id>`, the same prefix), into a
-    # flat per-harness namespace — so the same Agent Skills limits are as fatal there as for
-    # a skill. Nothing checked this: an `archiver` under a long prefix, or a `claude-router`
-    # agent, validated clean and then landed as a name the harness cannot carry.
-    for agent_id in sorted(declared_agent_ids(cap_dir)):
-        for e in name_errors(installed_name(cap_dir.name, prefix, agent_id),
-                             f"agents[{agent_id}]: installed name"):
-            errs.append(e)
+    skills = _skill_rows(cap_dir, prefix, errs)
+    agents, uses = _agent_rows(cap_dir, prefix, skills, errs)
 
-    declared = set()
-    for entry in data.get("skills") or []:
-        if not isinstance(entry, dict):
-            errs.append(f"skills: entry {entry!r} must be a mapping")
-            continue
-        for key in entry:
-            if key not in SKILL_ENTRY_KEYS:
-                errs.append(f"skills[{entry.get('id')}]: unknown key '{key}'")
-        sid = entry.get("id")
-        declared.add(sid)
-        if not (cap_dir / "skills" / str(sid) / "SKILL.md").is_file():
-            errs.append(f"skills: declared '{sid}' has no skills/{sid}/SKILL.md")
-        if isinstance(sid, str) and SKILL_NAME_RE.match(sid):
-            # The installed name is the shipped identity — it carries the spec's limits.
-            for e in name_errors(installed_name(cap_dir.name, prefix, sid), f"skills[{sid}]: installed name"):
-                errs.append(e)
-        else:
-            errs.append(f"skills[{sid!r}]: id must be [a-z0-9-], no leading/trailing/double hyphens")
-        used = entry.get("used_by")
-        if not isinstance(used, list) or not used:
-            errs.append(f"skills[{sid}]: used_by must be a non-empty list")
-        else:
-            for u in used:
-                if u not in agent_names:
-                    errs.append(f"skills[{sid}]: used_by '{u}' is not main or a declared agent")
-    skills_dir = cap_dir / "skills"
-    if skills_dir.is_dir():
-        for d in sorted(skills_dir.iterdir()):
-            if d.is_dir() and (d / "SKILL.md").is_file() and d.name not in declared:
-                errs.append(f"skills: on-disk skill '{d.name}' is not declared in skills[]")
+    mcps, mcp_caps = mcp_rows(cap_dir, data.get("mcps"),
+                              {a["id"]: a["mcps"] for a in agents if "mcps" in a}, errs)
 
     kb = data.get("kb") or {}
     if not isinstance(kb, dict):
@@ -229,48 +152,135 @@ def validated_manifest(cap_dir: Path) -> dict:
         for e in errs:
             print(f"aos-cap: manifest: {e}", file=sys.stderr)
         sys.exit(Exit.MANIFEST_INVALID)
-    return data
+    requires = sorted({str(d) for d in (depends.get("capabilities") or [])}
+                      | {u["capability"] for u in uses} | mcp_caps)
+    return {**data, "skills": skills, "agents": agents, "uses": uses, "mcps": mcps,
+            "requires": requires}
+
+
+def _skill_rows(cap_dir: Path, prefix: str, errs: list[str]) -> list[dict]:
+    """Every discovered skill as {id, installed_name, agents, path}. A root skill belongs to
+    `main` plus each own agent that lists it; an agent-private skill to that agent alone.
+    Ids are unique across the whole package."""
+    rows: list[dict] = []
+    seen: dict[str, str] = {}
+    for sid, path in discovered_skills(cap_dir):
+        if sid in seen:
+            errs.append(f"skills: id '{sid}' is shipped twice: {seen[sid]} and {path}")
+            continue
+        seen[sid] = path
+        if not SKILL_NAME_RE.match(sid):
+            errs.append(f"skills[{sid!r}]: id must be [a-z0-9-], no leading/trailing/double hyphens")
+            continue
+        # The installed name is the shipped identity — it carries the spec's limits.
+        errs.extend(name_errors(installed_name(cap_dir.name, prefix, sid),
+                                f"skills[{sid}]: installed name"))
+        private_to = path.split("/")[1] if path.startswith("agents/") else None
+        rows.append({"id": sid,
+                     "installed_name": installed_name(cap_dir.name, prefix, sid),
+                     "agents": [private_to] if private_to else ["main"],
+                     "path": path})
+    return rows
+
+
+def _agent_rows(cap_dir: Path, prefix: str, skills: list[dict],
+                errs: list[str]) -> tuple[list[dict], list[dict]]:
+    """(agent rows, uses rows). Validates each `agents/<agent>/AGENTS.md`, resolves its
+    `skills:` references, and grants root skills to the agents that list them (mutating
+    `skills`' `agents`)."""
+    agents_dir = cap_dir / "agents"
+    if agents_dir.is_dir():
+        for child in sorted(agents_dir.iterdir()):
+            if child.is_dir() and not (child / "AGENTS.md").is_file():
+                errs.append(f"agents/{child.name}: no AGENTS.md — an agent is "
+                            f"agents/<name>/AGENTS.md")
+            elif child.is_file() and child.name.endswith(".agent.yaml"):
+                errs.append(f"agents/{child.name}: an agent is agents/<name>/AGENTS.md")
+    root = {r["id"]: r for r in skills if r["path"].startswith("skills/")}
+    private = {r["id"]: r["path"].split("/")[1] for r in skills if r["path"].startswith("agents/")}
+    rows: list[dict] = []
+    grants: dict[tuple[str, str], list[str]] = {}
+    for agent_id in sorted(declared_agent_ids(cap_dir)):
+        path = f"agents/{agent_id}/AGENTS.md"
+        fm, body = frontmatter_body(cap_dir / path)
+        for key in fm:
+            if key not in AGENT_KEYS and not str(key).startswith("x-"):
+                errs.append(f"{path}: unknown key '{key}' (x-* is the extension namespace)")
+        if not body.strip():
+            errs.append(f"{path}: the body is the agent's system prompt and must not be empty")
+        if fm.get("mcps") is not None and not isinstance(fm["mcps"], dict):
+            errs.append(f"{path}: mcps must be a mapping")
+        errs.extend(name_errors(installed_name(cap_dir.name, prefix, agent_id),
+                                f"agents[{agent_id}]: installed name"))
+        refs = fm.get("skills")
+        if refs is not None and not isinstance(refs, list):
+            errs.append(f"{path}: skills must be a list")
+            refs = []
+        seen: set = set()
+        for ref in refs or []:
+            where = f"{path}: skills entry {ref!r}"
+            bad = f"{where}: this reference form is not supported (use <skill-id> or <capability>/<skill-id>)"
+            parts = ref.split("/") if isinstance(ref, str) else []
+            if (not isinstance(ref, str) or ref in seen or len(parts) > 2
+                    or not all(SKILL_NAME_RE.match(p) for p in parts)):
+                errs.append(bad)
+                continue
+            seen.add(ref)
+            if len(parts) == 1:
+                if ref in root:
+                    root[ref]["agents"].append(agent_id)
+                elif ref in private:
+                    errs.append(f"{where}: '{ref}' is private to agent '{private[ref]}' "
+                                f"— private skills need no line, and only root skills can be granted")
+                else:
+                    errs.append(f"{where}: this capability ships no root skill '{ref}'")
+                continue
+            cap_id, skill_id = parts
+            if cap_id == cap_dir.name:
+                errs.append(f"{where}: names this capability — use '{skill_id}'")
+                continue
+            p_dir, p_mf, _ = resolve_capability(cap_id, cap_dir)
+            if p_dir is None:
+                errs.append(f"{where}: capability '{cap_id}' has no CAPABILITY.md in "
+                            f"personal/ or upstream/")
+            elif not (p_dir / "skills" / skill_id / "SKILL.md").is_file():
+                errs.append(f"{where}: '{cap_id}' ships no root skill '{skill_id}'")
+            else:
+                grants.setdefault((cap_id, skill_id), []).append(agent_id)
+        row = {"id": agent_id, "installed_name": installed_name(cap_dir.name, prefix, agent_id)}
+        row.update({k: fm[k] for k in ("model_class", "tools", "workspace", "mcps") if k in fm})
+        rows.append(row)
+    for r in skills:
+        if r["id"] in root:
+            r["agents"] = ["main"] + sorted(set(r["agents"]) - {"main"})
+    uses = []
+    for (cap_id, skill_id), who in sorted(grants.items()):
+        p_dir, p_mf, _ = resolve_capability(cap_id, cap_dir)
+        uses.append({"capability": cap_id, "skill": skill_id, "agents": who,
+                     "installed_name": installed_name(
+                         p_dir.name, effective_prefix(p_mf or {}, p_dir.name), skill_id)})
+    return rows, uses
 
 
 def skill_rows(cap_dir: Path) -> tuple[dict, list[dict]]:
-    """(manifest, [{id, installed_name, used_by}]) for a validated capability."""
-    cap_dir = Path(cap_dir).resolve()
+    """(manifest, [{id, installed_name, agents, path}]) for a validated capability."""
     data = validated_manifest(cap_dir)
-    prefix = effective_prefix(data, cap_dir.name)
-    rows = [{"id": e["id"],
-             "installed_name": installed_name(cap_dir.name, prefix, e["id"]),
-             "used_by": list(e.get("used_by") or [])}
-            for e in (data.get("skills") or [])]
-    return data, rows
+    return data, data["skills"]
 
 
 def agent_rows(cap_dir: Path) -> tuple[dict, list[dict]]:
-    """(manifest, [{id, installed_name}]) — the agent twin of `skill_rows`.
-
-    Agents are declared by their `agents/*.agent.yaml` files, not by a manifest list (no
-    `agents:` key exists — rule of two), so the ids come from disk. A capability with no
-    `agents/` directory gets an empty list, which is the common case and not an error."""
-    cap_dir = Path(cap_dir).resolve()
+    """(manifest, [{id, installed_name}]) — the agent twin of `skill_rows`. A capability
+    with no `agents/` directory gets an empty list, which is the common case and not an
+    error."""
     data = validated_manifest(cap_dir)
-    prefix = effective_prefix(data, cap_dir.name)
-    return data, [{"id": a, "installed_name": installed_name(cap_dir.name, prefix, a)}
-                  for a in sorted(declared_agent_ids(cap_dir))]
+    return data, [{"id": a["id"], "installed_name": a["installed_name"]} for a in data["agents"]]
 
 
 def uses_rows(cap_dir: Path) -> tuple[dict, list[dict]]:
     """(manifest, [{capability, skill, agents, installed_name}]) — the installer's join.
 
-    Each row is a provider's skill under the name the PROVIDER installs it as, to be linked
-    into every listed agent of this capability and recorded under this capability (the
-    lockfile's `uses_links`). The link target is the provider's own recorded render
-    (`aos-cap show <provider>`), not computed here: this runs before dependencies install."""
-    cap_dir = Path(cap_dir).resolve()
+    Each row is a provider's root skill under the name the PROVIDER installs it as, to be
+    linked into every listed agent of this capability and recorded under this capability
+    (the lockfile's `uses_links`)."""
     data = validated_manifest(cap_dir)
-    rows = []
-    for u in data.get("uses") or []:
-        p_dir, p_mf, _ = resolve_capability(str(u["capability"]), cap_dir)
-        rows.append({"capability": u["capability"], "skill": u["skill"],
-                     "agents": list(u["agents"]),
-                     "installed_name": installed_name(
-                         p_dir.name, effective_prefix(p_mf or {}, p_dir.name), u["skill"])})
-    return data, rows
+    return data, data["uses"]

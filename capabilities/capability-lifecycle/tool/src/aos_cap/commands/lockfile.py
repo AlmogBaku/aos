@@ -18,7 +18,8 @@ from ..errors import Exit, fail
 from ..household import find_home
 from ..rendered import live_dir, staging_root
 from ..lockfile import (
-    artifact_path, get_entry, link_target, load_lock, readlink_or_fail, save_lock, sha256,
+    artifact_path, get_entry, link_agent_of, link_record, link_target, link_target_of, load_lock,
+    parse_agent_link, readlink_or_fail, save_lock, sha256,
 )
 
 app = typer.Typer()
@@ -44,11 +45,12 @@ def cmd_record(
         "--artifact", help="repeatable file path")] = None,
     link: Annotated[Optional[list[str]], typer.Option(
         "--link",
-        help="repeatable harness symlink path (target read from the link itself)")] = None,
+        help="repeatable <agent>=<path>: a harness symlink (target read from the link itself) "
+             "made for <agent> — `main` or an installed agent name")] = None,
     uses_link: Annotated[Optional[list[str]], typer.Option(
         "--uses-link",
-        help="repeatable: a symlink this capability's `uses` created — another capability's "
-             "skill linked into one of this capability's agents")] = None,
+        help="repeatable <agent>=<path>: a symlink this capability's `uses` created — another "
+             "capability's skill linked into <agent>")] = None,
     source_root: Annotated[str, typer.Option(
         "--source-root",
         help="which household root shipped the capability (upstream|personal|<org>)")] = "upstream",
@@ -69,18 +71,18 @@ def cmd_record(
         "version": version,
         "source_root": source_root,
         "artifacts": {str(artifact_path(a)): sha256(artifact_path(a)) for a in artifact},
-        "links": {_abs(l): readlink_or_fail(l) for l in link},
+        "links": _link_records("--link", link),
         # Kept apart from `links`: every `links` basename is a NAME CLAIM (names.py
         # lock_link_names), so a consumer holding a provider's skill there would make the
         # provider's own upgrade collide with itself (exit 17).
-        "uses_links": {_abs(l): readlink_or_fail(l) for l in uses_link},
+        "uses_links": _link_records("--uses-link", uses_link),
         "cron_owned": list(job),
         "config_keys": list(config_key),
         "env_lines": list(env_line),
         "scripts": list(script),
     }
-    _refuse_staging(root, list(entry["artifacts"]) + list(entry["links"].values())
-                    + list(entry["uses_links"].values()))
+    _refuse_staging(root, list(entry["artifacts"]) + [link_target_of(v) for v in entry["links"].values()]
+                    + [link_target_of(v) for v in entry["uses_links"].values()])
     both = sorted(set(entry["links"]) & set(entry["uses_links"]))
     if both:
         fail(Exit.GENERIC, f"{both[0]} given as both --link and --uses-link — a link is "
@@ -101,6 +103,14 @@ def cmd_record(
           f"{len(entry['artifacts'])} artifacts, {len(entry['links'])} links, "
           f"{len(entry['cron_owned'])} cron jobs"
           + (f", {len(entry['uses_links'])} uses links" if entry["uses_links"] else ""))
+
+
+def _link_records(flag: str, values: list[str]) -> dict:
+    out = {}
+    for value in values:
+        agent, path = parse_agent_link(flag, value)
+        out[_abs(path)] = link_record(agent, readlink_or_fail(path))
+    return out
 
 
 def _abs(path: str) -> str:
@@ -161,7 +171,8 @@ def cmd_verify(ctx: typer.Context, capability: Optional[str] = typer.Argument(No
         # A used skill's link is damaged in exactly the same ways as an own one, so the same
         # four labels apply — the upgrade prose branches on them without caring which kind.
         links = {**(entry.get("links") or {}), **(entry.get("uses_links") or {})}
-        for path, target in links.items():
+        for path, record in links.items():
+            target = link_target_of(record)
             p = Path(path)
             if not p.is_symlink():
                 # present-but-not-a-link is the banned copy case; absent is a plain miss
@@ -179,9 +190,18 @@ def cmd_verify(ctx: typer.Context, capability: Optional[str] = typer.Argument(No
 
 
 @app.command("show", help="print a capability's entry as JSON")
-def cmd_show(ctx: typer.Context, capability: str) -> None:
+def cmd_show(
+    ctx: typer.Context,
+    capability: str,
+    agent: Annotated[Optional[str], typer.Option(
+        "--agent", help="only the links and uses_links made for this agent")] = None,
+) -> None:
     root = find_home(ctx.obj)
     _, entry = get_entry(root, capability)
+    if agent is not None:
+        entry = {**entry, **{key: {path: rec for path, rec in (entry.get(key) or {}).items()
+                                   if link_agent_of(rec) == agent}
+                             for key in ("links", "uses_links")}}
     json.dump(entry, sys.stdout, indent=2, default=str)
     print()
 
@@ -210,8 +230,9 @@ def cmd_remove(ctx: typer.Context, capability: str) -> None:
     for other, held in sorted(lock["installs"].items()):
         if other == capability:
             continue
-        for link, target in sorted({**(held.get("links") or {}),
+        for link, record in sorted({**(held.get("links") or {}),
                                     **(held.get("uses_links") or {})}.items()):
+            target = link_target_of(record)
             t = os.path.normpath(target)
             if any(t == l or t.startswith(l + os.sep) for l in lives):
                 still.append((link, other, target))

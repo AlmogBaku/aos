@@ -39,6 +39,7 @@ import re
 import sys
 
 from ..frontmatter import read_frontmatter
+from ..names import discovered_skills, installed_name
 from ..repo import REPO_ROOT, list_capabilities, walk_repo
 
 # Records of real runs and append-only ledger rows quote the world as it was — the ledger's
@@ -278,16 +279,11 @@ def main(argv=None) -> int:
     # ten lifecycle skills are ten verbs on one noun. So the negative clause is required of all
     # of them rather than of a hand-maintained subset that a new skill would silently miss.
     for cap in list_capabilities(REPO_ROOT):
-        manifest = read_frontmatter(cap.dir / "CAPABILITY.md").data or {}
-        for skill in manifest.get("skills") or []:
-            skill = skill if isinstance(skill, dict) else {}
-            rel = f"{cap.rel}/skills/{skill.get('id')}/SKILL.md"
+        for _, folder in discovered_skills(cap.dir):
+            rel = f"{cap.rel}/{folder}/SKILL.md"
             if not wanted(rel):
                 continue
             abs_path = REPO_ROOT / rel
-            if not abs_path.exists():
-                fail(rel, "declared in CAPABILITY.md but missing on disk")
-                continue
             desc = (read_frontmatter(abs_path).data or {}).get("description")
             if not isinstance(desc, str) or not desc:
                 fail(rel, "no description in frontmatter")
@@ -329,11 +325,7 @@ def _sibling_named(desc, cap) -> bool:
     declared = manifest.get("skill_prefix")
     prefix = (declared if isinstance(declared, str) and declared.strip()
               else f"{cap.id}-")
-    names = []
-    for s in manifest.get("skills") or []:
-        sid = s.get("id") if isinstance(s, dict) else None
-        names.append(sid if sid == cap.id or str(sid).startswith(prefix)
-                     else f"{prefix}{sid}")
+    names = [installed_name(cap.id, prefix, sid) for sid, _ in discovered_skills(cap.dir)]
     # A SIBLING, not the capability itself. `cap.id` appears in most descriptions anyway, so
     # accepting it let "Does not need any configuration — kb works out of the box." pass while
     # discriminating nothing. The entry skill is the one exception: its id IS the capability id,
@@ -355,11 +347,8 @@ def _kit_skill_names() -> list[str]:
         declared = manifest.get("skill_prefix")
         prefix = (declared if isinstance(declared, str) and declared.strip()
                   else f"{other.id}-")
-        for s in manifest.get("skills") or []:
-            sid = s.get("id") if isinstance(s, dict) else None
-            if sid:
-                names.append(sid if sid == other.id or str(sid).startswith(prefix)
-                             else f"{prefix}{sid}")
+        names += [installed_name(other.id, prefix, sid)
+                  for sid, _ in discovered_skills(other.dir)]
     return names
 
 

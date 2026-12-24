@@ -15,7 +15,7 @@ import typer
 from ..constants import LOCK_REL
 from ..errors import Exit, fail
 from ..household import find_home
-from ..lockfile import load_lock
+from ..lockfile import link_target_of, load_lock
 from ..rendered import (
     check_id, live_dir, refuse_links, rendered_root, replaced_dir, staged_dir,
     staging_root, text_of, trash,
@@ -32,8 +32,8 @@ def _linked_targets(home: Path, live: Path) -> list[Path]:
         return []
     out = []
     for entry in load_lock(home)["installs"].values():
-        for target in {**(entry.get("links") or {}), **(entry.get("uses_links") or {})}.values():
-            t = Path(target)
+        for record in {**(entry.get("links") or {}), **(entry.get("uses_links") or {})}.values():
+            t = Path(link_target_of(record))
             if t == live or live in t.parents:
                 out.append(t)
     return out

@@ -1,30 +1,9 @@
 ---
 id: capability-lifecycle
-version: 0.9.1
+version: 0.10.0
 tags: [infra]
 summary: The capability lifecycle as one capability — install, upgrade, remove, onboard, import, build, contribute, evolve, and review as skills for the front agent; the MOD.md overlay with its promote/retire exit side; the household layout with unversioned renders under rendered/ and symlink installs; the per-harness cheat-sheets; and the aos-cap tool that owns the lockfile and computes every skill's installed name.
 skill_prefix: capability-
-skills:
-  - id: capability-lifecycle
-    used_by: [main]
-  - id: install
-    used_by: [main]
-  - id: upgrade
-    used_by: [main]
-  - id: remove
-    used_by: [main]
-  - id: onboard
-    used_by: [main]
-  - id: import
-    used_by: [main]
-  - id: build
-    used_by: [main]
-  - id: contribute
-    used_by: [main]
-  - id: evolve
-    used_by: [main]
-  - id: review
-    used_by: [main]
 ---
 
 # capability-lifecycle — the installer's briefing
@@ -47,7 +26,7 @@ and `<aos_home>/vendor` for third-party skills this capability references.
    the lockfile — the tool's file from this moment on; you call verbs, you never edit
    the YAML — and `aos-cap --home <aos_home> harness set <harness-runtime>` records the
    harness hosting you in `.aos/harness.yml` (`aos-session` reads it).
-2. **All ten skills to the front agent** (`used_by: [main]` throughout), per your
+2. **All ten skills to the front agent** (root skills, so `main` throughout), per your
    cheat-sheet (the entry skill's `reference/harness-<harness-runtime>.md` — the only sheet
    the render keeps; none for your harness → its `reference/no-cheatsheet.md`). The skills
    are `{{mod}}`-slot-free, so the render is purely mechanical — `aos-cap render` does it,
@@ -177,9 +156,8 @@ and `<aos_home>/vendor` for third-party skills this capability references.
 
 ## Contracts to preserve
 
-- **Ten skills scoped to `main`** trips the linter's `skill/all-main` warning. That is
-  deliberate: every one of them is a front-agent skill, and §2.2's anti-pollution rule is
-  about bodies an agent never uses. The cost is ten descriptions in the front agent's
+- **Ten skills scoped to `main`** is deliberate: every one of them is a front-agent skill,
+  and §2.2's anti-pollution rule is about bodies an agent never uses. The cost is ten descriptions in the front agent's
   context, which is what the entry skill's map is for.
 - **Only `capability-onboard` writes `MOD.md` files.** Re-runs ask only unanswered or
   `re_ask` questions; `--refresh` re-asks all and shows a diff before writing. Nothing

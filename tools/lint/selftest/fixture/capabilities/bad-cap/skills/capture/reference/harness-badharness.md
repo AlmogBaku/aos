@@ -13,6 +13,7 @@ mapping:
   hook: {support: via}
   session: {primitive: a session, open: "x <title>"}
   plan_mode: {support: maybe}
+  mcp: {primitive: servers, tool_name: "mcp_{server}", sanitize: "[a-"}
   messaging.inbound: {support: unknown}
   messaging.outbound: {support: unknown}
   voice.stt: {support: unknown}
@@ -35,4 +36,5 @@ The only section present — the other five required §5.2 sections are missing.
 Planted frontmatter violations for `cheatsheet/key`: no `source`/`files`, a bad `status`,
 `rules` not a list, `email` missing (16 rows), an unknown row, a row with both `primitive`
 and `support`, `support: maybe`, `via` without `via:`, `none` on a concept without
-`instead:`, and a session row without `continue`/`id`/`missing`.
+`instead:`, a session row without `continue`/`id`/`missing`, and an `mcp` row whose `tool_name`
+lacks `{tool}` and whose `sanitize` is not a regex.

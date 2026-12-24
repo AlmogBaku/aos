@@ -9,7 +9,7 @@ How a capability proves it works (implements RFC-002).
 (`uv run tests/tool/test_cap.py`) and session's `aos-session`
 (`uv run tests/tool/test_session.py`, against a fake harness CLI). All three invoke their
 tool's `cli:app` in-process via typer's `CliRunner` (fast: kb's ~210 tests run in ~30s,
-aos-cap's ~150 and aos-session's ~30 in ~2s each), asserting
+aos-cap's ~240 and aos-session's ~30 in ~2s each), asserting
 on the same stdout/stderr/exit-code surface a real invocation produces — the report text
 is still the contract, not tool internals. A `Result` adapter gives every assertion the
 `.returncode`/`.stdout`/`.stderr` shape a subprocess result has, so the invocation layer
@@ -36,7 +36,7 @@ The whole toolchain is Python, in the `tools/aos_lint` package — **`uv` is the
 prerequisite**, and every invocation below is prefixed with
 `uv run --quiet --project tools/aos_lint python -m`.
 
-Runs `aos_lint.cli` (97 checks in 16 code families over the §2/§3/§5 contracts — the
+Runs `aos_lint.cli` (84 checks in 16 code families over the §2/§3/§5 contracts — the
 schema/contract linter, useful any time you're authoring a capability, not just for
 testing), the lint selftest (`aos_lint.selftest` — every contract code must fire
 on a planted-violation fixture, and a code that fires without being listed is also a

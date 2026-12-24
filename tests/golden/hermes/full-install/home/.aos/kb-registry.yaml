@@ -37,7 +37,7 @@ kbs:
   tag: commitments
   path: <KIT>/tests/.sandbox/kb/commitments
   remote: null
-  sync: none
+  sync: manual
   audience: private
   purpose: commitments I have to keep
   routing:
