@@ -21,8 +21,8 @@ questions:
     prompt: What time should the nightly backlog pass run?
     type: string
   - id: followup_cadence
-    prompt: How long should something sit with someone else before you are nudged about it?
-    type: string
+    prompt: How many days should something sit with someone else before you are nudged about it?
+    type: number
   - id: retention_days
     prompt: How long should completed commitments stay before they are deleted?
     type: number
@@ -63,7 +63,7 @@ it must be `audience: private`, and asking would offer a choice that does not ex
 6. **`steward_hour`** — default 23:00, `HH:MM`. The materialized cron uses it. Unlike the old
    design there is **no ordering constraint** against kb's own nightly job, so any hour is
    fine; if they pick something after midnight, confirm which day's backlog that means.
-7. **`followup_cadence`** — default 14 days. How long a `waiting` commitment sits before the
+7. **`followup_cadence`** — days, default 14. How long a `waiting` commitment sits before the
    steward raises it. Someone who chases people weekly and someone who lets things breathe
    want very different numbers here.
 8. **`retention_days`** — default 90. How long a completed commitment survives before

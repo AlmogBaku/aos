@@ -1,6 +1,6 @@
 ---
 id: work-tracker
-version: 0.2.0
+version: 0.2.1
 tags: [usecase]
 summary: Commitments the user must keep themselves — captured as they speak, scheduled immediately, maintained nightly, and completed with an exit.
 depends:
@@ -123,6 +123,15 @@ which is why each is spelled out:
 
 The `projects/**` row is the steward's alone, because linking an action to its project is
 maintenance rather than capture.
+
+**Commit the approved diff as the user**, who is the one that grants — committed as the
+installing agent, every file in it is a grants-audit critical. Removal commits its reversal
+the same way:
+
+```
+AOS_AGENT=user kb --base commitments commit --verb config --path .kb/base.yml \
+  --path AGENTS.md --path actions/AGENTS.md --summary "install work-tracker@<version>"
+```
 
 ## Degraded paths, which are real rather than theoretical
 
