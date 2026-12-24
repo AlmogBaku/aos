@@ -15,7 +15,7 @@ mapping:
     where: ~/.claude/
   skill:
     primitive: Agent Skills folder — a symlink to the render in <aos_home>/rendered
-    where: {user: ~/.claude/skills/<installed-name>, project: <project>/.claude/skills/<installed-name>}
+    where: {main: ~/.claude/skills/<installed-name>, project: <project>/.claude/skills/<installed-name>}
   cron:
     primitive: "under harness-gw's acp runtime: the gateway's schedule tool mcp__harness-gw__create_schedule — 5-field cron, IANA timezone, a new titled Session per run; elsewhere: CronCreate tool — 5-field cron, local timezone; restores on --resume/--continue not on cold start"
     where: "the gateway's tool: the Agent's Sandbox (annotation harness-gw.dev/schedules); CronCreate: .claude/scheduled_tasks.json"
@@ -45,6 +45,10 @@ mapping:
   mcp:
     support: unknown
     note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
+  one_shot:
+    primitive: print mode
+    run: claude -p --tools "" --no-session-persistence --setting-sources user --strict-mcp-config
+    note: "probed 2026-12-24 on Bedrock"
   plan_mode:
     primitive: native (Shift+Tab toggle, or harness starts in it)
   calendar.read:

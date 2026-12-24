@@ -437,6 +437,24 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 - [ ] test_changed_source_mod_or_live_text_is_adapted_again — 0
 - [ ] test_rehash_after_an_evolve_records_the_new_input — 0
 
+## `adapt` and `link` — the harness call and the symlinks (capability-lifecycle 0.13.0)
+
+- [ ] test_adapt_applies_the_edits_and_swap_accepts_them
+- [ ] test_adapt_asks_with_the_statements_and_the_body_but_no_other_unit
+- [ ] test_a_bad_edit_changes_nothing_and_exits_29_after_one_retry
+- [ ] test_a_reply_without_edits_json_or_a_failing_harness_exits_29
+- [ ] test_adapt_leaves_an_adapted_or_reused_unit_alone
+- [ ] test_adapt_without_statements_asks_nothing
+- [ ] test_adapt_needs_a_staged_render_and_a_harness_with_a_one_shot_call
+- [ ] test_link_creates_every_placement_and_prints_the_record_flags
+- [ ] test_link_gives_a_used_skill_to_the_agent_that_lists_it
+- [ ] test_link_to_another_agent_moves_only_the_root_skills
+- [ ] test_relinking_follows_the_agents_the_lockfile_names
+- [ ] test_link_never_replaces_a_strangers_entry
+- [ ] test_link_refuses_an_agent_that_does_not_exist
+- [ ] test_an_adopted_agent_keeps_its_own_name
+- [ ] test_a_place_the_sheet_cannot_name_is_left_to_the_installer
+
 ## the rendered tree — `swap` `discard` and the staging guards (capability-lifecycle 0.7.0)
 
 Every render lives at `<aos_home>/rendered/<id>/`; inside the household it is written only to

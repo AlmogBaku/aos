@@ -14,8 +14,8 @@ mapping:
     primitive: the main conversation — no definition file; give it skills and context blocks instead
     where: ~/.claude/
   skill:
-    primitive: Agent Skills folder — a symlink to the render in <aos_home>/rendered
-    where: {user: ~/.claude/skills/<installed-name>, project: <project>/.claude/skills/<installed-name>}
+    primitive: Agent Skills folder — a symlink to the render in <KIT>/tests/.sandbox/aos-home/rendered
+    where: {main: ~/.claude/skills/<installed-name>, project: <project>/.claude/skills/<installed-name>}
   cron:
     primitive: CronCreate tool — 5-field cron, local timezone; restores on --resume/--continue not on cold start
     where: .claude/scheduled_tasks.json
@@ -44,6 +44,10 @@ mapping:
   mcp:
     support: unknown
     note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
+  one_shot:
+    primitive: print mode
+    run: claude -p --tools "" --no-session-persistence --setting-sources user --strict-mcp-config
+    note: "probed <DATE> on Bedrock"
   plan_mode:
     primitive: native (Shift+Tab toggle, or harness starts in it)
   calendar.read:
@@ -136,12 +140,12 @@ Nothing here needs a restart — Claude Code picks up skills and context files o
 session; `/context` shows what is loaded now.
 
 1. **The tool first**, if the capability ships one: `uv tool install --from
-   <aos_home>/upstream/capabilities/<id>/tool <package>`. Verify `uv --version` before
+   <KIT>/tests/.sandbox/aos-home/upstream/capabilities/<id>/tool <package>`. Verify `uv --version` before
    wiring anything that assumes it.
 2. **Skills.** `aos-cap skills <cap-dir>` gives each installed name; `aos-cap render`
-   writes the render to `<aos_home>/rendered/.staging/<id>/skills/<installed-name>/`, the
+   writes the render to `<KIT>/tests/.sandbox/aos-home/rendered/.staging/<id>/skills/<installed-name>/`, the
    gate approves it, `aos-cap swap <id>` puts it live at
-   `<aos_home>/rendered/<id>/skills/<installed-name>/`, then symlink it to
+   `<KIT>/tests/.sandbox/aos-home/rendered/<id>/skills/<installed-name>/`, then symlink it to
    `~/.claude/skills/<installed-name>`. Symlink, never copy — a copy silently stops tracking
    the render.
 3. **Agents**, if the capability declares any: write `mapping.agent.where` — frontmatter
@@ -215,7 +219,7 @@ Walk `aos-cap show <id>` backwards; nothing here is inferred from the filesystem
 5. `CronDelete` each job id the lockfile records. A job that is already gone (one-shot
    whose time passed, cold-start loss) is not drift — say so rather than reporting a
    deletion that did not happen.
-6. **Last, once nothing else needs to read it**: the render, `<aos_home>/rendered/<id>/`,
+6. **Last, once nothing else needs to read it**: the render, `<KIT>/tests/.sandbox/aos-home/rendered/<id>/`,
    goes to the OS trash once its links are gone (`gio trash` / `trash-put`, never `rm -rf`) — never anything under `personal/`, which holds the MOD and, for the user's
    own package, its source — and then the lockfile entry
    (`aos-cap remove <id>`). The entry is the list every earlier step walks, so removing it
@@ -246,4 +250,4 @@ before relying on them.
 - **The diff gate is native**: every write is shown for approval — batch related edits.
 - **Two scopes, one namespace** (`mapping.skill`): a user-scope and a project-scope skill
   with the same name collide; the name gate checks both plus installed plugins.
-- **No `.aos/` convention of its own**: machine state stays at `<aos_home>/.aos/`.
+- **No `.aos/` convention of its own**: machine state stays at `<KIT>/tests/.sandbox/aos-home/.aos/`.

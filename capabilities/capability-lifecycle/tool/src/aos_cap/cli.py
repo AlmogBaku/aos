@@ -10,8 +10,11 @@ lockfile — only the last group is lockfile bookkeeping:
   mcps      the MCP servers it declares, and the agents each goes to
   render    copy one skill to its installed name, resolving its name slots
             (mechanical, idempotent)
+  adapt     ask the harness, in one call without tools, for the edits that weave the user's
+            MOD.md statements into a staged unit marked adapt, and apply them
   swap/discard  put a staged render (rendered/.staging/<id>) live, or decline it —
             the old or declined render goes to the OS trash
+  link      create the skill symlinks of a live render, and print the `record` flags for them
   home      print the resolved household root
   harness   record or show the harness this household installs into
   init/record/rehash/verify/show/list/remove  own the lockfile
@@ -26,7 +29,9 @@ recorded (`harness set` first) · 21 not a capability id, or a symlinked render 
 22 nothing staged · 23 the staged render bakes its own staging path or drops a linked
 target · 24 a path the household layout forbids there (render --out outside staging,
 record/rehash of a staged path) · 26 an interrupted swap's old render was put back live ·
-27 remove while another entry still links into this capability's render.
+27 remove while another entry still links into this capability's render ·
+28 swap of a file edited where nothing may be adapted · 29 adapt got no usable edits from the
+harness (the staged render is unchanged).
 """
 
 from typing import Optional
@@ -36,6 +41,8 @@ import typer
 from .commands._shared import GlobalOpts, version_callback
 from .commands.inspect import app as inspect_app
 from .commands.render import app as render_app
+from .commands.adapt import app as adapt_app
+from .commands.link import app as link_app
 from .commands.harness import app as harness_app
 from .commands.lockfile import app as lockfile_app
 from .commands.rendered import app as rendered_app
@@ -50,6 +57,8 @@ app = typer.Typer(rich_markup_mode=None, add_completion=False,
 
 app.add_typer(inspect_app)
 app.add_typer(render_app)
+app.add_typer(adapt_app)
+app.add_typer(link_app)
 app.add_typer(lockfile_app)
 app.add_typer(harness_app)
 app.add_typer(rendered_app)

@@ -16,7 +16,7 @@ mapping:
     primitive: the reserved main agent — cannot be deleted
     where: ~/.openclaw/workspace/
   skill:
-    primitive: Agent Skills folder — a symlink to the render in <aos_home>/rendered; identity = frontmatter name
+    primitive: Agent Skills folder — a symlink to the render in <KIT>/tests/.sandbox/aos-home/rendered; identity = frontmatter name
     where: {agent: <workspace>/skills/<installed-name>, global: ~/.openclaw/skills/<installed-name>}
   cron:
     primitive: Gateway-hosted cron job — fires only while the Gateway runs; jobs persist
@@ -46,6 +46,9 @@ mapping:
   mcp:
     support: unknown
     note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
+  one_shot:
+    support: none
+    instead: no one-shot call confirmed — weave the MOD.md statements into the staged bodies by hand
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; the diff gate is the exit
@@ -111,7 +114,7 @@ follows is the judgment the rows cannot carry.
   OpenClaw follows symlinked dirs. Enumerate existing names for the name gate with
   `openclaw skills list --json`, or pass each root dir to `--harness-skills`. `{baseDir}`
   resolves skill-local files. Do not route aos skills through `openclaw skills install` or
-  ClawHub — the render in `<aos_home>/rendered` is the source.
+  ClawHub — the render in `<KIT>/tests/.sandbox/aos-home/rendered` is the source.
 - **Cron** (`mapping.cron`): Gateway-hosted, fires only while the Gateway runs. Check
   `openclaw gateway status` first — jobs never fire while the Gateway is down. For
   interval/one-shot kinds use `--every <10m|1h|1d>` / `--at <iso>` instead of `--cron`;
@@ -140,7 +143,7 @@ fit the class; never hardcode provider names.
    creation, wire into `main`. Channel routing if the capability needs it:
    `--bind <channel[:account]>`.
 2. **Skills.** `aos-cap skills <cap-dir>` gives the installed name; the render lives once
-   at `<aos_home>/rendered/<capability>/skills/<installed-name>/` (contract);
+   at `<KIT>/tests/.sandbox/aos-home/rendered/<capability>/skills/<installed-name>/` (contract);
    symlink it into the owning agent's `<workspace>/skills/<installed-name>` per the
    `aos-cap skills` placement (`~/.openclaw/skills/` only for genuinely every-agent skills),
    record each link (`aos-cap record … --link <agent>=<path>`).
@@ -200,7 +203,7 @@ Drive everything from the lockfile entry, in order:
 2. Skills: there is **no `skills uninstall` subcommand** — set
    `skills.entries.<name>.enabled: false` via `openclaw config set` and delete the
    symlink from every root the lockfile's `links` list names; the render,
-   `<aos_home>/rendered/<capability>/`, goes to the OS trash once its links are gone (`gio trash` / `trash-put`, never `rm -rf`) (contract).
+   `<KIT>/tests/.sandbox/aos-home/rendered/<capability>/`, goes to the OS trash once its links are gone (`gio trash` / `trash-put`, never `rm -rf`) (contract).
 3. Context blocks: strip the `<!-- aos:<capability>… -->` marker blocks from the
    bootstrap files.
 4. Config keys: `openclaw config unset <key>` per recorded key.

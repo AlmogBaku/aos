@@ -46,6 +46,9 @@ mapping:
   mcp:
     support: unknown
     note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
+  one_shot:
+    support: none
+    instead: no one-shot call confirmed — weave the MOD.md statements into the staged bodies by hand
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; the diff gate is the exit

@@ -52,10 +52,12 @@ its diff like any other change.
 - **`aos-cap render` fills every value**: `\{{mod: <key>}}` from the typed answers,
   `\<aos_home>` as the household's absolute path, and the name slots. It prints the keys
   nothing answers (`unfilled:`) and leaves them as they are.
-- **You edit only what it prints `adapt:` for.** A skill is adapted when its package marks it
+- **`aos-cap adapt <id>` weaves the prose, where render prints `adapt:`.** A skill is adapted when its package marks it
   (`metadata.aos.adapt: true`) or the MOD.md lists it: `adapt: [<skill-id>, agents/<agent-id>]`
-  in the frontmatter, beside `answers`. There, weave the MOD's prose statements into the
-  bodies of the `*.md` files. Never touch frontmatter, scripts or the set of files:
+  in the frontmatter, beside `answers`. The tool asks the harness for the edits in one call
+  per unit and applies them to the `*.md` bodies. Read the result against the MOD.md: each
+  statement this unit acts on is there once and nothing else moved. Repair a miss in the
+  staged body yourself, and weave by hand when `adapt` exits 29. Never touch frontmatter, scripts or the set of files:
   `aos-cap swap` compares the staged tree with its own render and refuses any other change
   (exit 28, naming each file).
 - **A prose statement works only where it is woven.** When you write one, add each skill or
@@ -68,9 +70,8 @@ its diff like any other change.
   is already done — the render substituted every `\{{skill: …}}` / `\{{agent: …}}` slot
   the *package* ships. What is left is prose the user wrote: "use the route skill for that",
   "let the archiver skip short notes" names a real skill or agent with **no slot to match**,
-  so no regex can find it. Resolve each to its installed name
-  (`aos-cap skills`/`aos-cap agents`) as you weave — silently, like any other change; it
-  shows in the diff.
+  so no regex can find it. `adapt` resolves this capability's own; resolve another
+  capability's (`aos-cap skills`/`aos-cap agents`) in the staged body yourself.
 - Upgrade is the same transform with fresh upstream, written into
   `rendered/.staging/<id>/`: the current install is a drift *source*, never a merge
   input — and the review gate is the diff of the live render against the staged one, so

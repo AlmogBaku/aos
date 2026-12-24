@@ -30,6 +30,7 @@ class Exit(IntEnum):
     SWAP_RECOVERED = 26     # swap: an interrupted swap's old render was put back live; run swap again
     STILL_LINKED = 27       # remove: another lockfile entry still links into this capability's render
     EDITED = 28             # swap: a staged file differs from the mechanical render where nothing may be adapted
+    ADAPT_FAILED = 29       # adapt: no usable answer from the harness; the staged unit is unchanged
 
 
 def fail(code: Exit, msg: str) -> NoReturn:

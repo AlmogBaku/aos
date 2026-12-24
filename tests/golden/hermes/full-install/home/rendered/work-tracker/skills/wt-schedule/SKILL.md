@@ -8,7 +8,7 @@ description: Estimates a commitment, links it to its project, and blocks time fo
   a reminder, and do NOT use to change what the user committed to — that is wt-update.
 metadata:
   aos:
-    origin: work-tracker@0.2.0
+    origin: work-tracker@0.2.2
 ---
 # schedule
 
@@ -22,22 +22,19 @@ How long is this, honestly? Prefer the user's own number where they gave one; ot
 rough estimate beats none, because it decides how much calendar to look for and lets the
 steward spot a two-minute job that has sat for three weeks.
 
-Record it as `estimate:` on the action in **30-minute steps** — `30m`, `1h`, `1h30m`, `2h`.
-That is the granularity the user chose; invented precision (`37m`, `45m`) reads as noise.
+Record it as `estimate:` on the action, in steps of 30m;
+invented precision (`37m`) reads as noise.
 
 ## 2. Read the calendar before proposing anything
 
-Blocks go on the user's **personal** calendar — never another one, since a block on the wrong
-calendar is visible to the wrong people.
-
-Existing blocks, meetings, and the working windows from the global `MOD.md`
-(9:00–18:00 weekdays, quiet Fridays; mornings are deep work, so nothing interactive before
-noon). Then two rules that come from the user, not from this skill:
+Blocks go on this calendar and no other: personal. Read its existing blocks
+and meetings, the working hours in the global `MOD.md`, and the user's windows for blocked
+work: the global working hours. Then two rules that come from the user, not from this skill:
 
 - **Working hours** bound where a block may land at all.
-- **Sacred time is never scheduled over, and never silently moved.** Never book work during
-  choir practice, Thursdays 19:00–21:00 — surface the conflict and offer the next window
-  instead. This skill writes to a
+- **Sacred time is never scheduled over, and never silently moved.** Sacred time: choir
+  practice Thursdays 19:00-21:00 — never book work there; surface the conflict and offer the
+  next window instead. This skill writes to a
   real calendar, so that rule is what makes the capability trustworthy rather than something
   the user has to check up on. A conflict gets surfaced — *"the only two-hour gap is during
   choir practice; shall I look at Friday instead?"* — never resolved on their behalf.
@@ -52,7 +49,7 @@ find it first rather than guessing at the slug — the open set is small:
 
 ```
 kb --base commitments find --where type=action --where status=next
-kb --base commitments set actions/write-the-cfp.md block=<TIMESTAMP> estimate=1h
+kb --base commitments set actions/write-the-cfp.md block=<TIMESTAMP> estimate=45m
 ```
 
 `kb set` validates every key against the base's schema and makes its own attributed commit,

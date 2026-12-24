@@ -102,6 +102,10 @@ def _row_errors(row: str, value) -> list[str]:
             except (re.error, TypeError):
                 errs.append(f"{where}: `sanitize` must be a regex (a character class such as "
                             f"[^A-Za-z0-9_])")
+    elif row == "one_shot":
+        if not isinstance(value.get("run"), str) or not value["run"].strip():
+            errs.append(f"{where}: `run` must be a command that reads the prompt on stdin — "
+                        f"aos-cap adapt runs it")
     elif row == "session":
         for key in SESSION_KEYS:
             if key not in value:

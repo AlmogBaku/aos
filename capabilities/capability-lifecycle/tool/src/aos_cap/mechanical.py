@@ -3,7 +3,7 @@ differs from it only where the user's prose had to be woven in.
 
 A unit is one rendered folder, `skills/<installed-name>` or `agents/<agent-id>`. A unit is
 *adapted* when its SKILL.md declares `metadata.aos.adapt: true` or the user's MOD.md lists it
-under `adapt:`. In an adapted unit the installing agent may edit the body of a `*.md` file;
+under `adapt:`. In an adapted unit `adapt` (or the installing agent) edits the body of a `*.md` file;
 frontmatter, scripts, the set of files, and every other unit stay as rendered. `swap` checks
 that. An adapted unit whose input (source and MOD prose) did not change is not adapted again:
 `render` takes the live bodies."""
@@ -170,6 +170,11 @@ def _files(root: Path) -> list[Path]:
                   if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc")
 
 
+def same_tree(a: Path, b: Path) -> bool:
+    return _files(a) == _files(b) and all((a / f).read_bytes() == (b / f).read_bytes()
+                                          for f in _files(a))
+
+
 def split(path: Path) -> tuple[str, str]:
     """(frontmatter block with its fences, body), byte-exact."""
     text = path.read_text()
@@ -236,4 +241,4 @@ def adapted_digests(package: Package) -> dict[str, str]:
 
 
 __all__ = ["Package", "stamp_render", "source_dir", "edits_outside_adapt", "adapted_digests",
-           "split"]
+           "same_tree", "split"]

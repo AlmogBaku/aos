@@ -15,7 +15,7 @@ mapping:
     primitive: the default profile
     where: ~/.hermes/
   skill:
-    primitive: Agent Skills folder — a symlink to the render in <aos_home>/rendered
+    primitive: Agent Skills folder — a symlink to the render in <KIT>/tests/.sandbox/aos-home/rendered
     where: {main: ~/.hermes/skills/<installed>, agent: ~/.hermes/profiles/<agent>/skills/<installed>}
   cron:
     primitive: cron job owned by exactly one profile (by directory, not a field)
@@ -53,6 +53,9 @@ mapping:
     primitive: "mcp_servers.<name> in the profile's own config.yaml (hermes -p <profile> mcp add / config set); a profile does not inherit the default profile's servers"
     tool_name: "mcp__{server}__{tool}"
     sanitize: "[^A-Za-z0-9_]"
+  one_shot:
+    primitive: a query-file chat; `--source tool` keeps it out of the user's session list
+    run: hermes chat --query-file - -Q --source tool --ignore-rules --max-turns 2 -t todo
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; the diff gate is the exit
@@ -158,7 +161,7 @@ the profile's default doesn't already fit the class; never hardcode provider nam
    name>=<path>`. The creator gets no other
    lifecycle or kb skill, and with no creator profile there is nothing to do.
 2. **Skills**: `aos-cap skills <cap-dir>` gives the installed name; the render lives once
-   at `<aos_home>/rendered/<capability>/skills/<installed-name>/` (contract: written to
+   at `<KIT>/tests/.sandbox/aos-home/rendered/<capability>/skills/<installed-name>/` (contract: written to
    `rendered/.staging/<capability>/`, put live by `aos-cap swap`);
    create a symlink per the `aos-cap skills` placement — `ln -s <render-dir> ~/.hermes/skills/<installed-name>`
    (main) or into `profiles/<p>/skills/`. Never copy. Record each link with
@@ -180,8 +183,8 @@ the profile's default doesn't already fit the class; never hardcode provider nam
    (`mapping.cron.exec`; if this Hermes build lacks
    script jobs, a system crontab line with the same command and a `# aos:<cap>:<id>`
    comment is the fallback — record whichever was used in the lockfile). A path-form exec
-   runs as `uv run <aos_home>/upstream/<path-and-args>` (personal capabilities:
-   `<aos_home>/personal/…`). Optionally compose surfacing:
+   runs as `uv run <KIT>/tests/.sandbox/aos-home/upstream/<path-and-args>` (personal capabilities:
+   `<KIT>/tests/.sandbox/aos-home/personal/…`). Optionally compose surfacing:
    `… || hermes send --to <target> …`. Never write an `origin:` field into jobs.json (Hermes uses it
    for chat provenance). Single-owner check = `hermes cron list` across profiles.
 4. **Context blocks** → marker-delimited appends to `SOUL.md` / `workspace/AGENTS.md`.
@@ -232,7 +235,7 @@ Drive everything from the lockfile entry, in order:
 1. Cron jobs: `hermes -p <profile> cron remove <id>` per `cron_owned` id; then
    delete leftover `cron/output/<id>*`.
 2. Skills: delete every symlink the entry's `links` and `uses_links` list; then the render,
-   `<aos_home>/rendered/<capability>/`, goes to the OS trash once its links are gone (`gio trash` / `trash-put`, never `rm -rf`). Never anything under `personal/`: it holds
+   `<KIT>/tests/.sandbox/aos-home/rendered/<capability>/`, goes to the OS trash once its links are gone (`gio trash` / `trash-put`, never `rm -rf`). Never anything under `personal/`: it holds
    the MOD and, for the user's own package, its source.
 3. Context blocks: strip the `<!-- aos:<capability>… -->` marker blocks.
 4. Config keys: `hermes config unset <key>` per recorded key.

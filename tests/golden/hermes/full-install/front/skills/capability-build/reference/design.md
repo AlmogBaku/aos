@@ -25,7 +25,7 @@ and `capability-lifecycle/evolve`, and with kb installed and allowed, `kb/recall
 
 These skills run commands — `aos-cap`, `kb` — and `evolve` edits the household's MOD
 files, so an agent that gets them keeps the terminal and write access to
-`<aos_home>/personal/`; the proposal lists that in the agent's tools. If the agent's tools
+`<KIT>/tests/.sandbox/aos-home/personal/`; the proposal lists that in the agent's tools. If the agent's tools
 were merely narrow and it would otherwise have no terminal, granting one for these lines is
 part of what the user approves; an agent whose tools were restricted *to contain it* is
 sandboxed (below), and does not get them by default.
@@ -36,7 +36,7 @@ the three kb lines only after the user answers yes to an open item naming the co
 the user's knowledge, content others write, and a terminal — for that agent; until then its
 `AGENTS.md` leaves them out. Describe such an agent's reach by its terminal, not by the skills it
 lacks: a terminal runs as the user, so it reads every file the user can — the knowledge
-bases on disk and `<aos_home>/personal/` included — and reaches the network. Never call it
+bases on disk and `<KIT>/tests/.sandbox/aos-home/personal/` included — and reaches the network. Never call it
 contained to its own folder, cut off from the knowledge bases, or unable to send anything
 out while it holds a terminal or a web fetch.
 

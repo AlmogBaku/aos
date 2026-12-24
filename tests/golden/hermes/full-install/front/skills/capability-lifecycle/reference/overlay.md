@@ -12,7 +12,7 @@
 state, not a history.** Typed answers live in its frontmatter; anything the questions
 don't cover is an imperative prose statement in its body ("the steward runs at 22:00, not
 23:00"). The overlay family lives in the personal root at mirrored paths
-(`<aos_home>/personal/MOD.md`, `<aos_home>/personal/capabilities/<id>/MOD.md` — §3.1); upstream
+(`<KIT>/tests/.sandbox/aos-home/personal/MOD.md`, `<KIT>/tests/.sandbox/aos-home/personal/capabilities/<id>/MOD.md` — §3.1); upstream
 never ships, writes, or merges any of it. Everything personal is reconstructible from `original × MOD.md`; that
 reconstructibility is what makes upgrades safe.
 
@@ -38,10 +38,10 @@ every prior state, with dates, which is exactly why MOD doesn't carry them.
 
 ## The transform (install and upgrade use the same one)
 
-Original skills × MOD.md → the render in `<aos_home>/rendered/<id>/` (contract: written to
+Original skills × MOD.md → the render in `<KIT>/tests/.sandbox/aos-home/rendered/<id>/` (contract: written to
 `rendered/.staging/<id>/`, gated, put live by `aos-cap swap`; symlinks, never copies).
-**Which MOD.md**: `<aos_home>/personal/capabilities/<id>/MOD.md` — except capability-lifecycle's
-own, which is `<aos_home>/personal/MOD.md`, since its interview is the global bootstrap. Never
+**Which MOD.md**: `<KIT>/tests/.sandbox/aos-home/personal/capabilities/<id>/MOD.md` — except capability-lifecycle's
+own, which is `<KIT>/tests/.sandbox/aos-home/personal/MOD.md`, since its interview is the global bootstrap. Never
 look for `personal/capabilities/capability-lifecycle/MOD.md`: nothing writes it.
 **Household rules** — root-MOD statements about how *every* capability installs (what each
 capability agent also gets: links, tools, wiring) — are not woven into one package's prose:
@@ -49,17 +49,29 @@ install and upgrade apply them to each capability's native plan at STAGE, so the
 its diff like any other change.
 
 
-- Fill `{{mod: <key>}}` slots from MOD.md frontmatter; weave the prose statements into
-  the relevant instructions; leave unfilled slots intact; never edit shipped files.
-- Bake `<aos_home>/…` placeholders to the absolute household path (and `--home`/`AOS_HOME`
-  into scheduled commands).
+- **`aos-cap render` fills every value**: `{{mod: <key>}}` from the typed answers,
+  `<aos_home>` as the household's absolute path, and the name slots. It prints the keys
+  nothing answers (`unfilled:`) and leaves them as they are.
+- **`aos-cap adapt <id>` weaves the prose, where render prints `adapt:`.** A skill is adapted when its package marks it
+  (`metadata.aos.adapt: true`) or the MOD.md lists it: `adapt: [<skill-id>, agents/<agent-id>]`
+  in the frontmatter, beside `answers`. The tool asks the harness for the edits in one call
+  per unit and applies them to the `*.md` bodies. Read the result against the MOD.md: each
+  statement this unit acts on is there once and nothing else moved. Repair a miss in the
+  staged body yourself, and weave by hand when `adapt` exits 29. Never touch frontmatter, scripts or the set of files:
+  `aos-cap swap` compares the staged tree with its own render and refuses any other change
+  (exit 28, naming each file).
+- **A prose statement works only where it is woven.** When you write one, add each skill or
+  agent whose instructions it changes to `adapt:`; when you delete the last one for a skill,
+  take the skill out. A statement that changes only native wiring (a channel, a schedule, a
+  tool list) needs no entry.
+- `adapted: unchanged input` means the source and the MOD prose are what they were: the tool
+  kept the live text, and there is nothing to weave or review.
 - **Resolve the skill and agent names the user's own words carry.** The deterministic half
-  is already done — `aos-cap render` substituted every `{{skill: …}}` / `{{agent: …}}` slot
+  is already done — the render substituted every `{{skill: …}}` / `{{agent: …}}` slot
   the *package* ships. What is left is prose the user wrote: "use the route skill for that",
   "let the archiver skip short notes" names a real skill or agent with **no slot to match**,
-  so no regex can find it. Resolve each to its installed name
-  (`aos-cap skills`/`aos-cap agents`) as you weave — silently, like any other change; it
-  shows in the diff.
+  so no regex can find it. `adapt` resolves this capability's own; resolve another
+  capability's (`aos-cap skills`/`aos-cap agents`) in the staged body yourself.
 - Upgrade is the same transform with fresh upstream, written into
   `rendered/.staging/<id>/`: the current install is a drift *source*, never a merge
   input — and the review gate is the diff of the live render against the staged one, so

@@ -13,7 +13,7 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
 
 ## The household, and where everything lives
 
-- **The household is the ground truth of where things live** (§3.1): `<aos_home>` — the
+- **The household is the ground truth of where things live** (§3.1): `<KIT>/tests/.sandbox/aos-home` — the
   aos home: `--home`/`AOS_HOME`, else `~/aos` (not your home directory) — contains
   `upstream/` (the kit clone — pristine, never anything personal, not
   even untracked files), `personal/` (the user's one private git repo: MOD files at
@@ -40,9 +40,9 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
 - **The diff gate is never optional.** Nothing lands in the harness until the user has
   seen the full diff of what you are about to write and approved it (§5.4). The three
   phases are explicit: **STAGE** (render the personalized artifacts into
-  `<aos_home>/rendered/.staging/<id>/` and compute the exact native command plan — move
+  `<KIT>/tests/.sandbox/aos-home/rendered/.staging/<id>/` and compute the exact native command plan — move
   nothing live, touch no harness file), **GATE** (show contents + plan; the gate is
-  `diff -ruN -x __pycache__ -x '*.pyc' <aos_home>/rendered/<id> <aos_home>/rendered/.staging/<id>`,
+  `diff -ruN -x __pycache__ -x '*.pyc' <KIT>/tests/.sandbox/aos-home/rendered/<id> <KIT>/tests/.sandbox/aos-home/rendered/.staging/<id>`,
   the live render against the staged one — every changed, added and removed file; on a
   first install, diff an empty directory instead of the live render. Exit 1 means "there
   are differences", not failure. Bytecode is left out: a live plugin render grows it as it
@@ -94,7 +94,7 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
 - **A skill's installed name is computed, and it is single-owner.** `aos-cap skills <cap-dir>`
   gives you the name each skill ships under (`<skill_prefix><id>`; the entry skill keeps the
   capability id). **Gate before you materialize**:
-  `aos-cap --home <aos_home> skills <cap-dir> --check --harness-skills <dir> …` — one
+  `aos-cap --home <KIT>/tests/.sandbox/aos-home skills <cap-dir> --check --harness-skills <dir> …` — one
   `--harness-skills` per skills dir this harness reads (the flag repeats; it takes no list)
   — exit 17 means the name is already claimed by another capability in the household, by a
   lockfile-recorded link, or by a skill the harness already has (aos-installed or not).
@@ -102,22 +102,23 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   the fix is upstream (capability-contribute) or in the user's own package. Full rules:
   the naming rules the `capability-lifecycle` entry skill links.
 - **An agent's name is computed and single-owner too.** Harnesses keep a flat agent namespace
-  as well, so `aos-cap --home <aos_home> agents <cap-dir> --check` gates any capability that
+  as well, so `aos-cap --home <KIT>/tests/.sandbox/aos-home agents <cap-dir> --check` gates any capability that
   ships `agents/` — same `<skill_prefix><agent-id>` computation, same exit 17, same
   never-rename-here rule. It reads two of three sources and names the third (agents already
   in the harness — no enumeration yet) in capitals.
 - **Skills materialize as renders + symlinks, never copies.** `aos-cap render
-  <cap-dir> <id> --out <aos_home>/rendered/.staging/<capability>/skills` does the mechanical half:
+  <cap-dir> <id> --out <KIT>/tests/.sandbox/aos-home/rendered/.staging/<capability>/skills` does the mechanical half:
   the whole folder travels (`reference/`, `scripts/`, `templates/` — scripts are executed,
   never loaded as context; every `harness-<runtime>.md` cheat-sheet), the render lands under the **installed
   name**, its frontmatter `name` is rewritten to match, and `metadata.aos.origin: <capability>@<version>` is stamped inside
-  the frontmatter block. Then you fill `{{mod: …}}` slots in the render (leave unfilled slots
-  intact) — that judgment is yours, the copy is not. A household path you bake names the
-  live render, `<aos_home>/rendered/<capability>/…`, never the staging one: `aos-cap swap`
-  refuses a staged file that names its own `.staging/` path. After the swap, symlink the render into the skills
+  the frontmatter block. The same pass fills
+  `{{mod: …}}` values and the household path. Your judgment is needed only where it prints
+  `adapt:` (the capability-lifecycle skill links the transform rules); `aos-cap swap` refuses an edit anywhere else (exit
+  28). A household path you write names the live render, `<KIT>/tests/.sandbox/aos-home/rendered/<capability>/…`,
+  never the staging one (exit 23). After the swap, symlink the render into the skills
   location of every agent `aos-cap skills` places it with, under the same installed name: **dir, frontmatter
   `name`, and link all agree, on every harness — no per-harness renaming.** Container
-  harnesses resolve links only if `<aos_home>/rendered` is mounted read-only — the cheat-sheet's
+  harnesses resolve links only if `<KIT>/tests/.sandbox/aos-home/rendered` is mounted read-only — the cheat-sheet's
   Materialization guide says how; without the mount, stop and say so (never fall back to
   copying: one canonical render, everywhere).
 - **MCP servers are declared, and their tools are slots.** `mcps:` in the manifest gives a
@@ -129,7 +130,7 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   (`--harness <runtime>` overrides); a sheet with no pattern fails the render (exit 18)
   rather than guess. Secrets stay `${VAR}` names — values go to the harness store.
 - **Agents render too.** `aos-cap render <cap-dir> --agent <agent> --out
-  <aos_home>/rendered/.staging/<capability>/agents` writes
+  <KIT>/tests/.sandbox/aos-home/rendered/.staging/<capability>/agents` writes
   `rendered/<capability>/agents/<agent>/` (`AGENTS.md` + job prompts, slots resolved)
   beside the skills. The agent's identity file is written from the rendered body and cron
   prompts come from the rendered job prompts, so the gate, `verify` (record them as
@@ -190,8 +191,8 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   place is what makes the removal walk and the single-owner check enumerable.
   Exec-type entries run the tool the capability's briefing installs (verify
   `uv --version` before wiring); a path-form `exec:` runs as
-  `uv run <aos_home>/upstream/<path-and-args>` (personal capabilities:
-  `<aos_home>/personal/<path-and-args>`). An absent host feature triggers the cron job's
+  `uv run <KIT>/tests/.sandbox/aos-home/upstream/<path-and-args>` (personal capabilities:
+  `<KIT>/tests/.sandbox/aos-home/personal/<path-and-args>`). An absent host feature triggers the cron job's
   declared degraded mode: `manual` = materialize the prompt as an invocable skill
   (`mapping.skill.where`) and tell the user how to run it · `inline` = append it (inside
   markers) to an existing aos-owned job (`mapping.cron.edit`) · `skip` = skip it, say so in the install summary, and record it in
@@ -210,7 +211,7 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
 ## Removal, and how references resolve
 
 - **Removal** walks the lockfile entry backwards; `MOD.md` is never deleted (§3.3), and
-  the render, `<aos_home>/rendered/<id>/` only, goes to the OS trash once its links are
+  the render, `<KIT>/tests/.sandbox/aos-home/rendered/<id>/` only, goes to the OS trash once its links are
   gone — never `rm -rf`, and never anything under `personal/`. A consumer's `uses_links` go with it; a provider is not removed while another
   entry's `uses` (`aos-cap manifest`) still names it. Verify by
   re-running introspection until no aos provenance (`metadata.aos.origin`, `aos:` names,
@@ -221,12 +222,10 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   skill's **installed** name — never a parent-directory path (a source id is
   capability-local and names nothing once installed; lint bans both patterns). Into the
   household (capability sources, cheat-sheets, MOD
-  files): shipped files write a `<aos_home>/…` placeholder; the transform bakes the real
-  household path into renders (same pass as `{{mod}}`), and scheduled commands get
-  `--home`/`AOS_HOME` baked the same way. The lifecycle capability's own skills are
-  render-stable (no `{{mod}}` slots) and keep the placeholder — resolve it at use time
-  with `aos-cap --home <path> home` (or bare `aos-cap home`, which defaults to `~/aos`
-  unless `--home`/`AOS_HOME` overrides it; exit 15 when none resolves).
+  files): shipped files write a `<aos_home>/…` placeholder; `aos-cap render` writes the real
+  household path in its place, except under a `templates/` folder, whose files are material
+  for something generated later. Scheduled commands get `--home`/`AOS_HOME` set to the same
+  path.
 - Harness-owned files (e.g. Hermes `config.yaml`, `cron/jobs.json`) are touched only
   through the harness's own CLI, per the cheat-sheet.
 - A hook a capability declares runs only once the harness's consent mechanism has

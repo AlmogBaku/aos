@@ -7,7 +7,7 @@
 - Hand back
 
 Only after Design is approved. Materialize into
-`<aos_home>/personal/capabilities/<id>/` — the user's private repo, where their
+`<KIT>/tests/.sandbox/aos-home/personal/capabilities/<id>/` — the user's private repo, where their
 capabilities live until (and unless) they graduate — following the package layout
 every shipped capability uses: `CAPABILITY.md`, `README.md`, `skills/<id>/SKILL.md`
 (the entry skill) plus any further `skills/`, `agents/*/AGENTS.md` for every agent
@@ -27,7 +27,7 @@ Everything personal Intake captured (names, channels, hours, preferences) goes i
 the package's `ONBOARDING.md` as *questions*, and into the user's own
 `personal/capabilities/<id>/MOD.md` as their answers (overlay family — theirs, never
 shipped, never in a PR). Shippable files get the generic mechanism plus `{{mod: …}}`
-slots where nuance fills in; `MOD.example.md` gets invented placeholder answers, zero
+slots where nuance fills in — an answer a skill acts on reaches it only through its slot; `MOD.example.md` gets invented placeholder answers, zero
 personal data. No real name, channel id, or personal detail may land in any file the
 package would ship.
 
@@ -43,7 +43,7 @@ so depth goes in its `reference/`, another skill's knowledge is reached by namin
 skill, and anything in the household is written from a root. Run the uniqueness gate as soon
 as the package is structurally parseable — `CAPABILITY.md`, `README.md`, every declared
 skill's `SKILL.md` and every cron job's `prompt_ref` exist — and before rendering or
-materializing anything: `aos-cap --home <aos_home> skills <package-dir> --check
+materializing anything: `aos-cap --home <KIT>/tests/.sandbox/aos-home skills <package-dir> --check
 --harness-skills <dir> …` (one flag per skills dir). The verb validates the manifest first, and
 the validator refuses a declaration whose README, skill folders or prompt refs are missing,
 so a gate right after `CAPABILITY.md` alone cannot run. Exit 17 means the name is taken;
@@ -60,19 +60,20 @@ holds together. That gap is where most of this kit's recorded defects have lived
 read-only, so it costs you nothing but the reading.
 
 Then run the kit linter **against the personal root** —
-`uv run --project <aos_home>/upstream/tools/aos_lint python -m aos_lint.cli --root <aos_home>/personal` (without
+`uv run --project <KIT>/tests/.sandbox/aos-home/upstream/tools/aos_lint python -m aos_lint.cli --root <KIT>/tests/.sandbox/aos-home/personal` (without
 `--root` it lints the kit and reports green on a package it never opened) — the new
 package must add zero errors, and every warning it adds is resolved or justified in its
 briefing — and show the
 user the full file tree plus a one-line summary of each new file.
 
-**Then, the contribute question — judgment-gated, never reflexive.** Run the
+**Then, once Acceptance (below) has run or been declined, the contribute question —
+judgment-gated, never reflexive.** Run the
 generality judgment (capability-lifecycle's overlay reference, "Promote and retire":
 stranger test, dependency test, coherence test, the maintenance-willingness question,
 the ledger search):
 
 - **Clearly generally useful** → ask, once: *"Want to contribute this?"* Yes →
-  duplicate the package onto a branch in `<aos_home>/upstream`, run the self-containment
+  duplicate the package onto a branch in `<KIT>/tests/.sandbox/aos-home/upstream`, run the self-containment
   scrub again on the copy, and continue per the capability-contribute skill's
   contribute reference — the PR opens only on the user's explicit confirm.
 - **Clearly niche** (their org's CRM, their home server) → no prompt; one soft line:
@@ -93,6 +94,10 @@ yes; declined, or a harness that cannot create an agent or run one prompt unatte
    `aos-cap` call, `AOS_HOME` in the throwaway agent's environment) with `upstream` and
    `personal` linked to the real ones: the draft and the user's answers are read from
    where they are, and the real lockfile, renders and agents are never touched.
+   `uv tool` is machine-wide, so also set `UV_TOOL_DIR=<temp>/uv/tools` and
+   `UV_TOOL_BIN_DIR=<temp>/uv/bin`, with `<temp>/uv/bin` first on `PATH`, for every command
+   of this stage and in the throwaway agent's environment. Without them step 2 replaces the
+   user's own `kb` or `aos-cap`, and step 5 uninstalls it.
 2. **Install the draft there** through the capability-install flow, the throwaway agent
    standing in for `main`; dependencies install into the scratch household the same way.
    Agents the package ships are created as `aos-test-<agent>`, and every cron job is

@@ -47,6 +47,9 @@ Resolution order — stop at the first match:
    bases are fine — the human named the destination.
 2. **Rules.** Channel binding (`routing.channels`) first, then keyword match
    (`routing.keywords`): case-insensitive substring, no model call. Record `method: rule`.
+   For this user: anything mentioning Acme, clients, or tickets belongs in the shared work
+   KB, but only by this rule or an explicit tag, never by model guess. Choir and family
+   things always go to the personal base.
 3. **Model classification** — only if **every remaining candidate is `audience: private`**
    (effective audience is the more restrictive of `.kb/base.yml` and the registry). One
    call, each candidate's `purpose` as the rubric, returning `{base, confidence}`. Accept
@@ -57,11 +60,6 @@ Resolution order — stop at the first match:
    there is no cross-base form, so a better destination is filed as a `kind: finding` proposal
    for a human, whatever the target's audience. Landing in the default base is therefore cheap
    but not self-correcting — which is the price of never asking the user mid-capture.
-
-**This user's routing rules** (from their kb MOD.md): anything mentioning Acme, clients or
-tickets belongs in the shared work base (`acme-kb`) — but only through step 1 or step 2 (an
-explicit tag or a registry keyword rule), never by a model's guess. Choir and family things
-always go to the personal base (`personal-kb`).
 
 `method` is a closed set — `explicit` `rule` `llm` `default` — and lint flags anything else,
 so do not invent a fifth.
