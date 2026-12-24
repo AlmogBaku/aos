@@ -5,12 +5,14 @@ answers:
   capture_channels: ["whatsapp:+000000000000"]
   reminder_target: "whatsapp:+000000000000"
   calendar_target: "personal"
+  working_windows: "the global working hours"
   estimate_granularity: "30m"
   steward_hour: "22:47"
   followup_cadence: 14
   retention_days: 90
   slip_threshold: 3
   action_format: "verb-first"
+adapt: [capture, schedule]
 ---
 
 ## Capture preferences

@@ -55,12 +55,11 @@ The last one is already a red line in the global `MOD.md` (*"never send messages
 without showing me the draft"*). A `due` date is the user's promise to someone else, so
 moving it is their call even when the new date is obviously right.
 
-**Escalate on the pattern, not the event.** One slip is life; three is a bad commitment —
-*"this has moved three times; still want it, or should it go to someday?"* The threshold is
-an onboarding answer, default 3:
+**Escalate on the pattern, not the event.** One slip is life; {{mod: slip_threshold}} is a bad
+commitment — *"this keeps moving; still want it, or should it go to someday?"*:
 
 ```
-kb --base commitments find --where 'slipped>=3'
+kb --base commitments find --where 'slipped>={{mod: slip_threshold}}'
 ```
 
 ## Applying a change

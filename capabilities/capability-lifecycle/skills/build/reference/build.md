@@ -27,7 +27,7 @@ Everything personal Intake captured (names, channels, hours, preferences) goes i
 the package's `ONBOARDING.md` as *questions*, and into the user's own
 `personal/capabilities/<id>/MOD.md` as their answers (overlay family — theirs, never
 shipped, never in a PR). Shippable files get the generic mechanism plus `{{mod: …}}`
-slots where nuance fills in; `MOD.example.md` gets invented placeholder answers, zero
+slots where nuance fills in — an answer a skill acts on reaches it only through its slot; `MOD.example.md` gets invented placeholder answers, zero
 personal data. No real name, channel id, or personal detail may land in any file the
 package would ship.
 

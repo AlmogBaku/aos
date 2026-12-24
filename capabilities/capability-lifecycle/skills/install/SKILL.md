@@ -55,15 +55,15 @@ the overlay doctrine, and the Experience rules. Then:
    cheat-sheet's Secrets section) → write `<aos_home>/personal/capabilities/<id>/MOD.md`
    (capability-lifecycle's own: `<aos_home>/personal/MOD.md` — the `capability-lifecycle` skill's
    `reference/overlay.md`, Which MOD.md).
-7. Render into staging, then transform: `aos-cap render <dir> <skill-id> --out
+7. Render into staging, then weave: `aos-cap render <dir> <skill-id> --out
    <aos_home>/rendered/.staging/<id>/skills` per skill, and per agent `aos-cap render <dir>
    --agent <agent> --out <aos_home>/rendered/.staging/<id>/agents`, plus any other subtree the
-   briefing pins (`adapters/`, say, leaving `__pycache__` and `*.pyc` behind) copied to `rendered/.staging/<id>/` — mechanical:
-   installed name, frontmatter `name`, `metadata.aos.origin`. Then the transform per the
-   `capability-lifecycle` skill's `reference/overlay.md`, against this capability's MOD.md
-   (Which MOD.md): fill `{{mod}}` slots, weave its prose statements, bake `<aos_home>` — and a
-   baked render path names `rendered/<id>/`, the live render, never `.staging/`.
-   Source files stay untouched.
+   briefing pins (`adapters/`, say, leaving `__pycache__` and `*.pyc` behind) copied to `rendered/.staging/<id>/`. The tool
+   fills names, answers and the household path. Where it prints `adapt:`, and nowhere else,
+   weave this capability's MOD.md prose into the staged bodies per the
+   `capability-lifecycle` skill's `reference/overlay.md`, The transform. `unfilled:` names an
+   answer the interview still owes, or an optional one the user skipped. Fill the slots of a
+   copied `adapters/` subtree yourself. Source files stay untouched.
 8. **STAGE** per the cheat-sheet's Materialization guide: the render sits in
    `rendered/.staging/<id>/`, nothing live yet, plus the exact native command plan —
    agents (an existing one is adopted only on positive evidence it is this capability's,

@@ -15,7 +15,7 @@
 - **A knob promotion** — the evolver hands over the MOD statement "captures after 22:00
   default to personal": upstream's capture skill hardcodes no such
   cutoff, and the user fought the template (mechanism override). The promotion is a
-  `{{mod: late_capture_kb}}` slot at that step + an ONBOARDING question ("where do
+  `\{{mod: late_capture_kb}}` slot at that step + an ONBOARDING question ("where do
   late-night captures default?") + a MOD.example placeholder — never the user's KB
   names. Small: nothing new is owned; the ledger search the skill describes decides
   issue vs PR.

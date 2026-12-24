@@ -15,13 +15,14 @@ How long is this, honestly? Prefer the user's own number where they gave one; ot
 rough estimate beats none, because it decides how much calendar to look for and lets the
 steward spot a two-minute job that has sat for three weeks.
 
-Record it as `estimate:` on the action — `45m`, `2h`. Keep the granularity from onboarding;
+Record it as `estimate:` on the action, in steps of {{mod: estimate_granularity}};
 invented precision (`37m`) reads as noise.
 
 ## 2. Read the calendar before proposing anything
 
-Existing blocks, meetings, and the working windows from the global `MOD.md`. Then two rules
-that come from the user, not from this skill:
+Blocks go on this calendar and no other: {{mod: calendar_target}}. Read its existing blocks
+and meetings, the working hours in the global `MOD.md`, and the user's windows for blocked
+work: {{mod: working_windows}}. Then two rules that come from the user, not from this skill:
 
 - **Working hours** bound where a block may land at all.
 - **Sacred time is never scheduled over, and never silently moved.** This skill writes to a

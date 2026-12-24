@@ -49,12 +49,23 @@ install and upgrade apply them to each capability's native plan at STAGE, so the
 its diff like any other change.
 
 
-- Fill `{{mod: <key>}}` slots from MOD.md frontmatter; weave the prose statements into
-  the relevant instructions; leave unfilled slots intact; never edit shipped files.
-- Bake `<aos_home>/…` placeholders to the absolute household path (and `--home`/`AOS_HOME`
-  into scheduled commands).
+- **`aos-cap render` fills every value**: `\{{mod: <key>}}` from the typed answers,
+  `\<aos_home>` as the household's absolute path, and the name slots. It prints the keys
+  nothing answers (`unfilled:`) and leaves them as they are.
+- **You edit only what it prints `adapt:` for.** A skill is adapted when its package marks it
+  (`metadata.aos.adapt: true`) or the MOD.md lists it: `adapt: [<skill-id>, agents/<agent-id>]`
+  in the frontmatter, beside `answers`. There, weave the MOD's prose statements into the
+  bodies of the `*.md` files. Never touch frontmatter, scripts or the set of files:
+  `aos-cap swap` compares the staged tree with its own render and refuses any other change
+  (exit 28, naming each file).
+- **A prose statement works only where it is woven.** When you write one, add each skill or
+  agent whose instructions it changes to `adapt:`; when you delete the last one for a skill,
+  take the skill out. A statement that changes only native wiring (a channel, a schedule, a
+  tool list) needs no entry.
+- `adapted: unchanged input` means the source and the MOD prose are what they were: the tool
+  kept the live text, and there is nothing to weave or review.
 - **Resolve the skill and agent names the user's own words carry.** The deterministic half
-  is already done — `aos-cap render` substituted every `\{{skill: …}}` / `\{{agent: …}}` slot
+  is already done — the render substituted every `\{{skill: …}}` / `\{{agent: …}}` slot
   the *package* ships. What is left is prose the user wrote: "use the route skill for that",
   "let the archiver skip short notes" names a real skill or agent with **no slot to match**,
   so no regex can find it. Resolve each to its installed name

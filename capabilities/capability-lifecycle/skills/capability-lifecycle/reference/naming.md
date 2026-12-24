@@ -161,7 +161,7 @@ Three ways to reference something, and they cover every case:
 |---|---|
 | depth for this skill | a plain relative path from SKILL.md — `reference/<topic>.md`, `scripts/check.py` |
 | another skill, or knowledge it owns | name the skill (`capability-lifecycle`), then its own path — the agent loads the skill, and the path resolves inside it (`skill/no-cross-path`) |
-| something in the household | write it from a root — `<aos_home>/upstream/capabilities/<id>/…`, `<aos_home>/personal/…` — which does resolve at runtime |
+| something in the household | write it from a root — `\<aos_home>/upstream/capabilities/<id>/…`, `\<aos_home>/personal/…` — which does resolve at runtime |
 
 Consequences worth stating, because each one was a real bug:
 

@@ -29,6 +29,7 @@ class Exit(IntEnum):
     WRONG_PLACE = 24        # render --out / record / rehash: a path the household layout forbids there
     SWAP_RECOVERED = 26     # swap: an interrupted swap's old render was put back live; run swap again
     STILL_LINKED = 27       # remove: another lockfile entry still links into this capability's render
+    EDITED = 28             # swap: a staged file differs from the mechanical render where nothing may be adapted
 
 
 def fail(code: Exit, msg: str) -> NoReturn:
