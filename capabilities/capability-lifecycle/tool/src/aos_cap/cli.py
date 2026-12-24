@@ -15,6 +15,8 @@ lockfile — only the last group is lockfile bookkeeping:
   swap/discard  put a staged render (rendered/.staging/<id>) live, or decline it —
             the old or declined render goes to the OS trash
   link      create the skill symlinks of a live render, and print the `record` flags for them
+  vendor    stage, swap, discard, list and remove the third-party skills capabilities
+            declare as owner/repo/skill (<aos_home>/vendor, a skills.sh project)
   home      print the resolved household root
   harness   record or show the harness this household installs into
   init/record/rehash/verify/show/list/remove  own the lockfile
@@ -31,7 +33,7 @@ target · 24 a path the household layout forbids there (render --out outside sta
 record/rehash of a staged path) · 26 an interrupted swap's old render was put back live ·
 27 remove while another entry still links into this capability's render ·
 28 swap of a file edited where nothing may be adapted · 29 adapt got no usable edits from the
-harness (the staged render is unchanged).
+harness (the staged render is unchanged) · 30 the skills CLI failed (nothing is staged).
 """
 
 from typing import Optional
@@ -43,6 +45,7 @@ from .commands.inspect import app as inspect_app
 from .commands.render import app as render_app
 from .commands.adapt import app as adapt_app
 from .commands.link import app as link_app
+from .commands.vendor import app as vendor_app
 from .commands.harness import app as harness_app
 from .commands.lockfile import app as lockfile_app
 from .commands.rendered import app as rendered_app
@@ -59,6 +62,7 @@ app.add_typer(inspect_app)
 app.add_typer(render_app)
 app.add_typer(adapt_app)
 app.add_typer(link_app)
+app.add_typer(vendor_app)
 app.add_typer(lockfile_app)
 app.add_typer(harness_app)
 app.add_typer(rendered_app)

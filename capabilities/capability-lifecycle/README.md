@@ -39,7 +39,7 @@ lockfile, and the skills your harness already has. Agents are computed from the 
 
 For generic skill craft — drafting, description-trigger tuning, eval loops — this
 capability points at Anthropic's [`skill-creator`](https://github.com/anthropics/skills)
-and keeps it current under `vendor/`. It is never copied into this repo; the aos-specific
+and keeps it under `vendor/`, updated behind a diff. It is never copied into this repo; the aos-specific
 rules (identity, uniqueness, skill scoping, `{{mod}}` slots) stay in
 `reference/naming.md`.
 

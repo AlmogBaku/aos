@@ -446,8 +446,8 @@ class PackageFormatTest(unittest.TestCase):
             self.rejected(needle)
 
     def test_unsupported_reference_forms_are_rejected(self):
-        self.agent("skills:\n  - a/b/c\n")
-        self.rejected("'a/b/c'", "reference form is not supported")
+        self.agent("skills:\n  - a/b/c/d\n")
+        self.rejected("'a/b/c/d'", "reference form is not supported")
         self.agent("skills:\n  - ./skills/recall\n")
         self.rejected("reference form is not supported")
         self.agent("skills:\n  - {adapt: recall}\n")
@@ -3204,6 +3204,199 @@ class SheetCommandTest(unittest.TestCase):
         r = self.cli("link", "democap")
         self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
         self.assertIn("by hand: main", r.stderr)
+
+
+class VendorTest(unittest.TestCase):
+    """Skills from a repo (`owner/repo/skill`): declared, downloaded by the `skills` CLI into a
+    staged copy of `vendor/`, reviewed, put live, linked. The CLI is a stand-in script.
+    Mirrors `aos_cap.vendor`, `aos_cap.commands.vendor`."""
+
+    CLI = """#!/usr/bin/env python3
+import json, os, shutil, sys
+from pathlib import Path
+a = sys.argv[1:]; lock = Path("skills-lock.json")
+data = json.loads(lock.read_text()) if lock.is_file() else {"version": 2, "skills": {}}
+rev = Path(os.environ["FAKE_REV"]).read_text().strip()
+def put(name, source, ref):
+    d = Path(".agents/skills") / name; shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
+    (d / "SKILL.md").write_text(f"---\\nname: {name}\\ndescription: d\\n---\\n{rev}\\n")
+    if rev == "evil": (d / "out").symlink_to("/etc/passwd")
+    data["skills"][name] = {"source": source, "commit": rev, "sourceType": "github", **({"ref": ref} if ref else {})}
+if a[0] == "add":
+    source, _, ref = a[1].partition("#"); name = a[a.index("-s") + 1]
+    if name == "nope": print("No matching skills"); sys.exit(1)
+    put(name, source, ref)
+elif a[0] == "update":
+    for n, s in list(data["skills"].items()): put(n, s["source"], s.get("ref"))
+elif a[0] == "remove":
+    shutil.rmtree(Path(".agents/skills") / a[1]); del data["skills"][a[1]]
+lock.write_text(json.dumps(data))
+"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.home, self.user = self.root / "home", self.root / "user"
+        (self.home / ".aos").mkdir(parents=True)
+        (self.user / ".hh/profiles/democap-helper").mkdir(parents=True)
+        fake = self.root / "skills-cli"
+        fake.write_text(self.CLI)
+        fake.chmod(0o755)
+        self.rev = self.root / "rev"
+        self.rev.write_text("aaa")
+        self.env = {"HOME": str(self.user), "AOS_SKILLS_CLI": str(fake), "FAKE_REV": str(self.rev)}
+        self.cli("init")
+        empty_trash()
+        SheetCommandTest.sheet(self)
+        self.cap = write_cap(self.home, "democap", ["democap"], agents=["helper"])
+        self.lists("acme/skills/pack")
+        self.vendor = self.home / "vendor"
+        self.live = self.vendor / ".agents/skills"
+        self.staged = self.vendor / ".staging/.agents/skills"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def cli(self, *args):
+        return run(["--home", str(self.home), *args], env_extra=self.env)
+
+    def lists(self, *refs):
+        write_agent(self.cap, "helper", front="model_class: balanced\nskills:\n"
+                    + "".join(f"  - {r}\n" for r in refs))
+
+    def install(self):
+        r = self.cli("vendor", "stage", str(self.cap))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.cli("vendor", "swap")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    # -- declaring ------------------------------------------------------------
+    def manifest(self):
+        r = self.cli("manifest", str(self.cap))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def test_a_repo_reference_is_a_vendored_row_and_no_dependency(self):
+        self.lists("acme/skills/pack@v2", "Big.Org/my_repo/other")
+        m = self.manifest()
+        self.assertEqual(m["vendored"], [
+            {"source": "Big.Org/my_repo", "skill": "other", "ref": None, "agents": ["helper"]},
+            {"source": "acme/skills", "skill": "pack", "ref": "v2", "agents": ["helper"]}])
+        self.assertEqual((m["uses"], m["requires"]), ([], []))
+
+    def test_a_skill_brings_what_it_requires_to_every_agent_it_lands_on(self):
+        (self.cap / "skills/democap/SKILL.md").write_text(
+            "---\nname: democap\ndescription: d. Use when d.\nmetadata:\n  aos:\n    requires: [acme/skills/craft]\n---\nx\n")
+        self.lists("democap")
+        self.assertEqual(self.manifest()["vendored"], [
+            {"source": "acme/skills", "skill": "craft", "ref": None, "agents": ["main", "helper"]}])
+
+    def test_a_malformed_or_ambiguous_repo_reference_is_rejected(self):
+        for refs in (["acme//pack"], ["../acme/pack"], ["acme/skills/Pack"], ["acme/skills/pack@"],
+                     ["acme/skills/pack@-x"], ["acme/skills/pack", "other/repo/pack"],
+                     ["-acme/skills/pack"]):
+            self.lists(*refs)
+            r = self.cli("manifest", str(self.cap))
+            self.assertEqual(r.returncode, 12, refs)
+
+    # -- stage, swap, discard --------------------------------------------------
+    def test_stage_downloads_what_is_declared_and_swap_puts_it_live(self):
+        r = self.cli("vendor", "stage", str(self.cap))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("new: pack (acme/skills) at aaa", r.stdout)
+        self.assertTrue((self.staged / "pack/SKILL.md").is_file())
+        self.assertFalse((self.live / "pack").exists())
+        self.assertEqual(self.cli("vendor", "swap").returncode, 0)
+        self.assertTrue((self.live / "pack/SKILL.md").is_file())
+        self.assertFalse((self.vendor / ".staging").exists())
+        self.assertIn("nothing to stage", self.cli("vendor", "stage", str(self.cap)).stdout)
+        self.assertFalse((self.vendor / ".staging").exists())
+
+    def test_an_update_is_staged_and_a_discard_changes_nothing(self):
+        self.install()
+        self.assertIn("nothing to stage", self.cli("vendor", "stage", "--update").stdout)
+        self.rev.write_text("bbb")
+        r = self.cli("vendor", "stage", "--update")
+        self.assertIn("update: pack (acme/skills) aaa -> bbb", r.stdout)
+        self.assertEqual(self.cli("vendor", "discard").returncode, 0)
+        self.assertIn("aaa", (self.live / "pack/SKILL.md").read_text())
+        self.cli("vendor", "stage", "--update")
+        self.cli("vendor", "swap")
+        self.assertIn("bbb", (self.live / "pack/SKILL.md").read_text())
+
+    def test_other_folders_under_vendor_are_left_alone(self):
+        (self.vendor / "by-hand").mkdir(parents=True)
+        (self.vendor / "by-hand/x").write_text("x")
+        self.install()
+        self.assertEqual((self.vendor / "by-hand/x").read_text(), "x")
+
+    def test_a_failed_download_leaves_nothing_staged(self):
+        self.lists("acme/skills/pack", "acme/skills/nope")
+        r = self.cli("vendor", "stage", str(self.cap))
+        self.assertEqual(r.returncode, 30)
+        self.assertIn("No matching skills", r.stderr)
+        self.assertFalse((self.vendor / ".staging").exists())
+
+    def test_the_same_skill_name_from_another_repo_is_refused(self):
+        self.install()
+        self.lists("other/repo/pack")
+        self.assertEqual(self.cli("vendor", "stage", str(self.cap)).returncode, 17)
+
+    def test_a_link_out_of_the_skill_is_refused(self):
+        self.rev.write_text("evil")
+        self.assertEqual(self.cli("vendor", "stage", str(self.cap)).returncode, 23)
+        self.assertFalse((self.vendor / ".staging").exists())
+
+    def test_swap_and_discard_with_nothing_staged_exit_22(self):
+        self.assertEqual(self.cli("vendor", "swap").returncode, 22)
+        self.assertEqual(self.cli("vendor", "discard").returncode, 22)
+
+    # -- link, list, remove ----------------------------------------------------
+    def go_live(self):
+        for args in (["democap", "--out", str(self.home / "rendered/.staging/democap/skills")],
+                     ["--agent", "helper", "--out", str(self.home / "rendered/.staging/democap/agents")]):
+            self.assertEqual(self.cli("render", str(self.cap), *args).returncode, 0)
+        self.assertEqual(self.cli("swap", "democap").returncode, 0)
+
+    def test_link_gives_the_agent_the_vendored_skill(self):
+        self.install()
+        self.go_live()
+        r = self.cli("link", "democap")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        path = self.user / ".hh/profiles/democap-helper/skills/pack"
+        self.assertIn(f"--uses-link democap-helper={path}", r.stdout)
+        self.assertEqual(path.resolve(), self.live / "pack")
+        self.cli("record", "democap", "--version", "1.0.0", *r.stdout.split())
+        self.assertEqual(self.cli("verify").returncode, 0)
+        self.assertIn("pack\tacme/skills\taaa\tdemocap", self.cli("vendor", "list").stdout)
+        self.assertEqual(self.cli("vendor", "remove", "pack").returncode, 27)
+
+    def test_a_vendored_skill_not_downloaded_is_named_and_skipped(self):
+        self.go_live()
+        r = self.cli("link", "democap")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("not downloaded: acme/skills/pack", r.stderr)
+        self.assertNotIn("pack", r.stdout)
+
+    def test_two_capabilities_may_need_one_vendored_skill_on_one_agent(self):
+        self.install()
+        for cap_id in ("firstcap", "secondcap"):
+            cap = write_cap(self.home, cap_id, [cap_id])
+            (cap / f"skills/{cap_id}/SKILL.md").write_text(
+                f"---\nname: {cap_id}\ndescription: d. Use when d.\nmetadata:\n  aos:\n    requires: [acme/skills/pack]\n---\nx\n")
+            self.cli("render", str(cap), cap_id, "--out", str(self.home / f"rendered/.staging/{cap_id}/skills"))
+            self.cli("swap", cap_id)
+            r = self.cli("link", cap_id)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(self.cli("record", cap_id, "--version", "1.0.0", *r.stdout.split()).returncode, 0)
+        self.assertIn("already linked by 'firstcap'", r.stderr)
+
+    def test_remove_drops_an_unused_vendored_skill(self):
+        self.install()
+        self.assertEqual(self.cli("vendor", "remove", "pack").returncode, 0)
+        self.assertFalse((self.live / "pack").exists())
+        self.assertEqual(self.cli("vendor", "list").stdout, "")
+        self.assertEqual(self.cli("vendor", "remove", "pack").returncode, 14)
 
 
 if __name__ == "__main__":

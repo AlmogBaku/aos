@@ -34,9 +34,9 @@ contract, and the Experience rules.
    `MOD.md` — recoverable from the trash) → marker blocks → config keys → `.env` lines (ask
    first) → agents this capability created and nothing else uses (never an adopted one —
    contract) → scripts/hooks (revoke each hook's consent record first) →
-   its tool (`uv tool uninstall`). A recorded link into `<aos_home>/vendor` is a referenced
-   third-party skill: unlink it, and offer to drop the vendor clone only if no other entry
-   links into it.
+   its tool (`uv tool uninstall`). A recorded link into `<aos_home>/vendor` is a
+   third-party skill: unlink it, and once this entry is gone offer `aos-cap vendor remove <skill>`
+   when `aos-cap vendor list` shows nobody using it.
    **Its machine-local state under `<aos_home>/.aos/` is not in the lockfile, so nothing walks
    it backwards** — removing kb leaves `kb-principal.yml` and `kb-registry.yaml` behind.
    Offer to delete them, and say what each is: the principal list (who authors writes on

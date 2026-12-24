@@ -455,6 +455,23 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 - [ ] test_an_adopted_agent_keeps_its_own_name
 - [ ] test_a_place_the_sheet_cannot_name_is_left_to_the_installer
 
+## `vendor` — skills from other repos (capability-lifecycle 0.14.0)
+
+- [ ] test_a_repo_reference_is_a_vendored_row_and_no_dependency
+- [ ] test_a_skill_brings_what_it_requires_to_every_agent_it_lands_on
+- [ ] test_a_malformed_or_ambiguous_repo_reference_is_rejected
+- [ ] test_stage_downloads_what_is_declared_and_swap_puts_it_live
+- [ ] test_an_update_is_staged_and_a_discard_changes_nothing
+- [ ] test_other_folders_under_vendor_are_left_alone
+- [ ] test_a_failed_download_leaves_nothing_staged
+- [ ] test_the_same_skill_name_from_another_repo_is_refused
+- [ ] test_a_link_out_of_the_skill_is_refused
+- [ ] test_swap_and_discard_with_nothing_staged_exit_22
+- [ ] test_link_gives_the_agent_the_vendored_skill
+- [ ] test_a_vendored_skill_not_downloaded_is_named_and_skipped
+- [ ] test_two_capabilities_may_need_one_vendored_skill_on_one_agent
+- [ ] test_remove_drops_an_unused_vendored_skill
+
 ## the rendered tree — `swap` `discard` and the staging guards (capability-lifecycle 0.7.0)
 
 Every render lives at `<aos_home>/rendered/<id>/`; inside the household it is written only to

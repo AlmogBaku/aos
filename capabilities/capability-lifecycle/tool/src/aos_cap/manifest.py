@@ -13,12 +13,13 @@ from .constants import (
     CRON_KEYS, MANIFEST_KEYS, SEMVER, SKILL_NAME_RE, SKILL_PREFIX_RE,
 )
 from .errors import Exit, fail
-from .frontmatter import frontmatter, frontmatter_body
+from .frontmatter import frontmatter, frontmatter_body, frontmatter_soft
 from .names import (
     declared_agent_ids, discovered_skills, effective_prefix, installed_name, name_errors,
     resolve_capability,
 )
 from .mcps import mcp_rows
+from .vendor import parse_repo_skill
 
 
 def validated_manifest(cap_dir: Path) -> dict:
@@ -126,7 +127,8 @@ def validated_manifest(cap_dir: Path) -> dict:
     prefix = effective_prefix(data, cap_dir.name)
 
     skills = _skill_rows(cap_dir, prefix, errs)
-    agents, uses = _agent_rows(cap_dir, prefix, skills, errs)
+    agents, uses, listed = _agent_rows(cap_dir, prefix, skills, errs)
+    vendored = _vendored_rows(cap_dir, skills, uses, listed, errs)
 
     mcps, mcp_caps = mcp_rows(cap_dir, data.get("mcps"),
                               {a["id"]: a["mcps"] for a in agents if "mcps" in a}, errs)
@@ -155,7 +157,7 @@ def validated_manifest(cap_dir: Path) -> dict:
     requires = sorted({str(d) for d in (depends.get("capabilities") or [])}
                       | {u["capability"] for u in uses} | mcp_caps)
     return {**data, "skills": skills, "agents": agents, "uses": uses, "mcps": mcps,
-            "requires": requires}
+            "vendored": vendored, "requires": requires}
 
 
 def _skill_rows(cap_dir: Path, prefix: str, errs: list[str]) -> list[dict]:
@@ -184,8 +186,8 @@ def _skill_rows(cap_dir: Path, prefix: str, errs: list[str]) -> list[dict]:
 
 
 def _agent_rows(cap_dir: Path, prefix: str, skills: list[dict],
-                errs: list[str]) -> tuple[list[dict], list[dict]]:
-    """(agent rows, uses rows). Validates each `agents/<agent>/AGENTS.md`, resolves its
+                errs: list[str]) -> tuple[list[dict], list[dict], dict[str, list[str]]]:
+    """(agent rows, uses rows, {agent: its `owner/repo/skill` lines}). Validates each `agents/<agent>/AGENTS.md`, resolves its
     `skills:` references, and grants root skills to the agents that list them (mutating
     `skills`' `agents`)."""
     agents_dir = cap_dir / "agents"
@@ -200,6 +202,7 @@ def _agent_rows(cap_dir: Path, prefix: str, skills: list[dict],
     private = {r["id"]: r["path"].split("/")[1] for r in skills if r["path"].startswith("agents/")}
     rows: list[dict] = []
     grants: dict[tuple[str, str], list[str]] = {}
+    listed: dict[str, list[str]] = {}
     for agent_id in sorted(declared_agent_ids(cap_dir)):
         path = f"agents/{agent_id}/AGENTS.md"
         fm, body = frontmatter_body(cap_dir / path)
@@ -219,8 +222,12 @@ def _agent_rows(cap_dir: Path, prefix: str, skills: list[dict],
         seen: set = set()
         for ref in refs or []:
             where = f"{path}: skills entry {ref!r}"
-            bad = f"{where}: this reference form is not supported (use <skill-id> or <capability>/<skill-id>)"
+            bad = f"{where}: this reference form is not supported (use <skill-id>, <capability>/<skill-id> or <owner>/<repo>/<skill>[@<tag>])"
             parts = ref.split("/") if isinstance(ref, str) else []
+            if parse_repo_skill(ref) and ref not in seen:
+                seen.add(ref)
+                listed.setdefault(agent_id, []).append(ref)
+                continue
             if (not isinstance(ref, str) or ref in seen or len(parts) > 2
                     or not all(SKILL_NAME_RE.match(p) for p in parts)):
                 errs.append(bad)
@@ -259,7 +266,44 @@ def _agent_rows(cap_dir: Path, prefix: str, skills: list[dict],
         uses.append({"capability": cap_id, "skill": skill_id, "agents": who,
                      "installed_name": installed_name(
                          p_dir.name, effective_prefix(p_mf or {}, p_dir.name), skill_id)})
-    return rows, uses
+    return rows, uses, listed
+
+
+def _vendored_rows(cap_dir: Path, skills: list[dict], uses: list[dict],
+                   listed: dict[str, list[str]], errs: list[str]) -> list[dict]:
+    """[{source, skill, ref, agents}] — the third-party skills this capability needs: an agent's
+    own lines, and what a skill names in `metadata.aos.requires`, for every agent that skill
+    lands on (another capability's skill included)."""
+    found: dict[str, dict] = {}
+
+    def need(ref, agents: list[str], where: str) -> None:
+        parsed = parse_repo_skill(ref)
+        if parsed is None:
+            errs.append(f"{where}: {ref!r} is not <owner>/<repo>/<skill>[@<tag>]")
+            return
+        row = found.setdefault(parsed["skill"], {**parsed, "agents": []})
+        if (row["source"].lower(), row["ref"]) != (parsed["source"].lower(), parsed["ref"]):
+            errs.append(f"{where}: '{parsed['skill']}' is also named from {row['source']}"
+                        f"{'@' + row['ref'] if row['ref'] else ''} — one skill name, one source")
+        row["agents"] += [a for a in agents if a not in row["agents"]]
+
+    for agent, refs in listed.items():
+        for ref in refs:
+            need(ref, [agent], f"agents/{agent}/AGENTS.md: skills entry")
+    folders = [(cap_dir / r["path"], r["agents"]) for r in skills]
+    for u in uses:
+        p_dir, _, _ = resolve_capability(u["capability"], cap_dir)
+        folders.append((p_dir / "skills" / u["skill"], u["agents"]))
+    for folder, agents in folders:
+        meta = (frontmatter_soft(folder / "SKILL.md") or {}).get("metadata")
+        aos = meta.get("aos") if isinstance(meta, dict) else None
+        requires = aos.get("requires") if isinstance(aos, dict) else None
+        if requires is not None and not isinstance(requires, list):
+            errs.append(f"{folder.name}: metadata.aos.requires must be a list")
+            continue
+        for ref in requires or []:
+            need(ref, agents, f"{folder.name}: metadata.aos.requires")
+    return sorted(found.values(), key=lambda r: (r["source"], r["skill"]))
 
 
 def skill_rows(cap_dir: Path) -> tuple[dict, list[dict]]:

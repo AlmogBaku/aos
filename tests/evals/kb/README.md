@@ -22,7 +22,7 @@ Two rules these sets follow, both from the
 ## Running
 
 ```bash
-cd <aos_home>/vendor/anthropic-skills/skills/skill-creator
+cd <aos_home>/vendor/.agents/skills/skill-creator
 python -m scripts.run_eval \
   --eval-set <aos_home>/upstream/tests/evals/kb/capture-space.json \
   --skill-path <aos_home>/upstream/capabilities/kb/skills/capture \
