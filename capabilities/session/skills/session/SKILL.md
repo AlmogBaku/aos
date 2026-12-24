@@ -8,6 +8,10 @@ description: "Opens one new titled session for the person, or adds a turn to the
 `aos-session` runs the harness's own command line from the household's cheat-sheet. Report
 what it printed; the conversation itself is the person's.
 
+When your tool list has `mcp__harness-gw__open_session` (Claude Code under harness-gw, where
+`aos-session` exits 4), call that tool in place of `aos-session` — see
+[Through the gateway's tool](#through-the-gateways-tool).
+
 ## open — a new session
 
 ```
@@ -30,6 +34,16 @@ aos-session notify --profile <agent> --session <id> --prompt-file <file> --title
 Adds the prompt as a new turn in session `<id>`. While the harness reports it busy (another turn
 is running), it retries every 30 s for up to 10 minutes. Only when the harness reports that session
 gone does it open a new one under `--title`.
+
+## Through the gateway's tool
+
+- **open:** `open_session(title="<title>", prompt="<prompt>", agent="<agent>")`. Leave out `agent`
+  for `main`. The tool keeps the title as given, so add the local time when a title may repeat.
+- **notify:** the tool cannot add a turn to the session that asked. Call `open_session` with the
+  `--title` and the prompt; the person finds the new session in the Agent's session list.
+
+Its first turn runs at once. Reply with the tool's answer unchanged — on success
+`Opened the Session "…" as <id>. …`; on an error, `[CRON_FAILURE]` and the tool's answer.
 
 ## Report
 

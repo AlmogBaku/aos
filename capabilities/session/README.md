@@ -13,7 +13,8 @@ harness's own command line. When a harness changes a flag, one line of its sheet
 | Harness | Status | Runner |
 |---|---|---|
 | Hermes | ✅ open, continue, a gone session and unread marking verified live on 0.22.2 (2026-10-21); a second writer is refused while a turn runs (`SESSION_NOT_OWNED`) | @AlmogBaku |
-| Claude Code, Codex, OpenClaw, Nanobot | 🧪 `mapping.session` is `support: unknown` — the research notes in each sheet say how it could work | — |
+| Claude Code | 🧪 under harness-gw's acp runtime the agent calls `mcp__harness-gw__open_session`; the gateway's live check opened a titled Session with it (2026-12-23), no aos install has run it yet. `notify` opens a new session there. Elsewhere `aos-session` exits 4 | — |
+| Codex, OpenClaw, Nanobot | 🧪 `mapping.session` is `support: unknown` — the research notes in each sheet say how it could work | — |
 | NanoClaw | ✗ no titled sessions — the sheet says what to do instead | — |
 
 Install: see [CAPABILITY.md](CAPABILITY.md). Usage: [skills/session/SKILL.md](skills/session/SKILL.md).
