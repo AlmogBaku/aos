@@ -26,11 +26,11 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   itself: kb writes `kb-principal.yml` and `kb-registry.yaml` here. Machine-local means
   gitignored and per-machine, so they are recreated by the tool rather than carried between
   machines), and
-  `vendor/` (third-party skills aos references rather
-  than ships: a skills.sh project, `.agents/skills/<name>` pinned by `skills-lock.json`,
-  changed only through `aos-cap vendor`; symlinked and recorded like anything else, but never rendered and
-  never origin-tagged: they are not ours to modify). A capability id resolves against `personal/`
-  first, then `upstream/`; a personal package shadowing an upstream id is reported
+  `vendor/` (what comes from other people's repos. Capabilities: `capabilities/<id>`, pinned by
+  `capabilities-lock.json`, a source root like the other two. Skills: a skills.sh project, `.agents/skills/<name>` pinned by `skills-lock.json`,
+  symlinked and recorded like anything else, but never rendered and
+  never origin-tagged. Both change only through `aos-cap vendor`: they are not ours to modify). A capability id resolves against `personal/`
+  first, then `upstream/`, then `vendor/`; a personal package shadowing an upstream id is reported
   loudly at install/upgrade, never silently preferred. **A directory is only a package if it
   holds a `CAPABILITY.md`** — `personal/capabilities/<id>/` exists for every capability the
   user has answers for (it is the mirrored overlay path), so treating a MOD-only directory

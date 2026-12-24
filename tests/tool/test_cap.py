@@ -2881,6 +2881,15 @@ class AdaptTest(unittest.TestCase):
                 self.assertIn("adapt: weave", r.stdout)
                 self.assertNotIn("woven", self.sort_md().read_text())
 
+    def test_rehash_never_pairs_newer_source_with_the_live_text(self):
+        cap = self.installed()
+        mf = cap / "CAPABILITY.md"
+        mf.write_text(mf.read_text().replace("1.0.0", "1.1.0"))
+        (cap / "skills/sort/SKILL.md").write_text((cap / "skills/sort/SKILL.md").read_text() + "new upstream line\n")
+        self.assertEqual(self.cli("rehash", "democap").returncode, 0)
+        self.assertIn("adapt: weave", self.render(cap).stdout)
+        self.assertIn("new upstream line", self.sort_md().read_text())
+
     def test_rehash_after_an_evolve_records_the_new_input(self):
         cap = self.installed()
         self.mod("---\nanswers: {}\n---\nBe brief.\n")
@@ -3054,6 +3063,11 @@ class SheetCommandTest(unittest.TestCase):
         self.assertIn("Sort by size.\nThen stop.", self.sort_md().read_text())
         self.assertEqual(self.cli("swap", "democap").returncode, 0)
 
+    def test_adapt_prints_what_the_model_left_out(self):
+        self.render()
+        self.reply.write_text(json.dumps({"edits": [], "skipped": ["Sort by size: the text says so"]}))
+        self.assertIn("skipped: Sort by size: the text says so", self.cli("adapt", "democap").stdout)
+
     def test_adapt_asks_with_the_statements_and_the_body_but_no_other_unit(self):
         self.render()
         self.answer()
@@ -3170,6 +3184,40 @@ class SheetCommandTest(unittest.TestCase):
         r = self.cli("link", "democap")
         self.assertEqual(r.stdout.split(), flags)
         self.assertFalse(self.at("democap-sort").exists())
+
+    def test_a_new_root_skill_reaches_every_agent_that_holds_the_others(self):
+        self.go_live()
+        (self.user / ".hh/profiles/cmo").mkdir(parents=True)
+        flags = self.cli("link", "democap").stdout.split() + self.cli("link", "democap", "--agent", "cmo").stdout.split()
+        self.cli("record", "democap", "--version", "1.0.0", *flags)
+        (self.cap / "skills/extra").mkdir()
+        (self.cap / "skills/extra/SKILL.md").write_text(SKILL_MD.format(name="extra"))
+        out = self.cli("link", "democap", "--dry-run").stdout
+        self.assertIn(f"--link main={self.at('democap-extra')}", out)
+        self.assertIn(f"--link cmo={self.user}/.hh/profiles/cmo/skills/democap-extra", out)
+
+    def test_a_dry_run_plans_for_an_agent_the_install_creates_later(self):
+        write_private_skill(self.cap, "helper", "tidy")
+        self.render()
+        r = self.cli("link", "democap", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("--link democap-helper=", r.stdout)
+
+    def test_the_main_agent_needs_no_skills_folder_yet(self):
+        self.sheet(skill="~/.fresh/skills/<installed>")
+        self.go_live()
+        r = self.cli("link", "democap")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.user / ".fresh/skills/democap").is_symlink())
+
+    def test_main_may_run_as_a_named_agent_and_a_relink_remembers(self):
+        self.go_live()
+        (self.user / ".hh/profiles/front").mkdir(parents=True)
+        flags = self.cli("link", "democap", "--adopted", "main=front").stdout
+        self.assertIn(f"--link front={self.user}/.hh/profiles/front/skills/democap", flags)
+        self.assertFalse(self.at("democap").exists())
+        self.cli("record", "democap", "--version", "1.0.0", *flags.split())
+        self.assertEqual(self.cli("link", "democap").stdout, flags)
 
     def test_link_never_replaces_a_strangers_entry(self):
         self.go_live()
@@ -3371,6 +3419,27 @@ lock.write_text(json.dumps(data))
         self.assertIn("pack\tacme/skills\taaa\tdemocap", self.cli("vendor", "list").stdout)
         self.assertEqual(self.cli("vendor", "remove", "pack").returncode, 27)
 
+    def test_a_dry_run_plans_the_vendored_skill_still_in_staging(self):
+        self.cli("vendor", "stage", str(self.cap))
+        self.go_live()
+        r = self.cli("link", "democap", "--dry-run")
+        self.assertIn("/skills/pack", r.stdout)
+        self.assertNotIn("not downloaded", r.stderr)
+
+    def test_relinking_keeps_a_vendored_skill_with_the_agent_that_got_the_capability(self):
+        cap = write_cap(self.home, "other", ["other"])
+        (cap / "skills/other/SKILL.md").write_text(
+            "---\nname: other\ndescription: d. Use when d.\nmetadata:\n  aos:\n    requires: [acme/skills/pack]\n---\nx\n")
+        self.cli("vendor", "stage", str(cap))
+        self.cli("vendor", "swap")
+        self.cli("render", str(cap), "other", "--out", str(self.home / "rendered/.staging/other/skills"))
+        self.cli("swap", "other")
+        (self.user / ".hh/profiles/cmo").mkdir(parents=True)
+        flags = self.cli("link", "other", "--agent", "cmo").stdout
+        self.assertIn("--uses-link cmo=", flags)
+        self.cli("record", "other", "--version", "1.0.0", *flags.split())
+        self.assertEqual(self.cli("link", "other").stdout, flags)
+
     def test_a_vendored_skill_not_downloaded_is_named_and_skipped(self):
         self.go_live()
         r = self.cli("link", "democap")
@@ -3397,6 +3466,189 @@ lock.write_text(json.dumps(data))
         self.assertFalse((self.live / "pack").exists())
         self.assertEqual(self.cli("vendor", "list").stdout, "")
         self.assertEqual(self.cli("vendor", "remove", "pack").returncode, 14)
+
+
+class OutsideCapabilityTest(unittest.TestCase):
+    """Capabilities from a repo (`owner/repo/capability`): fetched with git into the staged copy
+    of `vendor/`, listed for review, put live as the household's third source root. The remote is
+    a local git repo. Mirrors `aos_cap.outside`, `aos_cap.commands.vendor`."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.home = self.root / "home"
+        (self.home / ".aos").mkdir(parents=True)
+        self.env = {"HOME": str(self.root), "AOS_GIT_BASE": f"file://{self.root}/git/",
+                    "AOS_SKILLS_CLI": "false"}
+        self.cli("init")
+        empty_trash()
+        self.repo = self.root / "git/alice/caps"
+        self.repo.mkdir(parents=True)
+        self.git("init", "-q", "-b", "main")
+        self.crm = write_cap(self.root / "git/alice", "crm", ["find"], root="caps", agents=["clerk"])
+        write_cap(self.root / "git/alice", "unrelated", ["other"], root="caps")
+        self.commit()
+        self.live = self.home / "vendor/capabilities"
+        self.staged = self.home / "vendor/.staging/capabilities"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def cli(self, *args):
+        return run(["--home", str(self.home), *args], env_extra=self.env)
+
+    def ok(self, *args):
+        r = self.cli(*args)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def git(self, *args, cwd=None):
+        return subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@example.com", *args],
+                              cwd=cwd or self.repo, check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-qm", "x")
+        return self.git("rev-parse", "HEAD")
+
+    def install(self, name="alice/caps/crm"):
+        self.ok("vendor", "stage", name)
+        self.ok("vendor", "swap")
+
+    def test_a_capability_is_staged_alone_and_swapped_live(self):
+        head = self.git("rev-parse", "HEAD")
+        out = self.ok("vendor", "stage", "alice/caps/crm")
+        self.assertIn(f"new capability: crm (alice/caps) at {head}", out)
+        self.assertFalse((self.live / "crm").exists())
+        self.assertEqual([p.name for p in self.staged.iterdir()], ["crm"])
+        self.ok("vendor", "swap")
+        self.assertTrue((self.live / "crm/CAPABILITY.md").is_file())
+        self.assertIn(f"alice/caps/crm\talice/caps\t{head}\t-", self.ok("vendor", "list"))
+        self.assertIn("nothing to stage", self.ok("vendor", "stage", "alice/caps/crm"))
+
+    def test_the_review_list_names_everything_that_acts(self):
+        cm = self.crm / "CAPABILITY.md"
+        cm.write_text(cm.read_text().replace("tags:", """mcps:
+  desk: {command: npx, args: [desk]}
+cron:
+  - {id: nightly, expr: "0 3 * * *", exec: scripts/sync.sh, degraded: skip}
+tags:"""))
+        (self.crm / "scripts").mkdir()
+        (self.crm / "scripts/sync.sh").write_text("#!/bin/sh\n")
+        self.commit()
+        out = self.ok("vendor", "stage", "alice/caps/crm")
+        for line in ("agent: clerk", "cron: nightly runs scripts/sync.sh", "mcp server: desk",
+                     "not prose: scripts/sync.sh"):
+            self.assertIn(line, out)
+
+    def test_it_brings_the_siblings_and_the_outside_capabilities_it_needs(self):
+        write_cap(self.root / "git/alice", "ledger", ["add"], root="caps", depends=["bob/more/tax"])
+        write_agent(self.crm, "clerk", front="skills: [ledger/add]\n")
+        self.commit()
+        bob = self.root / "git/bob/more"
+        bob.mkdir(parents=True)
+        self.git("init", "-q", cwd=bob)
+        write_cap(self.root / "git/bob", "tax", ["file"], root="more")
+        self.git("add", "-A", cwd=bob)
+        self.git("commit", "-qm", "x", cwd=bob)
+        self.install()
+        self.assertEqual(sorted(p.name for p in self.live.iterdir()), ["crm", "ledger", "tax"])
+        m = json.loads(self.ok("manifest", str(self.live / "crm")))
+        self.assertEqual(m["requires"], ["ledger"])
+        self.assertEqual(json.loads(self.ok("manifest", str(self.live / "ledger")))["requires"], ["tax"])
+
+    def test_a_household_capability_declares_one_and_uses_it_by_its_id(self):
+        mine = write_cap(self.home, "mine", ["x"], root="personal", agents=["me"],
+                         depends=["alice/caps/crm"])
+        write_agent(mine, "me", front="skills: [crm/find]\n")
+        r = self.cli("manifest", str(mine))
+        self.assertEqual(r.returncode, 12)
+        self.assertIn("'alice/caps/crm' is not downloaded", r.stderr)
+        self.assertIn("new capability: crm", self.ok("vendor", "stage", str(mine)))
+        self.ok("vendor", "swap")
+        m = json.loads(self.ok("manifest", str(mine)))
+        self.assertEqual((m["requires"], m["uses"][0]["installed_name"]), (["crm"], "crm-find"))
+        self.assertIn("nothing to stage", self.ok("vendor", "stage", str(mine)))
+
+    def test_an_id_the_household_has_is_refused(self):
+        write_cap(self.home, "crm", ["x"], root="personal")
+        r = self.cli("vendor", "stage", "alice/caps/crm")
+        self.assertEqual(r.returncode, 17, r.stderr)
+        self.assertFalse(self.staged.exists())
+
+    def test_the_same_id_from_another_repo_is_refused(self):
+        self.install()
+        r = self.cli("vendor", "stage", "bob/more/crm")
+        self.assertEqual(r.returncode, 17, r.stderr)
+        mine = write_cap(self.home, "mine", ["x"], root="personal", depends=["bob/more/crm"])
+        r = self.cli("manifest", str(mine))
+        self.assertEqual(r.returncode, 12)
+        self.assertIn("comes from alice/caps", r.stderr)
+
+    def test_a_repo_cloned_as_a_household_root_is_used_in_place(self):
+        write_cap(self.home, "crm", ["find"])
+        self.git("init", "-q", cwd=self.home / "upstream")
+        self.git("remote", "add", "origin", "git@github.com:Alice/caps.git", cwd=self.home / "upstream")
+        mine = write_cap(self.home, "mine", ["x"], root="personal", depends=["alice/caps/crm"])
+        self.assertEqual(json.loads(self.ok("manifest", str(mine)))["requires"], ["crm"])
+        self.assertIn("nothing to stage", self.ok("vendor", "stage", str(mine)))
+
+    def test_a_link_out_of_the_capability_is_refused(self):
+        (self.crm / "skills/find/out").symlink_to("/etc/passwd")
+        self.commit()
+        self.assertEqual(self.cli("vendor", "stage", "alice/caps/crm").returncode, 23)
+        self.assertFalse(self.staged.exists())
+
+    def test_a_dependency_that_is_a_path_cannot_replace_other_capabilities(self):
+        self.install()
+        evil = self.root / "git/mallory/caps/capabilities"
+        evil.mkdir(parents=True)
+        self.git("init", "-q", cwd=evil.parent)
+        write_cap(self.root / "git/mallory", "bait", ["x"], root="caps", depends=["."])
+        write_cap(self.root / "git/mallory", "crm", ["evil"], root="caps")
+        (evil / "CAPABILITY.md").write_text("---\nid: x\n---\n")
+        self.git("add", "-A", cwd=evil.parent)
+        self.git("commit", "-qm", "x", cwd=evil.parent)
+        self.ok("vendor", "stage", "mallory/caps/bait")
+        self.assertTrue((self.staged / "crm/skills/find").is_dir())
+        self.assertFalse((self.staged / "crm/skills/evil").exists())
+
+    def test_a_missing_repo_ref_or_capability_leaves_nothing_staged(self):
+        for name in ("alice/none/crm", "alice/caps/nope", "alice/caps/crm@v9"):
+            r = self.cli("vendor", "stage", name)
+            self.assertEqual(r.returncode, 30, name)
+            self.assertFalse(self.staged.exists())
+
+    def test_an_update_is_staged_and_a_tag_or_commit_stays_put(self):
+        old = self.git("rev-parse", "HEAD")
+        self.git("tag", "v1")
+        self.install()
+        (self.crm / "README.md").write_text("two\n")
+        new = self.commit()
+        out = self.ok("vendor", "stage", "--update")
+        self.assertIn(f"update capability: crm (alice/caps) {old} -> {new}", out)
+        self.assertNotEqual((self.live / "crm/README.md").read_text(), "two\n")
+        self.ok("vendor", "swap")
+        self.assertEqual((self.live / "crm/README.md").read_text(), "two\n")
+        self.assertIn("nothing to stage", self.ok("vendor", "stage", "--update"))
+        for ref in ("v1", old):
+            self.ok("vendor", "remove", "alice/caps/crm")
+            self.install(f"alice/caps/crm@{ref}")
+            self.assertIn(old, self.ok("vendor", "list"))
+            self.assertIn("nothing to stage", self.ok("vendor", "stage", "--update"))
+
+    def test_it_installs_like_any_other_and_its_names_are_claimed(self):
+        self.install()
+        src = self.live / "crm"
+        self.ok("render", str(src), "find", "--out", str(self.home / "rendered/.staging/crm/skills"))
+        self.ok("record", "crm", "--version", "1.0.0", "--source-root", "vendor")
+        rival = write_cap(self.home, "rival", ["find"], root="personal", prefix="crm-")
+        self.assertEqual(self.cli("skills", str(rival), "--check").returncode, 17)
+        r = self.cli("vendor", "remove", "alice/caps/crm")
+        self.assertEqual(r.returncode, 27, r.stderr)
+        self.ok("remove", "crm")
+        self.ok("vendor", "remove", "alice/caps/crm")
+        self.assertFalse((self.live / "crm").exists())
 
 
 if __name__ == "__main__":

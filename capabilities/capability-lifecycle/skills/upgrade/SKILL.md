@@ -20,12 +20,15 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
    branch, and say how to resume upstream updates
    (`git -C <aos_home>/upstream switch main`). A capability
    needs work when its manifest version (`aos-cap manifest`) ≠ its lockfile version.
-   Third-party skills come along: `aos-cap vendor stage --update` prints each new version.
-   Gate it — `diff -ruN <aos_home>/vendor/.agents/skills
-   <aos_home>/vendor/.staging/.agents/skills` — and ask even when the root MOD.md says auto-accept:
+   What comes from other repos comes along: `aos-cap vendor stage --update` prints each new
+   version. Skills and capabilities go live in one swap, so show both in one gate:
+   `diff -ruN` of `<aos_home>/vendor/.agents/skills` and of `<aos_home>/vendor/capabilities`,
+   each against its twin under `<aos_home>/vendor/.staging/`. Read it all per the `capability-lifecycle` skill's
+   `reference/outside.md`, step 2, and ask even when the root MOD.md says auto-accept:
    it is a stranger's text your agents will follow, and any script in it will run. Yes →
-   `aos-cap vendor swap`; no → `aos-cap vendor discard`. Links and records do not change.
-   Offline (exit 30) → say so and continue; a stale reference is never a blocker.
+   `aos-cap vendor swap`; no → `aos-cap vendor discard`. An updated capability is then one more
+   entry of step 3; for skills, links and records do not change. Exit 30 → say what could not
+   be reached (one dead repo stops every update) and continue; a stale reference is never a blocker.
 3. Per capability needing work:
    a. `aos-cap verify <id>` — two classes, two responses. *Artifact drift*
       (a render file's hash changed = the user's hand-edit) → fold each into

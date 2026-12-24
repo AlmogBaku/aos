@@ -56,7 +56,8 @@ its diff like any other change.
   (`metadata.aos.adapt: true`) or the MOD.md lists it: `adapt: [<skill-id>, agents/<agent-id>]`
   in the frontmatter, beside `answers`. The tool asks the harness for the edits in one call
   per unit and applies them to the `*.md` bodies. Read the result against the MOD.md: each
-  statement this unit acts on is there once and nothing else moved. Repair a miss in the
+  statement this unit acts on is there once and nothing else moved. A `skipped:` line names what
+  it left out and why: check the reason. Repair a miss in the
   staged body yourself, and weave by hand when `adapt` exits 29. Never touch frontmatter, scripts or the set of files:
   `aos-cap swap` compares the staged tree with its own render and refuses any other change
   (exit 28, naming each file).

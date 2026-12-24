@@ -16,9 +16,10 @@ from .errors import Exit, fail
 from .frontmatter import frontmatter, frontmatter_body, frontmatter_soft
 from .names import (
     declared_agent_ids, discovered_skills, effective_prefix, installed_name, name_errors,
-    resolve_capability,
+    household_of, resolve_capability,
 )
 from .mcps import mcp_rows
+from .outside import parse_repo_capability, same_repo, source_of
 from .vendor import parse_repo_skill
 
 
@@ -69,9 +70,18 @@ def validated_manifest(cap_dir: Path) -> dict:
     # this package's own, found by presence — one scan, in names.py, serves this check and
     # slot resolution alike.
     agent_names = {"main"} | declared_agent_ids(cap_dir)
+    dep_ids: set[str] = set()
     for dep in (depends.get("capabilities") or []):
-        dep_dir, _, _ = resolve_capability(str(dep), cap_dir)
-        if dep_dir is None:
+        full = parse_repo_capability(dep)
+        dep_ids.add(full["id"] if full else str(dep))
+        dep_dir, _, _ = resolve_capability(full["id"] if full else str(dep), cap_dir)
+        if full and dep_dir is None:
+            errs.append(f"depends.capabilities: '{dep}' is not downloaded "
+                        f"(`aos-cap vendor stage {cap_dir}`)")
+        elif full and household_of(cap_dir) and not same_repo(source_of(dep_dir), full["source"]):
+            errs.append(f"depends.capabilities: '{dep}': the household's '{full['id']}' comes "
+                        f"from {source_of(dep_dir) or dep_dir}")
+        elif dep_dir is None:
             errs.append(f"depends.capabilities: '{dep}' has no capabilities/{dep}/CAPABILITY.md "
                         f"in personal/ or upstream/")
     if not (cap_dir / "README.md").is_file():
@@ -154,8 +164,7 @@ def validated_manifest(cap_dir: Path) -> dict:
         for e in errs:
             print(f"aos-cap: manifest: {e}", file=sys.stderr)
         sys.exit(Exit.MANIFEST_INVALID)
-    requires = sorted({str(d) for d in (depends.get("capabilities") or [])}
-                      | {u["capability"] for u in uses} | mcp_caps)
+    requires = sorted(dep_ids | {u["capability"] for u in uses} | mcp_caps)
     return {**data, "skills": skills, "agents": agents, "uses": uses, "mcps": mcps,
             "vendored": vendored, "requires": requires}
 

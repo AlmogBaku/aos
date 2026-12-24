@@ -74,7 +74,7 @@ home: `--home`/`AOS_HOME`, else `~/aos` (not your home directory):
 ├── upstream/    # the kit clone — pristine; nothing personal ever lands here
 ├── personal/    # your ONE private repo: answers, private capabilities
 ├── rendered/    # every installed capability's render — build output, never committed
-├── vendor/      # third-party skills the kit references rather than ships (on demand)
+├── vendor/      # skills and capabilities from other people's repos (on demand)
 └── .aos/        # machine-local state: the lockfile, the harness record, the kb principal list
 ```
 
@@ -335,6 +335,10 @@ Anthropic's [`skill-creator`](https://github.com/anthropics/skills) under `vendo
 is exact. Any capability names such a skill as `owner/repo/skill`; it is pinned to a commit, and
 a download or an update waits for your yes. It's best-effort: no network, no `skill-creator`, no drama.
 
+A whole capability can come from another repo too: `install alice/caps/crm`. It can bring agents,
+jobs and a tool, so your agent fetches it, reads it, tells you what it does and what it can reach,
+and installs it only on your yes. Updates go through the same reading, as a diff.
+
 If a host feature is missing (no cron, no `uv`), the capability **degrades, declared**:
 cron jobs become invocable run-cards, tools fall back to prose procedures — each
 capability names its degraded modes up front. "Missing" means the *harness* can't express
@@ -373,7 +377,7 @@ is. When building reveals the spec is wrong, the spec gets fixed.
 | **base** | One KB instance == one git repo, registered in `kb-registry.yaml` |
 | **materialize** | The installer writing a capability's artifacts into your harness |
 | **render** | A capability's files with your `MOD.md` applied, at `rendered/<id>/` — staged, gated, then swapped live; your harness symlinks to it |
-| **vendor** | `~/aos/vendor` — third-party skills your capabilities name, pinned and updated behind a diff |
+| **vendor** | `~/aos/vendor` — skills and capabilities from other repos, pinned and updated behind a diff |
 | **context block** | A marked (`aos:<capability>:<block-id>@<version>`) passage aos maintains inside an agent's own file |
 | **cheat-sheet** | `capabilities/capability-lifecycle/skills/capability-lifecycle/reference/harness-<harness-runtime>.md` — the harness half of the mapping (frontmatter `mapping` + markdown), loaded per operation |
 | **lockfile** | `.aos/installs.lock.yaml` — the honest record of what was installed |

@@ -1,6 +1,6 @@
 ---
 id: capability-lifecycle
-version: 0.14.0
+version: 0.15.0
 tags: [infra]
 summary: The capability lifecycle as one capability — install, upgrade, remove, onboard, import, build, contribute, evolve, and review as skills for the front agent; the MOD.md overlay with its promote/retire exit side; the household layout with unversioned renders under rendered/ and symlink installs; the per-harness cheat-sheets; and the aos-cap tool that owns the lockfile and computes every skill's installed name.
 skill_prefix: capability-
@@ -177,7 +177,7 @@ and `<aos_home>/vendor` for third-party skills this capability references.
 
 `aos-cap show capability-lifecycle` → delete the ten skill symlinks and the
 `skill-creator` link, then send `rendered/capability-lifecycle/` to the OS trash → remove the
-`aos:capability-lifecycle:*` context blocks → `aos-cap vendor remove skill-creator` (refused while
-something else links it) → `uv tool uninstall aos-cap` → the lockfile entry is the last thing
-standing. Removing this capability last, after every other capability is removed, is the
+`aos:capability-lifecycle:*` context blocks → `aos-cap remove capability-lifecycle` (its lockfile
+entry) → `aos-cap vendor remove skill-creator` (refused while something else links it) →
+`uv tool uninstall aos-cap`, last. Removing this capability last, after every other capability is removed, is the
 only safe order — the other removals need its skills and its tool.

@@ -1,8 +1,8 @@
-"""Skills this household uses and does not own: `<aos_home>/vendor` as a skills.sh project.
+"""What this household uses and does not own. Capabilities: `outside.py`. Skills: `<aos_home>/vendor` as a skills.sh project.
 
 `.agents/skills/<name>/` holds each skill as its repo ships it, and `skills-lock.json` its repo,
 commit and content hash; both are written by the `skills` CLI, pinned here. Every change is made
-in `vendor/.staging/`, a copy of those two, and goes live only by `vendor swap`. Anything else
+in `vendor/.staging/`, a copy of `PARTS`, and goes live only by `vendor swap`. Anything else
 under `vendor/` is the user's own and is never touched."""
 
 import json
@@ -20,6 +20,8 @@ from .rendered import trash
 
 SKILLS_CLI = "npx -y skills@1.10.1"
 SKILLS, LOCK = Path(".agents/skills"), "skills-lock.json"
+CAPS, CAPS_LOCK = Path("capabilities"), "capabilities-lock.json"
+PARTS = (SKILLS, Path(LOCK), CAPS, Path(CAPS_LOCK))
 TIMEOUT = 300
 # owner/repo/skill, optionally at a branch or tag. A leading `-` or `.` would read as an
 # option or a path to the CLI.
@@ -75,23 +77,24 @@ def abandon(project: Path) -> None:
 
 
 def stage(home: Path) -> Path:
-    """A fresh `vendor/.staging/`: a copy of the live skills and their lock."""
+    """A fresh `vendor/.staging/`: a copy of what is live."""
     live, staged = vendor_dir(home), staging_dir(home)
     if staged.exists():
         trash(staged)
-    (live / SKILLS).mkdir(parents=True, exist_ok=True)      # the gate diffs against it
-    shutil.copytree(live / SKILLS, staged / SKILLS, symlinks=True)
-    if (live / LOCK).is_file():
-        shutil.copy2(live / LOCK, staged / LOCK)
+    for folder, lock in ((SKILLS, LOCK), (CAPS, CAPS_LOCK)):
+        (live / folder).mkdir(parents=True, exist_ok=True)      # the gate diffs against it
+        shutil.copytree(live / folder, staged / folder, symlinks=True)
+        if (live / lock).is_file():
+            shutil.copy2(live / lock, staged / lock)
     return staged
 
 
-def refuse_escapes(staged: Path) -> None:
+def refuse_escapes(staged: Path, *folders: Path) -> None:
     """A third party's symlink out of its own folder would hand an agent a file of the user's."""
-    for skill in sorted((staged / SKILLS).iterdir()):
-        for p in [skill, *skill.rglob("*")]:
-            if p.is_symlink() and (p == skill or not p.resolve().is_relative_to(skill.resolve())):
+    for folder in folders:
+        for p in [folder, *folder.rglob("*")]:
+            if p.is_symlink() and (p == folder or not p.resolve().is_relative_to(folder.resolve())):
                 target = os.readlink(p)
                 abandon(staged)
-                fail(Exit.STAGED_UNSAFE, f"{skill.name}: {p.relative_to(staged / SKILLS)} is a "
-                                         f"link out of the skill ({target}) — not staged")
+                fail(Exit.STAGED_UNSAFE, f"{p.relative_to(staged)} is a link out of "
+                                         f"'{folder.name}' ({target}) — not staged")

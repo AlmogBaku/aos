@@ -19,20 +19,20 @@ from ..manifest import skill_rows
 from ..mechanical import source_dir
 from ..rendered import check_id, live_dir
 from ..sheets import load_sheet, skill_place
-from ..vendor import vendor_dir, vendored_dir
+from ..vendor import SKILLS, staging_dir, vendor_dir, vendored_dir
 
 app = typer.Typer()
 
 
 def _placements(data: dict, rows: list[dict], live: Path, home: Path, entry: dict,
-                agent: Optional[str], adopted: dict[str, str]) -> list[tuple[str, str, Path]]:
+                agent: Optional[str], adopted: dict[str, str], dry_run: bool) -> list[tuple[str, str, Path]]:
     """[(flag, agent, render)] — root skills go to `agent` when given, else to the agents the
     lockfile says hold them, else to `main`."""
     held: dict[str, list[str]] = {}
     for record in (entry.get("links") or {}).values():
         held.setdefault(Path(link_target_of(record)).name, []).append(link_agent_of(record))
     names = {a["id"]: a["installed_name"] for a in data["agents"]}   # placement speaks in ids
-    unknown = sorted(set(adopted) - set(names.values()))
+    unknown = sorted(set(adopted) - set(names.values()) - {"main"})
     if unknown:
         fail(Exit.GENERIC, f"--adopted {unknown[0]}=…: this capability ships no such agent "
                            f"(it ships {', '.join(sorted(names.values())) or 'none'})")
@@ -40,15 +40,14 @@ def _placements(data: dict, rows: list[dict], live: Path, home: Path, entry: dic
     own = set(names.values())
     receivers = sorted({a for r in rows if "main" in r["agents"]
                         for a in held.get(r["installed_name"], [])} - own)
+    receivers = [agent] if agent else receivers or [adopted.get("main", "main")]
     out = []
     for r in rows:
         render = live / "skills" / r["installed_name"]
         for a in r["agents"]:
             if a == "main":
-                to = [agent] if agent else (
-                    sorted(set(held.get(r["installed_name"], [])) - own)
-                    or (receivers if receivers and "main" not in receivers else ["main"]))
-                out += [("--link", t, render) for t in to]
+                to = [] if agent else sorted(set(held.get(r["installed_name"], [])) - own)
+                out += [("--link", t, render) for t in to or receivers]
             elif agent is None:
                 out.append(("--link", names.get(a, a), render))
     if agent is None:
@@ -58,12 +57,12 @@ def _placements(data: dict, rows: list[dict], live: Path, home: Path, entry: dic
     for v in data["vendored"]:
         folder = vendored_dir(home, v["skill"])
         # An aid, never a gate: offline, the capability still installs without it.
-        if not folder.is_dir():
+        if not folder.is_dir() and not (dry_run and (staging_dir(home) / SKILLS / v["skill"]).is_dir()):
             print(f"not downloaded: {v['source']}/{v['skill']} — run `aos-cap vendor stage`",
                   file=sys.stderr)
             continue
-        out += [("--uses-link", agent if agent and a == "main" else names.get(a, a), folder)
-                for a in v["agents"] if agent is None or a == "main"]
+        out += [("--uses-link", t, folder) for a in v["agents"] if agent is None or a == "main"
+                for t in (receivers if a == "main" else [names.get(a, a)])]
     return out
 
 
@@ -77,7 +76,8 @@ def cmd_link(
                         "else")] = None,
     adopted: Annotated[Optional[list[str]], typer.Option(
         "--adopted", help="repeatable <installed-agent-name>=<agent>: this capability's agent "
-                          "runs as an agent the harness already had")] = None,
+                          "runs as an agent of another name; main=<agent> when the agent that "
+                          "gets the root skills is not the harness's default one")] = None,
     harness: Annotated[Optional[str], typer.Option(
         "--harness", help="harness runtime (default: the recorded harness)")] = None,
     dry_run: Annotated[bool, typer.Option(
@@ -98,17 +98,20 @@ def cmd_link(
 
     plan, taken = [], []
     for flag, to, render in _placements(data, rows, live, home, entry, agent,
-                                         dict(parse_agent_link("--adopted", a) for a in adopted or [])):
-        # Before `swap` the render is only staged; a dry run is the gate's plan.
-        if not render.is_dir() and not (dry_run and live in render.parents):
+                                         dict(parse_agent_link("--adopted", a) for a in adopted or []), dry_run):
+        # A dry run is the gate's plan: nothing is swapped live yet, no new agent is created.
+        if not render.is_dir() and not dry_run:
             fail(Exit.ARTIFACT_MISSING, f"{render} is not live — install or `swap` it first")
         path = skill_place(mapping, to, render.name)
         if path is None:
             print(f"by hand: {to} gets {render} ({flag} {to}=<path>)", file=sys.stderr)
             continue
-        if not path.parent.parent.is_dir():
-            fail(Exit.NO_ENTRY, f"{path.parent.parent} does not exist — create agent '{to}' first, "
-                                f"or name the agent it runs as: --adopted {to}=<agent>")
+        if to != "main" and not path.parent.parent.is_dir():
+            problem = (f"{path.parent.parent} does not exist — create agent '{to}' first, "
+                       f"or name the agent it runs as: --adopted {to}=<agent>")
+            if not dry_run:
+                fail(Exit.NO_ENTRY, problem)
+            print(problem, file=sys.stderr)
         target = link_target(path) if path.is_symlink() else None
         if target != str(render) and os.path.lexists(path) and not (
                 target and (str(path) in mine or live in Path(target).parents)):
@@ -123,7 +126,7 @@ def cmd_link(
         fail(Exit.LINK_OWNED, "one owner per link:\n  " + "\n  ".join(taken))
     for flag, to, path, render, target in plan:
         if not dry_run and target != str(render):
-            path.parent.mkdir(exist_ok=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             if target is not None:
                 path.unlink()
             path.symlink_to(render)

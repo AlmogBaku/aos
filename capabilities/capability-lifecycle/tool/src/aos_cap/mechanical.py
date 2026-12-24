@@ -19,7 +19,7 @@ from typing import Optional
 
 import yaml
 
-from .constants import LOCK_REL
+from .constants import LOCK_REL, SOURCE_ROOTS
 from .errors import Exit, fail
 from .frontmatter import frontmatter_soft
 from .lockfile import load_lock, sha256
@@ -183,11 +183,11 @@ def split(path: Path) -> tuple[str, str]:
 
 
 def source_dir(home: Path, cap_id: str, root: Optional[str] = None) -> Optional[Path]:
-    """The capability's source: `root` when given, else the recorded root, `personal/`,
-    `upstream/`."""
+    """The capability's source: `root` when given, else the recorded root, then the
+    source roots in order."""
     if root is None and (home / LOCK_REL).is_file():
         root = (load_lock(home)["installs"].get(cap_id) or {}).get("source_root")
-    for root in (root, "personal", "upstream"):
+    for root in (root, *SOURCE_ROOTS):
         d = home / str(root) / "capabilities" / cap_id
         if root and (d / "CAPABILITY.md").is_file():
             return d.resolve()

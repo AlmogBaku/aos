@@ -3,7 +3,7 @@ harness: claude-code
 status: research-drafted
 source: "code.claude.com/docs; <DATE> research"
 rules:
-  - the scheduler fires only while the REPL is idle; cron jobs restore on --resume/--continue, not on cold start; one-shot jobs whose time has passed are not restored on resume
+  - the scheduler fires only while the REPL is idle; cron jobs restore on --resume/--continue, not on cold start; one-shot jobs whose time has passed are not restored on resume — except under harness-gw's acp runtime (the tool list has mcp__harness-gw__create_schedule), where the gateway keeps each schedule and fires it while the gateway runs
 files: [CLAUDE.md, AGENTS.md, skills/*/SKILL.md, agents/*.md, commands/*.md, settings.json,
         settings.local.json, .mcp.json, plugins/]
 mapping:
@@ -17,11 +17,11 @@ mapping:
     primitive: Agent Skills folder — a symlink to the render in <KIT>/tests/.sandbox/aos-home/rendered
     where: {main: ~/.claude/skills/<installed-name>, project: <project>/.claude/skills/<installed-name>}
   cron:
-    primitive: CronCreate tool — 5-field cron, local timezone; restores on --resume/--continue not on cold start
-    where: .claude/scheduled_tasks.json
-    create: "CronCreate(cron_expression='<expr>', prompt='<prompt>', recurring=<bool>)"
-    unverified: [persistence semantics, 7-day recurring expiry, Desktop scheduled tasks path]
-    note: "research <DATE>: no durable parameter; tasks restore on --resume/--continue; one-shot jobs whose time has passed are not restored on resume; backgrounding carries /loop tasks into a bg session; .claude/scheduled_tasks.json documented only with feature-flag fetching off; Desktop scheduled tasks and cloud routines exist for unattended runs (code.claude.com/docs/en/scheduled-tasks)"
+    primitive: "under harness-gw's acp runtime: the gateway's schedule tool mcp__harness-gw__create_schedule — 5-field cron, IANA timezone, a new titled Session per run; elsewhere: CronCreate tool — 5-field cron, local timezone; restores on --resume/--continue not on cold start"
+    where: "the gateway's tool: the Agent's Sandbox (annotation harness-gw.dev/schedules); CronCreate: .claude/scheduled_tasks.json"
+    create: "when the tool list has mcp__harness-gw__create_schedule: create_schedule(cron='<expr>', timezone='<timezone>', title='aos:<capability>:<cron-id>', prompt='<prompt>'[, agent='<installed agent name>']); else CronCreate(cron_expression='<expr>', prompt='<prompt>', recurring=<bool>)"
+    unverified: [CronCreate persistence semantics, 7-day recurring expiry, Desktop scheduled tasks path]
+    note: "harness-gw run <DATE>: work-tracker installed through this sheet on a k3d Agent; the gateway fired nightly-steward at 09:26 UTC and opened `aos:work-tracker:nightly-steward · <DATE> 09:26`, which ran as wt-steward and reported. CronCreate, research <DATE>: no durable parameter; tasks restore on --resume/--continue; one-shot jobs whose time has passed are not restored on resume; backgrounding carries /loop tasks into a bg session; .claude/scheduled_tasks.json documented only with feature-flag fetching off; Desktop scheduled tasks and cloud routines exist for unattended runs (code.claude.com/docs/en/scheduled-tasks)"
   context_block:
     primitive: CLAUDE.md (user or project scope) or AGENTS.md — auto-loaded every session
     where: {user: ~/.claude/CLAUDE.md, project: <project>/CLAUDE.md}
@@ -39,8 +39,9 @@ mapping:
     check: /hooks in-session or claude --debug
     revoke: remove the entry from settings.json
   session:
-    support: unknown
-    note: "research <DATE>: open via `claude --bg --name <title> <prompt>` (listed in the resume picker as bg; full id via `claude agents --json`); continue via `claude -p --resume <session_id> <prompt>`; `claude -p` sessions are hidden from the picker — not template-shaped yet (code.claude.com/docs/en/sessions, /agent-view, /headless)"
+    support: via
+    via: "harness-gw's acp runtime: the agent calls mcp__harness-gw__open_session(title, prompt, agent?) itself; aos-session has no command template here and exits 4"
+    note: "harness-gw run <DATE> (the gateway's own live check, not an aos install): open_session opened a titled Session as a named custom agent, and it answered. Outside harness-gw, research <DATE>: open via `claude --bg --name <title> <prompt>` (listed in the resume picker as bg; full id via `claude agents --json`); continue via `claude -p --resume <session_id> <prompt>`; `claude -p` sessions are hidden from the picker — not template-shaped yet (code.claude.com/docs/en/sessions, /agent-view, /headless)"
   mcp:
     support: unknown
     note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
@@ -83,7 +84,8 @@ Claude Code (Anthropic's CLI/desktop/IDE coding agent). The aos half is the
 half.
 
 > [!WARNING]
-> Research-drafted: no aos e2e install has run on this harness yet (ARCHITECTURE §5.3).
+> Research-drafted: outside harness-gw's acp runtime, no aos e2e install has run on this
+> harness yet (ARCHITECTURE §5.3).
 > Verify each mapping against the running build during install, and fix-and-PR anything that
 > turned out wrong. Claude Code ships frequently, so treat a mapping that disagrees with
 > what you observe as the sheet being stale, not the harness being wrong.
@@ -100,6 +102,13 @@ mark any cron job needing long-term persistence as unverified in the install sum
 ask the user to confirm. Backgrounding carries `/loop` tasks into the background session.
 For a guarantee stronger than idle-REPL, use Desktop scheduled tasks or cloud routines
 (`code.claude.com/docs/en/scheduled-tasks`).
+
+The exception is harness-gw's `acp` runtime, where this Claude Code runs as one Agent of the
+gateway and the Session's tool list has `mcp__harness-gw__create_schedule`. There the gateway
+keeps each schedule on the Agent and, at each time, opens a new Session titled with the
+schedule's title and the run's local date and time, and sends the prompt. It fires while the
+gateway runs, whether or not anyone has the Agent open; a time the gateway was down for is
+skipped, not made up. Use it, not `CronCreate`, whenever it is listed.
 
 
 ## Primitive mapping
@@ -152,7 +161,17 @@ session; `/context` shows what is loaded now.
    `name` + `description` (+ `tools` to restrict), and the agent's prompt body from
    `agents/<name>/*.md`. `workspace: shared` ⇒ no new agent; fold into the main
    conversation.
-4. **Cron jobs — wire them with Rule zero's caveats.** `CronCreate` per `mapping.cron.create`
+4. **Cron jobs — on harness-gw, the gateway's schedule tool.** When the tool list has
+   `mcp__harness-gw__create_schedule`, call it per `mapping.cron.create`: the manifest's
+   `expr:`, the household's `timezone` answer, the job's name `aos:<capability>:<cron-id>` as
+   the title, the prompt from `prompt_ref` (at most 4000 characters), and, for an entry whose
+   `agent:` is a custom agent this install wrote, that agent's name. Check `list_schedules`
+   first: a schedule with that title is this job already — adopt it, never add a second.
+   Record the schedule id the tool answers in the lockfile so `remove` can delete it. Tell the
+   user that each run is a new Session in the Agent's Session list, titled with the job's name
+   and the run's date and time, and that a run the gateway was down for is skipped. An
+   exec-type entry has no form here: every run is a model turn, so take its declared degrade.
+   **Elsewhere, wire them with Rule zero's caveats.** `CronCreate` per `mapping.cron.create`
    with the manifest's cron expression (`expr:`), the prompt from `prompt_ref`, and
    `recurring: true` for recurring jobs. Record the returned job id in the lockfile so
    `remove` can `CronDelete` it. Tell the user what they cannot see: the job only fires while
@@ -187,6 +206,8 @@ related edits rather than dribbling them.
 - **Available skills:** `~/.claude/skills/`, `<project>/.claude/skills/`, and installed
   plugins. Plugin skills appear namespaced (`plugin:skill`).
 - **Agents:** `ls ~/.claude/agents/`. No in-session listing verb.
+- **Schedules:** on harness-gw, `mcp__harness-gw__list_schedules` lists the Agent's
+  schedules with their ids and next runs; elsewhere `CronList`.
 - **Settings in effect:** `~/.claude/settings.json` merged with `settings.local.json`
   merged with project settings; the local file wins. Read all three before concluding a key
   is unset.
@@ -216,9 +237,10 @@ Walk `aos-cap show <id>` backwards; nothing here is inferred from the filesystem
    merely referenced.
 3. Remove context blocks by their marker pair, leaving surrounding text untouched.
 4. Uninstall the tool if the capability installed one: `uv tool uninstall <package>`.
-5. `CronDelete` each job id the lockfile records. A job that is already gone (one-shot
-   whose time passed, cold-start loss) is not drift — say so rather than reporting a
-   deletion that did not happen.
+5. Delete each job the lockfile records: a gateway schedule with
+   `mcp__harness-gw__delete_schedule(id)`, a `CronCreate` job with `CronDelete`. A job that
+   is already gone (one-shot whose time passed, cold-start loss, a schedule someone deleted)
+   is not drift — say so rather than reporting a deletion that did not happen.
 6. **Last, once nothing else needs to read it**: the render, `<KIT>/tests/.sandbox/aos-home/rendered/<id>/`,
    goes to the OS trash once its links are gone (`gio trash` / `trash-put`, never `rm -rf`) — never anything under `personal/`, which holds the MOD and, for the user's
    own package, its source — and then the lockfile entry
@@ -246,7 +268,11 @@ before relying on them.
 - **`mapping.agent` skill scoping**: tool restriction (`tools:`) is confirmed; per-agent
   skill scoping is unverified — do not promise it for safety until confirmed.
 - **`mapping.session`**: `/branch` is a conversation copy — same cwd, same skills, a new
-  session id — which is what capability-build wants.
+  session id — which is what capability-build wants. To open a new titled Session for the
+  person, as `aos-session` does on other harnesses, call `mcp__harness-gw__open_session` under
+  harness-gw: it opens the Session on this Agent, as the named custom agent when given, and
+  runs its first turn at once. Outside harness-gw there is no such path; `aos-session` exits 4
+  here either way, so a caller takes its declared fallback when the tool is not listed.
 - **The diff gate is native**: every write is shown for approval — batch related edits.
 - **Two scopes, one namespace** (`mapping.skill`): a user-scope and a project-scope skill
   with the same name collide; the name gate checks both plus installed plugins.

@@ -8,8 +8,10 @@ from here, so changing a value changes what CI enforces."""
 import re
 from pathlib import Path
 
-VERSION = "0.14.0"                       # tracks the capability-lifecycle version
+VERSION = "0.15.0"                       # tracks the capability-lifecycle version
 LOCK_REL = Path(".aos") / "installs.lock.yaml"
+# Where a household keeps capability sources (`<root>/capabilities/<id>`), in lookup order.
+SOURCE_ROOTS = ("personal", "upstream", "vendor")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 CRON5 = re.compile(r"^\S+\s+\S+\s+\S+\s+\S+\s+\S+$")
 

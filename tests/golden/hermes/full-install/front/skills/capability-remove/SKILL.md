@@ -8,7 +8,7 @@ description: Removes an installed aos capability exactly, walking its lockfile e
   is capability-evolve — and not to retire something upstream, which is capability-contribute.
 metadata:
   aos:
-    origin: capability-lifecycle@0.12.0
+    origin: capability-lifecycle@0.15.0
 ---
 # capability-remove
 
@@ -41,9 +41,12 @@ contract, and the Experience rules.
    `MOD.md` — recoverable from the trash) → marker blocks → config keys → `.env` lines (ask
    first) → agents this capability created and nothing else uses (never an adopted one —
    contract) → scripts/hooks (revoke each hook's consent record first) →
-   its tool (`uv tool uninstall`). A recorded link into `<KIT>/tests/.sandbox/aos-home/vendor` is a referenced
-   third-party skill: unlink it, and offer to drop the vendor clone only if no other entry
-   links into it.
+   its tool (`uv tool uninstall`). A recorded link into `<KIT>/tests/.sandbox/aos-home/vendor` is a
+   third-party skill: unlink it, and once this entry is gone offer `aos-cap vendor remove <skill>`
+   when `aos-cap vendor list` shows nobody using it — but first, for each installed capability
+   whose manifest `vendored` names that skill, run `aos-cap link <that id>` and re-`record` it: two
+   capabilities share one link, and only the first records it. A capability with source root `vendor` →
+   offer `aos-cap vendor remove <owner>/<repo>/<capability>` the same way.
    **Its machine-local state under `<KIT>/tests/.sandbox/aos-home/.aos/` is not in the lockfile, so nothing walks
    it backwards** — removing kb leaves `kb-principal.yml` and `kb-registry.yaml` behind.
    Offer to delete them, and say what each is: the principal list (who authors writes on

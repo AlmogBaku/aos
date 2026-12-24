@@ -190,4 +190,4 @@ It knows nothing about aos, so this file owns everything above: installed names 
 prefix, the uniqueness gate, action-vs-role naming, the entry-skill rule, skill
 scoping, `{{mod}}` slots, and the overlay family. **Where the two disagree about a name,
 this file wins** — aos installed names are computed, not chosen. If `skill-creator` is
-absent (no network, no plugin mechanism), nothing here changes; it is an aid, not a gate.
+absent (no network, no Node), nothing here changes; it is an aid, not a gate.

@@ -11,7 +11,9 @@ description: Evolves a capability's SHIPPED SOURCE — for everyone, not one use
   build — that's capability-build.
 metadata:
   aos:
-    origin: capability-lifecycle@0.12.0
+    requires:
+    - anthropics/skills/skill-creator
+    origin: capability-lifecycle@0.15.0
 ---
 # capability-contribute
 

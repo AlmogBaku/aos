@@ -14,12 +14,12 @@ uvx --from <aos_home>/upstream/capabilities/capability-lifecycle/tool aos-cap --
 Verbs: `manifest <dir>` · `skills <dir> [--check] [--harness-skills DIR]× [--json]` ·
 `agents <dir> [--check] [--json]` · `mcps <dir> [--json]` ·
 `render <dir> <skill-id> --out DIR [--force] [--harness <runtime>]` · `init` ·
-`record <cap> --version … --source-root upstream|personal|<org> --artifact …× --link <agent>=<path>× --uses-link <agent>=<path>× --job …× --config-key …× --env-line …× --script …×` ·
+`record <cap> --version … --source-root upstream|personal|vendor --artifact …× --link <agent>=<path>× --uses-link <agent>=<path>× --job …× --config-key …× --env-line …× --script …×` ·
 `rehash <cap>` (refresh recorded hashes in place) · `verify [<cap>]` · `show <cap> [--agent <agent>]` ·
 `list` · `remove <cap>` · `harness set <runtime> [--source PATH] [--sheet PATH]` · `harness show` ·
-`adapt <cap> [--harness <runtime>]` · `swap <cap>` · `discard <cap>` ·
+`adapt <cap>` · `swap <cap>` · `discard <cap>` ·
 `link <cap> [--agent <agent>] [--adopted <name>=<agent>]× [--harness <runtime>] [--dry-run]` ·
-`vendor stage <dir>|--update` · `vendor swap` · `vendor discard` · `vendor list` · `vendor remove <skill>`. Household discovery: `--home` > `$AOS_HOME` > `~/aos`. Exit codes: 0 ok · 1 generic (init over an existing lockfile) · 12 manifest
+`vendor stage <owner>/<repo>/<capability>[@<tag>]|<dir>|--update` · `vendor swap` · `vendor discard` · `vendor list` · `vendor remove <skill>|<owner>/<repo>/<capability>`. Household discovery: `--home` > `$AOS_HOME` > `~/aos`. Exit codes: 0 ok · 1 generic (init over an existing lockfile) · 12 manifest
 invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing / not a symlink ·
 17 skill- or agent-name collision · 18 unresolvable `{{skill:}}`/`{{agent:}}`/`{{tool:}}` slot ·
 19 a link another entry already records · 20 no harness recorded (or none known for a `{{tool:}}` slot) · 21 not a capability id,
@@ -91,9 +91,9 @@ The first two sources need a household. It resolves from `--home`, `$AOS_HOME`, 
 named in capitals. "Clean" against two of three sources is not clean, so pass `--home` and
 the harness's skills dirs explicitly.
 
-## Third-party skills — `vendor`
+## From other repos — `vendor`
 
-`<aos_home>/vendor` is a [skills.sh](https://skills.sh) project: `.agents/skills/<name>/` plus
+For skills, `<aos_home>/vendor` is a [skills.sh](https://skills.sh) project: `.agents/skills/<name>/` plus
 `skills-lock.json` (repo, commit, content hash). The CLI is pinned in the tool
 (`npx -y skills@1.10.1`; `AOS_SKILLS_CLI` replaces it) and runs with telemetry off. The manifest
 JSON's `vendored` rows come from `<owner>/<repo>/<skill>[@<tag>]` lines in an agent's `skills:` and in a
@@ -101,6 +101,13 @@ skill's `metadata.aos.requires`. `vendor stage <dir>` adds what is missing and `
 --update` updates everything, both in `vendor/.staging/`; `vendor swap` puts it live. A skill
 holding a symlink out of its own folder is refused (**23**), a second repo for a name in use too
 (**17**). `vendor remove` refuses a skill a recorded link targets (**27**).
+
+Capabilities use the same `stage` → `swap`, fetched with `git` from GitHub (`AOS_GIT_BASE` replaces
+`https://github.com/`): `capabilities/<id>/` of the repo becomes `vendor/capabilities/<id>/`, with
+repo, ref and commit in `capabilities-lock.json`. `<ref>` is a branch, a tag or a full commit; none
+means the default branch. `stage` also brings what the capability needs and the household lacks,
+and prints everything in it that acts. An id the household already has is refused (**17**), and
+`vendor remove` refuses an installed one (**27**).
 
 ## Agent names — the same identity, one directory over
 

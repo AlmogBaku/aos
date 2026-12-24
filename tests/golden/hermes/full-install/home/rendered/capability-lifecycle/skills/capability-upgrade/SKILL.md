@@ -9,7 +9,7 @@ description: Upgrades installed aos capabilities by folding the user's uncapture
   personalization rather than adding any.
 metadata:
   aos:
-    origin: capability-lifecycle@0.12.0
+    origin: capability-lifecycle@0.15.0
 ---
 # capability-upgrade
 
@@ -28,9 +28,15 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
    branch, and say how to resume upstream updates
    (`git -C <KIT>/tests/.sandbox/aos-home/upstream switch main`). A capability
    needs work when its manifest version (`aos-cap manifest`) ≠ its lockfile version.
-   Referenced third-party skills come along: for each recorded link into
-   `<KIT>/tests/.sandbox/aos-home/vendor`, `git -C <vendor-clone> pull --ff-only` (or the harness's plugin update), then re-`record` so the hashes match.
-   Offline or a dirty clone → say so and continue; a stale reference is never a blocker.
+   What comes from other repos comes along: `aos-cap vendor stage --update` prints each new
+   version. Skills and capabilities go live in one swap, so show both in one gate:
+   `diff -ruN` of `<KIT>/tests/.sandbox/aos-home/vendor/.agents/skills` and of `<KIT>/tests/.sandbox/aos-home/vendor/capabilities`,
+   each against its twin under `<KIT>/tests/.sandbox/aos-home/vendor/.staging/`. Read it all per the `capability-lifecycle` skill's
+   `reference/outside.md`, step 2, and ask even when the root MOD.md says auto-accept:
+   it is a stranger's text your agents will follow, and any script in it will run. Yes →
+   `aos-cap vendor swap`; no → `aos-cap vendor discard`. An updated capability is then one more
+   entry of step 3; for skills, links and records do not change. Exit 30 → say what could not
+   be reached (one dead repo stops every update) and continue; a stale reference is never a blocker.
 3. Per capability needing work:
    a. `aos-cap verify <id>` — two classes, two responses. *Artifact drift*
       (a render file's hash changed = the user's hand-edit) → fold each into
