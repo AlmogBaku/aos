@@ -11,8 +11,8 @@ the overlay doctrine, and the Experience rules. Then:
 1. Resolve the capability dir across the household — `personal/capabilities/<id>`
    first, then `upstream/capabilities/<id>`, counting a directory as a source **only if it
    holds a `CAPABILITY.md`** (a MOD-only directory is the user's overlay at its mirrored
-   path, not a package); both are real packages → say so loudly and ask which
-   (never silently prefer). Then `aos-cap manifest <dir>` → validated JSON. Validation
+   path, not a package); both are real packages → say so loudly and stop
+   until the user keeps one: the tool always takes `personal/`. Then `aos-cap manifest <dir>` → validated JSON. Validation
    failure → show the tool's error, offer fix-or-report; never improvise a parse.
    Then hold the briefing to the declarations: it may say *how* to wire things, never
    *where* — a briefing that places something the manifest does not declare ("a dedicated
@@ -73,7 +73,7 @@ the overlay doctrine, and the Experience rules. Then:
    `rendered/.staging/<id>/`, nothing live yet, plus the exact native command plan —
    agents (an existing one is adopted only on positive evidence it is this capability's,
    never re-created; none → stop and ask — contract), skill and `uses` symlinks (`aos-cap link <id> --dry-run` prints them; exit 19 → a
-   path another entry or a stranger holds, stop; exit 14 → an agent the plan creates first, or an adopted one: `--adopted <installed name>=<agent>`;
+   path another entry or a stranger holds, stop; `does not exist` → an agent the plan creates first, or an adopted one: `--adopted <installed name>=<agent>`;
    `by hand:` → place that one per the cheat-sheet; container
    harness → verify the `<aos_home>/rendered` mount per the cheat-sheet), cron jobs
    (`aos:<cap>:<cron-id>`, single-owner check first), context blocks (markers), MCP servers (`aos-cap mcps <dir>` → each listed agent, per

@@ -11,7 +11,6 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Optional
 
 from .constants import ONE_SHOT_KEY
 from .errors import Exit, fail
@@ -44,9 +43,9 @@ class Unusable(Exception):
     """The harness failed, or answered with something that cannot be applied."""
 
 
-def one_shot(home: Path, cap_dir: Path, runtime: Optional[str]) -> tuple[list[str], dict]:
+def one_shot(home: Path, cap_dir: Path) -> tuple[list[str], dict]:
     """(command, environment) of the harness's one-shot call."""
-    sheet, mapping = load_sheet(home, cap_dir, runtime, "adapt runs the harness")
+    sheet, mapping = load_sheet(home, cap_dir, None, "adapt runs the harness")
     row = mapping.get("one_shot") or {}
     command = shlex.split(str(row.get(ONE_SHOT_KEY) or ""))
     if not command:

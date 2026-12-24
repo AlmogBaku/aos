@@ -17,7 +17,7 @@ Verbs: `manifest <dir>` · `skills <dir> [--check] [--harness-skills DIR]× [--j
 `record <cap> --version … --source-root upstream|personal|vendor --artifact …× --link <agent>=<path>× --uses-link <agent>=<path>× --job …× --config-key …× --env-line …× --script …×` ·
 `rehash <cap>` (refresh recorded hashes in place) · `verify [<cap>]` · `show <cap> [--agent <agent>]` ·
 `list` · `remove <cap>` · `harness set <runtime> [--source PATH] [--sheet PATH]` · `harness show` ·
-`adapt <cap> [--harness <runtime>]` · `swap <cap>` · `discard <cap>` ·
+`adapt <cap>` · `swap <cap>` · `discard <cap>` ·
 `link <cap> [--agent <agent>] [--adopted <name>=<agent>]× [--harness <runtime>] [--dry-run]` ·
 `vendor stage <owner>/<repo>/<capability>[@<tag>]|<dir>|--update` · `vendor swap` · `vendor discard` · `vendor list` · `vendor remove <skill>|<owner>/<repo>/<capability>`. Household discovery: `--home` > `$AOS_HOME` > `~/aos`. Exit codes: 0 ok · 1 generic (init over an existing lockfile) · 12 manifest
 invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing / not a symlink ·

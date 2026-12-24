@@ -2881,6 +2881,15 @@ class AdaptTest(unittest.TestCase):
                 self.assertIn("adapt: weave", r.stdout)
                 self.assertNotIn("woven", self.sort_md().read_text())
 
+    def test_rehash_never_pairs_newer_source_with_the_live_text(self):
+        cap = self.installed()
+        mf = cap / "CAPABILITY.md"
+        mf.write_text(mf.read_text().replace("1.0.0", "1.1.0"))
+        (cap / "skills/sort/SKILL.md").write_text((cap / "skills/sort/SKILL.md").read_text() + "new upstream line\n")
+        self.assertEqual(self.cli("rehash", "democap").returncode, 0)
+        self.assertIn("adapt: weave", self.render(cap).stdout)
+        self.assertIn("new upstream line", self.sort_md().read_text())
+
     def test_rehash_after_an_evolve_records_the_new_input(self):
         cap = self.installed()
         self.mod("---\nanswers: {}\n---\nBe brief.\n")
@@ -3171,6 +3180,31 @@ class SheetCommandTest(unittest.TestCase):
         self.assertEqual(r.stdout.split(), flags)
         self.assertFalse(self.at("democap-sort").exists())
 
+    def test_a_new_root_skill_reaches_every_agent_that_holds_the_others(self):
+        self.go_live()
+        (self.user / ".hh/profiles/cmo").mkdir(parents=True)
+        flags = self.cli("link", "democap").stdout.split() + self.cli("link", "democap", "--agent", "cmo").stdout.split()
+        self.cli("record", "democap", "--version", "1.0.0", *flags)
+        (self.cap / "skills/extra").mkdir()
+        (self.cap / "skills/extra/SKILL.md").write_text(SKILL_MD.format(name="extra"))
+        out = self.cli("link", "democap", "--dry-run").stdout
+        self.assertIn(f"--link main={self.at('democap-extra')}", out)
+        self.assertIn(f"--link cmo={self.user}/.hh/profiles/cmo/skills/democap-extra", out)
+
+    def test_a_dry_run_plans_for_an_agent_the_install_creates_later(self):
+        write_private_skill(self.cap, "helper", "tidy")
+        self.render()
+        r = self.cli("link", "democap", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("--link democap-helper=", r.stdout)
+
+    def test_the_main_agent_needs_no_skills_folder_yet(self):
+        self.sheet(skill="~/.fresh/skills/<installed>")
+        self.go_live()
+        r = self.cli("link", "democap")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.user / ".fresh/skills/democap").is_symlink())
+
     def test_link_never_replaces_a_strangers_entry(self):
         self.go_live()
         self.at("democap-sort").mkdir(parents=True)
@@ -3371,6 +3405,27 @@ lock.write_text(json.dumps(data))
         self.assertIn("pack\tacme/skills\taaa\tdemocap", self.cli("vendor", "list").stdout)
         self.assertEqual(self.cli("vendor", "remove", "pack").returncode, 27)
 
+    def test_a_dry_run_plans_the_vendored_skill_still_in_staging(self):
+        self.cli("vendor", "stage", str(self.cap))
+        self.go_live()
+        r = self.cli("link", "democap", "--dry-run")
+        self.assertIn("/skills/pack", r.stdout)
+        self.assertNotIn("not downloaded", r.stderr)
+
+    def test_relinking_keeps_a_vendored_skill_with_the_agent_that_got_the_capability(self):
+        cap = write_cap(self.home, "other", ["other"])
+        (cap / "skills/other/SKILL.md").write_text(
+            "---\nname: other\ndescription: d. Use when d.\nmetadata:\n  aos:\n    requires: [acme/skills/pack]\n---\nx\n")
+        self.cli("vendor", "stage", str(cap))
+        self.cli("vendor", "swap")
+        self.cli("render", str(cap), "other", "--out", str(self.home / "rendered/.staging/other/skills"))
+        self.cli("swap", "other")
+        (self.user / ".hh/profiles/cmo").mkdir(parents=True)
+        flags = self.cli("link", "other", "--agent", "cmo").stdout
+        self.assertIn("--uses-link cmo=", flags)
+        self.cli("record", "other", "--version", "1.0.0", *flags.split())
+        self.assertEqual(self.cli("link", "other").stdout, flags)
+
     def test_a_vendored_skill_not_downloaded_is_named_and_skipped(self):
         self.go_live()
         r = self.cli("link", "democap")
@@ -3529,6 +3584,20 @@ tags:"""))
         self.commit()
         self.assertEqual(self.cli("vendor", "stage", "alice/caps/crm").returncode, 23)
         self.assertFalse(self.staged.exists())
+
+    def test_a_dependency_that_is_a_path_cannot_replace_other_capabilities(self):
+        self.install()
+        evil = self.root / "git/mallory/caps/capabilities"
+        evil.mkdir(parents=True)
+        self.git("init", "-q", cwd=evil.parent)
+        write_cap(self.root / "git/mallory", "bait", ["x"], root="caps", depends=["."])
+        write_cap(self.root / "git/mallory", "crm", ["evil"], root="caps")
+        (evil / "CAPABILITY.md").write_text("---\nid: x\n---\n")
+        self.git("add", "-A", cwd=evil.parent)
+        self.git("commit", "-qm", "x", cwd=evil.parent)
+        self.ok("vendor", "stage", "mallory/caps/bait")
+        self.assertTrue((self.staged / "crm/skills/find").is_dir())
+        self.assertFalse((self.staged / "crm/skills/evil").exists())
 
     def test_a_missing_repo_ref_or_capability_leaves_nothing_staged(self):
         for name in ("alice/none/crm", "alice/caps/nope", "alice/caps/crm@v9"):

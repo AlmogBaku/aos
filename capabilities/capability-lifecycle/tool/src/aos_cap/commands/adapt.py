@@ -5,7 +5,7 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 
@@ -23,8 +23,6 @@ app = typer.Typer()
 def cmd_adapt(
     ctx: typer.Context,
     capability: Annotated[str, typer.Argument(help="capability id, staged by `render`")],
-    harness: Annotated[Optional[str], typer.Option(
-        "--harness", help="harness runtime to ask (default: the recorded harness)")] = None,
 ) -> None:
     home = find_home(ctx.obj)
     check_id(capability)
@@ -40,7 +38,7 @@ def cmd_adapt(
         for unit in sorted(u for u in package.adapted if (staged / u).is_dir()):
             plain = Path(tmp) / unit
             plain.parent.mkdir(exist_ok=True)
-            package.write(unit, plain, harness)
+            package.write(unit, plain)
             if not same_tree(plain, staged / unit) or package.reuse(unit, plain):
                 print(f"{capability}:{unit}: already adapted")
             elif not package.mod.body:
@@ -49,7 +47,7 @@ def cmd_adapt(
                 todo.append(unit)
     if not todo:
         return
-    command, env = one_shot(home, source, harness)
+    command, env = one_shot(home, source)
 
     def ask(unit: str):
         try:

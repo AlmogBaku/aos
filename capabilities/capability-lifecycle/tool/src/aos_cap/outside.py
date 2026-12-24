@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
-from .constants import SOURCE_ROOTS
+from .constants import SKILL_NAME_RE, SOURCE_ROOTS
 from .errors import Exit, fail
 from .frontmatter import frontmatter_soft
 from .vendor import CAPS, CAPS_LOCK, TIMEOUT, abandon, parse_repo_skill, refuse_escapes, vendor_dir
@@ -149,7 +149,8 @@ def stage_capabilities(home: Path, staged: Path, wanted: list[dict]) -> None:
                     if full:
                         if missing(home, full):
                             queue.append(full)
-                    elif _held(home, name) is None and (repo / "capabilities" / name).is_dir():
+                    elif SKILL_NAME_RE.match(name) and _held(home, name) is None and (
+                            repo / "capabilities" / name).is_dir():
                         queue.append({"id": name, "source": source, "ref": ref})
         write_capability_lock(staged, lock)
     except BaseException:

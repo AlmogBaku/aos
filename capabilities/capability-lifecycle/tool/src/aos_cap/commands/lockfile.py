@@ -150,8 +150,11 @@ def cmd_rehash(ctx: typer.Context, capability: str) -> None:
              f"install, not a rehash. Re-install, or `aos-cap remove` the entry.")
     entry["artifacts"] = kept
     source = source_dir(root, capability)
-    if source is not None:
-        entry["adapted"] = adapted_digests(Package(source, root))
+    package = Package(source, root) if source is not None else None
+    # Source that moved on since the install did not produce the live text: a digest of it
+    # would make the next upgrade keep the old text as current.
+    entry["adapted"] = adapted_digests(package) if (
+        package and package.data["version"] == entry["version"]) else {}
     save_lock(root, lock)
     for path in dropped:
         print(f"dropped (no longer on disk): {path}")

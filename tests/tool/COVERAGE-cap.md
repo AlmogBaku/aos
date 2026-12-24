@@ -436,6 +436,7 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 - [ ] test_an_unchanged_input_keeps_the_live_text_under_the_new_version — 0; the version stamp is not part of the input
 - [ ] test_changed_source_mod_or_live_text_is_adapted_again — 0
 - [ ] test_rehash_after_an_evolve_records_the_new_input — 0
+- [ ] test_rehash_never_pairs_newer_source_with_the_live_text
 
 ## `adapt` and `link` — the harness call and the symlinks (capability-lifecycle 0.13.0)
 
@@ -450,6 +451,9 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 - [ ] test_link_gives_a_used_skill_to_the_agent_that_lists_it
 - [ ] test_link_to_another_agent_moves_only_the_root_skills
 - [ ] test_relinking_follows_the_agents_the_lockfile_names
+- [ ] test_a_new_root_skill_reaches_every_agent_that_holds_the_others
+- [ ] test_a_dry_run_plans_for_an_agent_the_install_creates_later
+- [ ] test_the_main_agent_needs_no_skills_folder_yet
 - [ ] test_link_never_replaces_a_strangers_entry
 - [ ] test_link_refuses_an_agent_that_does_not_exist
 - [ ] test_an_adopted_agent_keeps_its_own_name
@@ -468,6 +472,8 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 - [ ] test_a_link_out_of_the_skill_is_refused
 - [ ] test_swap_and_discard_with_nothing_staged_exit_22
 - [ ] test_link_gives_the_agent_the_vendored_skill
+- [ ] test_a_dry_run_plans_the_vendored_skill_still_in_staging
+- [ ] test_relinking_keeps_a_vendored_skill_with_the_agent_that_got_the_capability
 - [ ] test_a_vendored_skill_not_downloaded_is_named_and_skipped
 - [ ] test_two_capabilities_may_need_one_vendored_skill_on_one_agent
 - [ ] test_remove_drops_an_unused_vendored_skill
@@ -482,6 +488,7 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 - [ ] test_the_same_id_from_another_repo_is_refused
 - [ ] test_a_repo_cloned_as_a_household_root_is_used_in_place
 - [ ] test_a_link_out_of_the_capability_is_refused
+- [ ] test_a_dependency_that_is_a_path_cannot_replace_other_capabilities
 - [ ] test_a_missing_repo_ref_or_capability_leaves_nothing_staged
 - [ ] test_an_update_is_staged_and_a_tag_or_commit_stays_put
 - [ ] test_it_installs_like_any_other_and_its_names_are_claimed
