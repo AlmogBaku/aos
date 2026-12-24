@@ -48,11 +48,11 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       `aos-cap discard <id>`. Then `aos-cap render <dir> <skill-id> --out
       <aos_home>/rendered/.staging/<id>/skills` per skill, and per agent `--agent <agent>
       --out <aos_home>/rendered/.staging/<id>/agents`, plus any other subtree the
-      briefing pins (`adapters/`, say, leaving `__pycache__` and `*.pyc` behind). Then apply fresh upstream × this capability's MOD.md
-      (the `capability-lifecycle` skill's `reference/overlay.md`, Which MOD.md) — the same
-      transform as install, household rules included — to the staged copy. Interview only
-      new or `re_ask` questions. A household path you bake names `rendered/<id>/`, never
-      `.staging/`. A skill whose installed name changed is simply absent from the staged
+      briefing pins (`adapters/`, say, leaving `__pycache__` and `*.pyc` behind). Where the
+      render prints `adapt:`, weave the MOD.md prose into the staged bodies, as install does
+      (the `capability-lifecycle` skill's `reference/overlay.md`, The transform);
+      `adapted: unchanged input` needs nothing. Interview only new or `re_ask` questions, then
+      re-render with `--force`. A skill whose installed name changed is simply absent from the staged
       tree, and the gate shows it as removed; so does a changed agent body, which is
       rewritten into the identity file for an agent this capability created, never for an
       adopted one. Then STAGE any native-plan changes per the
@@ -63,7 +63,8 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       the user added by hand inside the live render. Bytecode is left out: a live render
       grows it as it runs. Show it with the native plan, and with every recorded link whose
       target the staged tree no longer holds (a dropped or renamed skill) — `aos-cap swap`
-      refuses to leave one dangling (exit 23, naming the target). One in another entry's
+      refuses to leave one dangling (exit 23, naming the target). Exit 28 names an edit outside
+      an adapted body: undo it, or list the skill under `adapt:` when it carries the user's words. One in another entry's
       `uses_links` is that capability's: `aos-cap discard <id>`, stop, and say which
       capability must stop using the skill first. Approve → delete each such link of this
       entry's own and re-`record` the entry without it (the full set from `aos-cap show`,

@@ -23,7 +23,8 @@ invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing / n
 19 a link another entry already records · 20 no harness recorded (or none known for a `{{tool:}}` slot) · 21 not a capability id,
 or a symlinked render directory · 22 nothing staged · 23 the staged render bakes its own
 staging path or drops a linked target · 24 a path the layout forbids there · 26 an
-interrupted swap was put back · 27 `remove` while another entry still links into the render.
+interrupted swap was put back · 27 `remove` while another entry still links into the render ·
+28 `swap` of a staged file edited where nothing may be adapted.
 
 ## The rendered tree — `swap`, `discard`
 
@@ -104,7 +105,12 @@ source read as an empty one. A capability with no `agents/` directory prints not
 `render` is the mechanical half of materialization: it copies `skills/<id>/` whole (with
 `reference/`, `templates/`, `scripts/`) to `<out>/<installed-name>/`, rewrites the render's
 frontmatter `name` to the installed name, and stamps `metadata.aos.origin: <cap>@<version>`. It
-leaves `{{mod: …}}` slots alone — filling those is the agent's job, afterwards. Re-running
+fills `{{mod: <key>}}` from the capability's MOD.md answers and `<aos_home>` with the household
+path (never under a `templates/` folder), and prints `unfilled:` with the keys nothing answers.
+It prints `adapt:` when the user's prose still has to be woven in — the skill declares
+`metadata.aos.adapt: true`, or MOD.md lists it under `adapt:` — and `adapted: unchanged input`
+when the live text was kept, because the lockfile's `adapted` digest (source + MOD prose)
+still matches. `swap` re-renders and refuses (**28**) any other difference. Re-running
 with `--force` is byte-identical; without it, a non-empty destination is an error.
 
 ## Name slots — `{{skill:}}` and `{{agent:}}`
@@ -132,7 +138,6 @@ A slot naming no declared skill/agent or an unresolvable capability is exit **18
 so a half-substituted skill can never look complete to the next step. Cross-capability ids
 resolve to the installed capability, then the referencing package's own root, then
 `personal/`, then `upstream/`.
-`{{mod: …}}` slots are untouched by all of this: the agentic transform owns them.
 
 Lockfile entry fields (written only by `record`): `version`, `source_root` (which
 household root shipped the capability), `artifacts` (path → sha256 — the render

@@ -16,6 +16,7 @@ from ..constants import LOCK_REL
 from ..errors import Exit, fail
 from ..household import find_home
 from ..lockfile import link_target_of, load_lock
+from ..mechanical import Package, edits_outside_adapt, source_dir
 from ..rendered import (
     check_id, live_dir, refuse_links, rendered_root, replaced_dir, staged_dir,
     staging_root, text_of, trash,
@@ -80,6 +81,15 @@ def cmd_swap(ctx: typer.Context,
             fail(Exit.STAGED_UNSAFE,
                  f"a recorded link targets {target}, which the staged render does not "
                  f"contain — swapping would leave that link dangling")
+
+    source = source_dir(home, capability)
+    if source is not None:
+        edits = edits_outside_adapt(Package(source, home), staged)
+        if edits:
+            fail(Exit.EDITED, f"'{capability}' is staged with changes the render did not make:\n  "
+                              + "\n  ".join(edits)
+                              + "\nRe-render it. To change a skill with your own words, list it "
+                                "under `adapt:` in the capability's MOD.md")
 
     aside.parent.mkdir(parents=True, exist_ok=True)
     first_install = not live.exists()

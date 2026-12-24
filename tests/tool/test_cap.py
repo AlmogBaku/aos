@@ -2687,6 +2687,211 @@ class RenderedTest(unittest.TestCase):
         self.assertEqual(self.cli("rehash", "democap").returncode, 24)
 
 
+class AdaptTest(unittest.TestCase):
+    """What the tool fills from MOD.md, and the rule that everything it does not mark for
+    adaptation goes live exactly as rendered. Mirrors `aos_cap.values`, `aos_cap.mechanical`."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name).resolve() / "home"
+        (self.home / ".aos").mkdir(parents=True)
+        run(["--home", str(self.home), "init"])
+        empty_trash()
+        self.staged = self.home / "rendered" / ".staging" / "democap"
+        self.live = self.home / "rendered" / "democap"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def cli(self, *args):
+        return run(["--home", str(self.home), *args])
+
+    def cap(self, body="body\n", adapt=False, cap_id="democap"):
+        cap = write_cap(self.home, cap_id, [cap_id, "sort"], agents=["helper"])
+        front = "metadata:\n  aos:\n    adapt: true\n" if adapt else ""
+        (cap / "skills" / "sort" / "SKILL.md").write_text(
+            f"---\nname: sort\ndescription: d. Use when d.\n{front}---\n{body}")
+        (cap / "skills" / "sort" / "run.py").write_text("print(1)\n")
+        return cap
+
+    def mod(self, text, cap_id="democap"):
+        p = self.home / "personal" / "capabilities" / cap_id / "MOD.md"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+
+    def render(self, cap, unit="sort", *extra):
+        what, sub = ([unit], "skills") if unit != "helper" else (["--agent", unit], "agents")
+        return self.cli("render", str(cap), *what, "--out",
+                        str(self.home / "rendered/.staging" / cap.name / sub), *extra)
+
+    def sort_md(self, root=None):
+        return (root or self.staged) / "skills" / "democap-sort" / "SKILL.md"
+
+    # -- values ---------------------------------------------------------------
+    def test_answers_and_the_home_path_are_filled(self):
+        self.mod("---\nanswers:\n  hour: '22:00'\n  days: [Sun, Mon]\n  loud: true\n---\n")
+        r = self.render(self.cap("{{mod: hour}} {{mod: days}} {{mod: loud}} <aos_home>/x\n"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"22:00 Sun, Mon true {self.home}/x", self.sort_md().read_text())
+        self.assertNotIn("adapt", r.stdout)
+
+    def test_an_agent_file_is_filled_too(self):
+        cap = self.cap()
+        write_agent(cap, "helper", body="At {{mod: hour}}.\n".replace("{", "{{").replace("}", "}}"))
+        self.mod("---\nanswers:\n  hour: 9\n---\n")
+        r = self.render(cap, "helper")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("At 9.", (self.staged / "agents/helper/AGENTS.md").read_text())
+
+    def test_a_backslash_keeps_a_value_slot_literal(self):
+        self.mod("---\nanswers:\n  hour: 9\n---\n")
+        self.render(self.cap("write \\{{mod: hour}} and \\<aos_home>\n"))
+        self.assertIn("write {{mod: hour}} and <aos_home>", self.sort_md().read_text())
+
+    def test_an_unanswered_or_secret_key_stays_and_is_named(self):
+        self.mod("---\nanswers:\n  tok: {store: env, key: T}\n---\n")
+        r = self.render(self.cap("{{mod: tok}} {{mod: nope}}\n"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("unfilled: nope, tok", r.stdout)
+        self.assertIn("{{mod: tok}} {{mod: nope}}", self.sort_md().read_text())
+
+    def test_nothing_is_filled_under_templates(self):
+        self.mod("---\nanswers:\n  hour: 9\n---\n")
+        cap = self.cap()
+        (cap / "skills/sort/templates").mkdir()
+        (cap / "skills/sort/templates/t.md").write_text("{{mod: hour}} <aos_home>\n")
+        self.render(cap)
+        self.assertEqual((self.sort_md().parent / "templates/t.md").read_text(),
+                         "{{mod: hour}} <aos_home>\n")
+
+    def test_capability_lifecycle_reads_the_root_mod(self):
+        (self.home / "personal").mkdir()
+        (self.home / "personal/MOD.md").write_text("---\nanswers:\n  hour: 9\n---\n")
+        cap = self.cap("{{mod: hour}}\n", cap_id="capability-lifecycle")
+        r = self.render(cap)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("\n9\n", (self.home / "rendered/.staging/capability-lifecycle/skills/"
+                                "capability-lifecycle-sort/SKILL.md").read_text())
+
+    # -- who is adapted -------------------------------------------------------
+    def test_a_marked_skill_says_adapt(self):
+        self.assertIn("adapt:", self.render(self.cap(adapt=True)).stdout)
+
+    def test_mod_may_mark_a_skill_or_an_agent(self):
+        self.mod("---\nadapt: [sort, agents/helper]\n---\nBe brief.\n")
+        cap = self.cap()
+        self.assertIn("adapt:", self.render(cap).stdout)
+        self.assertIn("adapt:", self.render(cap, "helper").stdout)
+
+    def test_mod_marking_an_unknown_unit_is_rejected(self):
+        self.mod("---\nadapt: [ghost]\n---\n")
+        r = self.render(self.cap())
+        self.assertEqual(r.returncode, 12)
+        self.assertIn("ghost", r.stderr)
+
+    # -- swap's guard ----------------------------------------------------------
+    def swap(self):
+        return self.cli("swap", "democap")
+
+    def test_swap_accepts_an_untouched_render(self):
+        self.render(self.cap())
+        r = self.swap()
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_swap_refuses_an_edit_to_an_unmarked_skill(self):
+        self.render(self.cap())
+        self.sort_md().write_text(self.sort_md().read_text() + "more\n")
+        r = self.swap()
+        self.assertEqual(r.returncode, 28)
+        self.assertIn("skills/democap-sort/SKILL.md", r.stderr)
+        self.assertFalse(self.live.exists())
+
+    def test_swap_accepts_a_body_edit_in_an_adapted_skill(self):
+        self.render(self.cap(adapt=True))
+        self.sort_md().write_text(self.sort_md().read_text() + "more\n")
+        r = self.swap()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("more", self.sort_md(self.live).read_text())
+
+    def test_swap_refuses_frontmatter_script_and_file_changes_in_an_adapted_skill(self):
+        for change in ("front", "script", "extra", "gone"):
+            with self.subTest(change=change):
+                shutil.rmtree(self.home / "upstream", ignore_errors=True)
+                self.render(self.cap(adapt=True), "sort", "--force")
+                d = self.sort_md().parent
+                if change == "front":
+                    self.sort_md().write_text(self.sort_md().read_text().replace("d. Use", "x. Use"))
+                elif change == "script":
+                    (d / "run.py").write_text("print(2)\n")
+                elif change == "extra":
+                    (d / "extra.md").write_text("x\n")
+                else:
+                    (d / "run.py").unlink()
+                self.assertEqual(self.swap().returncode, 28)
+
+    def test_swap_refuses_a_unit_the_package_does_not_ship(self):
+        self.render(self.cap())
+        (self.staged / "skills/stranger").mkdir()
+        (self.staged / "skills/stranger/SKILL.md").write_text("x\n")
+        r = self.swap()
+        self.assertEqual(r.returncode, 28)
+        self.assertIn("skills/stranger", r.stderr)
+
+    # -- reuse -----------------------------------------------------------------
+    def installed(self, body="body\n"):
+        cap = self.cap(body, adapt=True)
+        self.render(cap)
+        self.sort_md().write_text(self.sort_md().read_text() + "woven\n")
+        self.assertEqual(self.swap().returncode, 0)
+        self.record()
+        return cap
+
+    def record(self):
+        files = [a for f in sorted(self.live.rglob("*")) if f.is_file()
+                 for a in ("--artifact", str(f))]
+        r = self.cli("record", "democap", "--version", "1.0.0", *files)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_an_unchanged_input_keeps_the_live_text_under_the_new_version(self):
+        cap = self.installed()
+        mf = cap / "CAPABILITY.md"
+        mf.write_text(mf.read_text().replace("1.0.0", "1.1.0"))
+        r = self.render(cap)
+        self.assertIn("unchanged input", r.stdout)
+        text = self.sort_md().read_text()
+        self.assertIn("woven", text)
+        self.assertIn("democap@1.1.0", text)
+        self.assertEqual(self.swap().returncode, 0)
+
+    def test_changed_source_mod_or_live_text_is_adapted_again(self):
+        for change in ("source", "mod", "live"):
+            with self.subTest(change=change):
+                shutil.rmtree(self.home / "upstream", ignore_errors=True)
+                shutil.rmtree(self.home / "personal", ignore_errors=True)
+                shutil.rmtree(self.home / "rendered", ignore_errors=True)
+                cap = self.installed()
+                if change == "source":
+                    (cap / "skills/sort/run.py").write_text("print(3)\n")
+                elif change == "mod":
+                    self.mod("---\nanswers: {}\n---\nBe brief.\n")
+                else:
+                    p = self.sort_md(self.live)
+                    p.write_text(p.read_text() + "hand edit\n")
+                r = self.render(cap)
+                self.assertIn("adapt: weave", r.stdout)
+                self.assertNotIn("woven", self.sort_md().read_text())
+
+    def test_rehash_after_an_evolve_records_the_new_input(self):
+        cap = self.installed()
+        self.mod("---\nanswers: {}\n---\nBe brief.\n")
+        p = self.sort_md(self.live)
+        p.write_text(p.read_text() + "brief\n")
+        self.assertEqual(self.cli("rehash", "democap").returncode, 0)
+        r = self.render(cap)
+        self.assertIn("unchanged input", r.stdout)
+        self.assertIn("brief", self.sort_md().read_text())
+
+
 class ToolIdentityTest(unittest.TestCase):
     """The command name and the version pair. Both drifted silently once: the rename left
     `pyproject.toml` at 0.3.4 while CAPABILITY.md said 0.3.5, and nothing failed — there was

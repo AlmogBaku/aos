@@ -16,6 +16,7 @@ import typer
 from ..constants import LOCK_REL
 from ..errors import Exit, fail
 from ..household import find_home
+from ..mechanical import Package, adapted_digests, source_dir
 from ..rendered import live_dir, staging_root
 from ..lockfile import (
     artifact_path, get_entry, link_agent_of, link_record, link_target, link_target_of, load_lock,
@@ -97,6 +98,9 @@ def cmd_record(
             fail(Exit.LINK_OWNED, f"LINK_OWNED: {path} is already recorded by '{other}' — one "
                                   f"owner per link; re-record '{other}' without it first "
                                   f"(start from `aos-cap show {other}`)")
+    source = source_dir(root, capability, source_root)
+    if source is not None:
+        entry["adapted"] = adapted_digests(Package(source, root))
     lock["installs"][capability] = entry
     save_lock(root, lock)
     print(f"recorded {capability}@{version}: "
@@ -145,6 +149,9 @@ def cmd_rehash(ctx: typer.Context, capability: str) -> None:
              f"{capability}: every recorded artifact is gone — that is a broken "
              f"install, not a rehash. Re-install, or `aos-cap remove` the entry.")
     entry["artifacts"] = kept
+    source = source_dir(root, capability)
+    if source is not None:
+        entry["adapted"] = adapted_digests(Package(source, root))
     save_lock(root, lock)
     for path in dropped:
         print(f"dropped (no longer on disk): {path}")

@@ -417,6 +417,26 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 - [ ] test_render_keeps_every_sheet_and_needs_no_record — 0; every sheet and reference file stays, with no `harness.yml`
 - [ ] test_set_defaults_the_sheet_to_the_rendered_lifecycle_render — 0; with no `--sheet`, the installed sheet is the lifecycle's live render under `rendered/` (0.7.0), not `personal/`
 
+## values, `adapt`, and swap's guard on edits — `values.py`, `mechanical.py`
+
+- [ ] test_answers_and_the_home_path_are_filled — 0; string, list (`a, b`), boolean; `<aos_home>` absolute
+- [ ] test_an_agent_file_is_filled_too — 0
+- [ ] test_a_backslash_keeps_a_value_slot_literal — 0
+- [ ] test_an_unanswered_or_secret_key_stays_and_is_named — 0; a `{store, key}` reference is never written into a render
+- [ ] test_nothing_is_filled_under_templates — 0
+- [ ] test_capability_lifecycle_reads_the_root_mod — 0
+- [ ] test_a_marked_skill_says_adapt — 0
+- [ ] test_mod_may_mark_a_skill_or_an_agent — 0
+- [ ] test_mod_marking_an_unknown_unit_is_rejected — 12
+- [ ] test_swap_accepts_an_untouched_render — 0
+- [ ] test_swap_refuses_an_edit_to_an_unmarked_skill — 28; the live render is untouched
+- [ ] test_swap_accepts_a_body_edit_in_an_adapted_skill — 0
+- [ ] test_swap_refuses_frontmatter_script_and_file_changes_in_an_adapted_skill — 28 for each
+- [ ] test_swap_refuses_a_unit_the_package_does_not_ship — 28
+- [ ] test_an_unchanged_input_keeps_the_live_text_under_the_new_version — 0; the version stamp is not part of the input
+- [ ] test_changed_source_mod_or_live_text_is_adapted_again — 0
+- [ ] test_rehash_after_an_evolve_records_the_new_input — 0
+
 ## the rendered tree — `swap` `discard` and the staging guards (capability-lifecycle 0.7.0)
 
 Every render lives at `<aos_home>/rendered/<id>/`; inside the household it is written only to

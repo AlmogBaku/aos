@@ -86,8 +86,9 @@ contribute, so a branch cut from it is clean by construction — change it only 
 belongs to everybody ([CONTRIBUTING](../CONTRIBUTING.md)).
 
 **Renders live in `rendered/`, and harnesses link to them.** Installing doesn't copy a
-skill into your harness. Filling a skill's `{{mod}}` slots with your answers is a judgment
-call, not a substitution, so every render is staged first and waits at a gate — a diff of
+skill into your harness. The tool fills in your answers. Working your own words into a
+skill is a judgment call, so an agent does it, and only in the skills your `MOD.md` or the
+package marks. Every render is staged first and waits at a gate — a diff of
 what is live against what would replace it — and only then swapped live; the replaced one
 goes to your trash. It is build output, so it stays out of your `personal/` repo, which
 holds only what you wrote. Your harness symlinks to that one canonical copy. No second

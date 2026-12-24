@@ -111,10 +111,11 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   the whole folder travels (`reference/`, `scripts/`, `templates/` — scripts are executed,
   never loaded as context; every `harness-<runtime>.md` cheat-sheet), the render lands under the **installed
   name**, its frontmatter `name` is rewritten to match, and `metadata.aos.origin: <capability>@<version>` is stamped inside
-  the frontmatter block. Then you fill `{{mod: …}}` slots in the render (leave unfilled slots
-  intact) — that judgment is yours, the copy is not. A household path you bake names the
-  live render, `<aos_home>/rendered/<capability>/…`, never the staging one: `aos-cap swap`
-  refuses a staged file that names its own `.staging/` path. After the swap, symlink the render into the skills
+  the frontmatter block. The same pass fills
+  `\{{mod: …}}` values and the household path. Your judgment is needed only where it prints
+  `adapt:` (the {{skill: capability-lifecycle}} skill links the transform rules); `aos-cap swap` refuses an edit anywhere else (exit
+  28). A household path you write names the live render, `<aos_home>/rendered/<capability>/…`,
+  never the staging one (exit 23). After the swap, symlink the render into the skills
   location of every agent `aos-cap skills` places it with, under the same installed name: **dir, frontmatter
   `name`, and link all agree, on every harness — no per-harness renaming.** Container
   harnesses resolve links only if `<aos_home>/rendered` is mounted read-only — the cheat-sheet's
@@ -221,12 +222,10 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   skill's **installed** name — never a parent-directory path (a source id is
   capability-local and names nothing once installed; lint bans both patterns). Into the
   household (capability sources, cheat-sheets, MOD
-  files): shipped files write a `<aos_home>/…` placeholder; the transform bakes the real
-  household path into renders (same pass as `{{mod}}`), and scheduled commands get
-  `--home`/`AOS_HOME` baked the same way. The lifecycle capability's own skills are
-  render-stable (no `{{mod}}` slots) and keep the placeholder — resolve it at use time
-  with `aos-cap --home <path> home` (or bare `aos-cap home`, which defaults to `~/aos`
-  unless `--home`/`AOS_HOME` overrides it; exit 15 when none resolves).
+  files): shipped files write a `\<aos_home>/…` placeholder; `aos-cap render` writes the real
+  household path in its place, except under a `templates/` folder, whose files are material
+  for something generated later. Scheduled commands get `--home`/`AOS_HOME` set to the same
+  path.
 - Harness-owned files (e.g. Hermes `config.yaml`, `cron/jobs.json`) are touched only
   through the harness's own CLI, per the cheat-sheet.
 - A hook a capability declares runs only once the harness's consent mechanism has

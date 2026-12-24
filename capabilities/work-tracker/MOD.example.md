@@ -1,6 +1,6 @@
 ---
 capability: work-tracker
-onboarded_version: 0.2.1
+onboarded_version: 0.2.2
 answers:
   capture_channels: ["whatsapp", "chat"]
   reminder_target: "whatsapp"
