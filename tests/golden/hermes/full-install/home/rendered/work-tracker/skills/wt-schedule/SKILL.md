@@ -22,24 +22,23 @@ How long is this, honestly? Prefer the user's own number where they gave one; ot
 rough estimate beats none, because it decides how much calendar to look for and lets the
 steward spot a two-minute job that has sat for three weeks.
 
-Record it as `estimate:` on the action — `30m`, `1h30m`, `2h`. The user's granularity is
-half hours: round to the nearest 30 minutes; invented precision (`37m`, `45m`) reads as noise.
+Record it as `estimate:` on the action — `30m`, `1h`, `1h30m`, `2h`. Round to 30-minute
+granularity; invented precision (`37m`, even `45m`) reads as noise.
 
 ## 2. Read the calendar before proposing anything
 
-Existing blocks, meetings, and the working windows from the global `MOD.md`. Then the rules
+Existing blocks, meetings, and the working windows from the global `MOD.md` (9:00–18:00
+weekdays, quiet Fridays). Blocks go on the user's **personal** calendar — never another one,
+because a block on the wrong calendar is visible to the wrong people. Then two rules
 that come from the user, not from this skill:
 
-- **Working hours** bound where a block may land at all: 9:00–18:00 weekdays, Europe/Lisbon,
-  with quiet Fridays. Mornings are deep work — nothing interactive before noon.
-- **Blocks go on the user's personal calendar** — not a work one, where they would be
-  visible to the wrong people.
-- **Sacred time is never scheduled over, and never silently moved.** For this user that is
-  choir practice, Thursdays 19:00–21:00 — never book work there. This skill writes to a
+- **Working hours** bound where a block may land at all.
+- **Sacred time is never scheduled over, and never silently moved.** This skill writes to a
   real calendar, so that rule is what makes the capability trustworthy rather than something
   the user has to check up on. A conflict gets surfaced — *"the only two-hour gap is during
-  choir practice; shall I look at Friday instead?"* — with the next free window offered,
-  never resolved on their behalf.
+  choir practice; shall I look at Friday instead?"* — never resolved on their behalf. **Never
+book work during choir practice, Thursdays 19:00–21:00**: surface the conflict and offer the
+next free window instead.
 
 The global `MOD.md`'s red lines apply here too. Sending an invitation to another person is
 acting outward as the user; blocking time on their own calendar is not.
@@ -51,7 +50,7 @@ find it first rather than guessing at the slug — the open set is small:
 
 ```
 kb --base commitments find --where type=action --where status=next
-kb --base commitments set actions/write-the-cfp.md block=<TIMESTAMP> estimate=45m
+kb --base commitments set actions/write-the-cfp.md block=<TIMESTAMP> estimate=1h
 ```
 
 `kb set` validates every key against the base's schema and makes its own attributed commit,
@@ -72,10 +71,8 @@ and never frontmatter.
 
 ## 4. Report the slot back
 
-Hand the actual time back to wt-capture (or, reached directly, to the conversation) —
-*"blocked 14:00–15:00 Tuesday"*. Reached through wt-capture, the user-facing confirmation is
-still the user's single 🦜 and nothing else; reached directly (*"find me two hours"*), they
-asked for a time, so name it.
+Name the actual time — *"blocked 10:00–11:00 Saturday"*. A confirmation that does not say
+when is the one thing the user cannot verify at a glance.
 
 ## Where this runs
 
@@ -88,8 +85,7 @@ Inline is a correct fallback, not a failure. Say which one happened.
 
 ## Without a calendar
 
-Say so plainly, once — when the user asked for time directly; under wt-capture the user's
-🦜-only confirmation holds and the missing block is what the steward's backstop reports: actions, statuses, deadlines and the steward all still work; there are
+Say so plainly, once: actions, statuses, deadlines and the steward all still work; there are
 no blocks. Then set `estimate:` anyway and leave `block` absent — the steward's
 `--without block` backstop is exactly the query that finds these, so a commitment with no
 calendar is tracked rather than lost. Silently doing nothing is the one unacceptable

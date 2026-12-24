@@ -14,7 +14,7 @@ description: 'Detects when a request has drifted from a one-off task into buildi
   or capability-evolve (one user''s install).'
 metadata:
   aos:
-    origin: capability-lifecycle@0.7.0
+    origin: capability-lifecycle@0.9.1
 ---
 # capability-build — the detector
 
@@ -58,7 +58,9 @@ in order — **stop for the user between each**:
 - [ ] 3. Design     — reference/design.md — THE approval gate; nothing after this
                        stage runs until the user explicitly signs off
 - [ ] 4. Build      — reference/build.md
-- [ ] 5. Hand back  — reference/build.md, "Hand back": the way back to the interrupted
+- [ ] 5. Accept     — reference/build.md, "Acceptance": run what was built on a throwaway
+                       agent and show the user its real output
+- [ ] 6. Hand back  — reference/build.md, "Hand back": the way back to the interrupted
                        work, and what must reload to see what was built
 ```
 
@@ -71,6 +73,7 @@ in order — **stop for the user between each**:
 - Ask first: the design itself — nothing proceeds to Build without explicit approval —
   every write toward upstream (the contribute question's yes starts a flow whose PR
   still opens only on explicit confirm; never any PR/issue/push without it), and
-  anything touching the live harness (out of scope for this skill: Build only ever
-  writes into `<aos_home>/personal/capabilities/<id>/`, same as capability-import; installing
-  what gets built is the separate, already-specified install flow).
+  anything touching the harness. Build only ever writes into
+  `<aos_home>/personal/capabilities/<id>/`, same as capability-import; Acceptance, on the
+  user's yes, creates one throwaway agent and a scratch household and removes both;
+  installing what gets built for real is the separate, already-specified install flow.

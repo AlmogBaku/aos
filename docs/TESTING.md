@@ -87,12 +87,12 @@ protocol, the expectations, `prestate.sh`, and the snapshots — stays under `te
 
     LINT="uv run --quiet --project tools/aos_lint python -m"
     bash tests/golden/prestate.sh tests/.sandbox/prestate-before.txt
-    hermes profile create aos-test
+    hermes profile create aos-e2e
     # tell the agent to install (PROTOCOL.md carries the exact prompt)
     $LINT aos_lint.golden.check --live full-install
     bash tests/golden/prestate.sh tests/.sandbox/prestate-after.txt
     diff tests/.sandbox/prestate-before.txt tests/.sandbox/prestate-after.txt  # canaries
-    $LINT aos_lint.golden.normalize ~/.hermes/profiles/aos-test tests/golden/hermes/full-install/front
+    $LINT aos_lint.golden.normalize ~/.hermes/profiles/aos-e2e tests/golden/hermes/full-install/front
     # … then removal per the cheat-sheet, and prestate must match again
 
 After the install e2e, the behavioral e2e ([`tests/golden/BEHAVIOR.md`](../tests/golden/BEHAVIOR.md) —
@@ -121,7 +121,7 @@ Equivalence judging for re-renders: [`tests/golden/RUBRIC.md`](../tests/golden/R
 
 No real KB is ever written — the golden run's bases live under `tests/.sandbox/kb/`, and a
 KB outside that tree is out of bounds whoever owns it. The harness root is touched only
-inside the `aos-test`/`aos-*` namespace, with prestate snapshots proving the rest untouched.
+inside the `aos-e2e`/`aos-*` namespace, with prestate snapshots proving the rest untouched.
 Named paths here are Hermes' (`~/.hermes`) because Hermes is the first harness and the only
 one with a live e2e; the rule is about the namespace, so a second harness inherits it and
 owes its own `prestate.sh`.

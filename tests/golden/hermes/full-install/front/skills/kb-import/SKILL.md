@@ -8,7 +8,7 @@ description: Bulk-imports another knowledge base's content into a base — inter
   a single document — that is an ordinary capture.
 metadata:
   aos:
-    origin: kb@0.8.3
+    origin: kb@0.9.0
 ---
 # import — bulk knowledge import, with the user
 
@@ -40,7 +40,7 @@ Copy this checklist and work the stages in order, **stopping for the user betwee
 
 `kb import survey <src>` (`--json` for raw numbers): counts by directory and extension,
 frontmatter fields in use, wikilink density, large binaries, and the **shape** —
-`old-methodology` (see [reference/v1-migration.md](reference/v1-migration.md)), `obsidian`,
+`obsidian`,
 `plain`, or `base-native` (stop: that is kb-adopt, not import). Present a short digest and
 a first-cut mapping proposal.
 

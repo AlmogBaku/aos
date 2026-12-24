@@ -14,6 +14,7 @@ from pathlib import Path
 import yaml
 
 from ..constants import ORIGIN_FRONTMATTER_PATH
+from ..repo import REPO_ROOT
 
 
 class _NoStamp:
@@ -112,12 +113,17 @@ SKIP = {
     # context-length cache's lock — written by a running gateway, never by an install.
     "gateway.lock", "active_sessions.json", "active_sessions.lock",
     "context_length_cache.yaml.lock",
+    # Hermes 0.23's newer runtime entries: the telemetry opt-in state, the pty terminal
+    # sessions, the curator's backups, and the chat input history (it holds the typed prompts).
+    "telemetry", "terminal-sessions", ".curator_backups", ".hermes_history",
+    "provider_models_cache.json.lock",
 }
 # Hermes's per-profile plugin store, named by the marker it keeps. One in an `aos-*` profile
 # means the profile inherited a plugin (a memory provider, say) that could reach somebody's
 # real store at runtime — PROTOCOL step 2 sets config from an allowlist so it never does.
 # Normalize fails rather than prune: pruning would also hide a plugin an install wrote.
 PLUGIN_STORE_MARKER = ".install-metadata.json"
+DEFAULT_PLUGINS = {"hermes-mobile-app-connector"}
 # Directories dropped only under a given parent, for names too generic for SKIP's basename
 # match (a capability may well ship an `output/`). `cron/output/<job-id>/<ts>.md` is the
 # harness's per-run job log: a sync tick that fired before the snapshot writes one, and
@@ -135,6 +141,9 @@ SKIP_FILE = re.compile(r"^(\.fire-[0-9a-f]+|state\.db\.[\w-]+)\.lock$")
 TEXT = re.compile(r"\.(md|ya?ml|json|txt|sh|tmpl)(\.(unused|bak|orig|old|disabled))?$")
 
 HOME = os.environ.get("HOME") or "/home/user"
+# The kit checkout this tooling lives in. A run's paths into the sandbox (`<KIT>/tests/.sandbox/…`)
+# would otherwise record wherever the checkout happened to be.
+KIT = str(REPO_ROOT)
 
 _TIMESTAMP = re.compile(
     r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?([+-]\d{2}:?\d{2}|Z)?")
@@ -162,7 +171,10 @@ _UID = re.compile(r"\buid:\d+\b")
 
 
 def normalize_text(text: str) -> str:
-    # $HOME FIRST, always. A username usually appears INSIDE $HOME, so any rule naming the
+    # The kit root before $HOME: the checkout usually sits inside $HOME, and collapsing $HOME
+    # first would leave `<HOME>/…/aos` instead of `<KIT>`.
+    text = text.replace(KIT, "<KIT>")
+    # $HOME next, always. A username usually appears INSIDE $HOME, so any rule naming the
     # user has to run after the path collapse or it rewrites the path's interior and the
     # $HOME replace then no longer matches (`/home/<USER>/.hermes`, with $HOME dead). The
     # rules below are shape-based and so are order-independent against HOME today; the
@@ -201,6 +213,9 @@ def normalize_tree(s, d) -> None:
         if s.name in SKIP or (s.parent.name, s.name) in SKIP_UNDER:
             return
         if s.name == "plugins" and (s / PLUGIN_STORE_MARKER).exists():
+            # A fresh profile ships the harness's own default connector: run-varying, not ours.
+            if {c.name for c in s.iterdir() if c.is_dir()} <= DEFAULT_PLUGINS:
+                return
             raise InheritedPlugin(f"plugin store in {s}: the profile inherited a plugin — set its "
                                   f"config from the allowlist (PROTOCOL step 2), then re-run")
         d.mkdir(parents=True, exist_ok=True)

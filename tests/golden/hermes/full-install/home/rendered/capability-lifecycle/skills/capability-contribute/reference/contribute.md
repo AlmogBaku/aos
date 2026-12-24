@@ -56,7 +56,7 @@ PRs need an accepted issue first. Show the draft; file only on explicit yes.
    change for real. Post-merge caution: if review altered files after dogfooding,
    re-bump (or force a re-render) so the upgrader re-fires.
 7. **The PR**: draft the body — what/why in upstream's vocabulary, the referenced
-   signal issue if any, a BUILD-GAPS row if a spec gap surfaced, agent-drafted
+   signal issue if any, agent-drafted
    disclosure per CONTRIBUTING, DCO sign-off (`git commit -s`). Push the branch to
    the PR-capable remote and `gh pr create` **only on the user's explicit yes** —
    show the final body first.

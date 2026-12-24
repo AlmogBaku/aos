@@ -3,7 +3,7 @@ confidence_bar: 0.7
 kbs:
   - name: personal-kb
     tag: personal
-    path: ~/aos/upstream/tests/.sandbox/kb/personal-kb
+    path: <KIT>/tests/.sandbox/kb/personal-kb
     remote: null
     sync: none
     audience: private
@@ -15,7 +15,7 @@ kbs:
       keywords: ["choir", "family", "home"]
   - name: acme-kb
     tag: work
-    path: ~/aos/upstream/tests/.sandbox/kb/acme-kb
+    path: <KIT>/tests/.sandbox/kb/acme-kb
     remote: null
     sync: none
     audience: shared

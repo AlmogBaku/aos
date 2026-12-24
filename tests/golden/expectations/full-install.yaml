@@ -1,6 +1,6 @@
 # Structural expectations for the full capability-lifecycle+kb+work-tracker install into the
-# aos-test profile namespace. Roots resolved by check.mjs:
-#   front  = ~/.hermes/profiles/aos-test
+# aos-e2e profile namespace. Roots resolved by check.mjs:
+#   front  = ~/.hermes/profiles/aos-e2e
 #   <agent>= ~/.hermes/profiles/aos-<agent>
 #   home   = <repo>/tests/.sandbox/aos-home  (the household: upstream/ + personal/ + rendered/ + .aos/)
 # Every skill path below is an INSTALLED name (§2.5): `<skill_prefix><id>`, with the entry

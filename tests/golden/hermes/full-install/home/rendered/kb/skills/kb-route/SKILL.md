@@ -10,7 +10,7 @@ description: Decides which of the user's knowledge bases a piece of content shou
   an excuse to ask the user 'work or personal?' mid-capture.
 metadata:
   aos:
-    origin: kb@0.8.3
+    origin: kb@0.9.0
 ---
 # route
 
@@ -23,7 +23,7 @@ here — a wrong-but-cheap landing in a *private* base is corrected by the archi
 pass, and a synchronous question is not.
 
 **Start by reading the registry directly**: `$AOS_REGISTRY`, else
-`<HOME>/aos/upstream/tests/.sandbox/aos-home/.aos/kb-registry.yaml`. Each entry under `kbs:` carries the `name`, `audience`,
+`<KIT>/tests/.sandbox/aos-home/.aos/kb-registry.yaml`. Each entry under `kbs:` carries the `name`, `audience`,
 `purpose`, `tag` and `routing` you need below. There is no verb that lists bases, so reading
 the YAML is the intended method rather than a workaround.
 
@@ -58,10 +58,10 @@ Resolution order — stop at the first match:
    for a human, whatever the target's audience. Landing in the default base is therefore cheap
    but not self-correcting — which is the price of never asking the user mid-capture.
 
-**This user's routing preferences** (from their MOD.md): anything mentioning Acme, clients,
-or tickets belongs in the shared work base (`acme-kb`) — but only by rule (step 2) or explicit
-tag (step 1), never by guess: when no rule or tag matches, it does not go there. Choir and
-family things are always personal (`personal-kb`).
+**This user's routing preferences.** Anything mentioning Acme, clients or tickets belongs in
+the shared work base (`tag: work`) — but only by an explicit tag (step 1) or a keyword rule
+(step 2), never by a model's guess (step 3 already excludes it). Choir and family things are
+always personal (`tag: personal`): route them there even when another rule would also match.
 
 `method` is a closed set — `explicit` `rule` `llm` `default` — and lint flags anything else,
 so do not invent a fifth.

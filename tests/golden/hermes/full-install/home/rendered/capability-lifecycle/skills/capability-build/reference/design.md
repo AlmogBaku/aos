@@ -14,7 +14,8 @@ repo's own capability one-pagers:
 - **Skills / agents** — what gets materialized, and why each piece exists; for every
   skill and cron job, the agent that runs it (`main` or a named agent), and every other
   capability's skill an agent loads (`uses`)
-- **v0.1 acceptance** — what "done" looks like
+- **v0.1 acceptance** — what "done" looks like, as things to run: two or three prompts a
+  user would really send, and every cron job, each with the output that counts as right
 - **Open items** — anything Research left unresolved, named explicitly, not buried
 
 **An agent whose only audience is the user** can be retuned from its own chat and reads
