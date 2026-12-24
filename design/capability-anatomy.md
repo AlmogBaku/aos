@@ -58,7 +58,8 @@ upstream/capabilities/work-tracker/
 ├── CAPABILITY.md            # [manifest] read at INSTALL by the installing LLM
 ├── README.md                # [humans + PR review] support matrix lives here
 ├── skills/
-│   ├── work-tracker/        # the ENTRY SKILL — front door, used_by BOTH main + steward
+│   ├── work-tracker/        # the ENTRY SKILL — front door; a root skill, so it goes to main,
+│   │                        #   and the steward's AGENTS.md lists it too
 │   │   ├── SKILL.md         #   the one distinction everything rests on (whose work is
 │   │   │                    #   it), the four statuses, a routing table to the three
 │   │   │                    #   narrower skills, and who may change what without asking
@@ -70,15 +71,16 @@ upstream/capabilities/work-tracker/
 │   │   └── SKILL.md         # [runtime: MAIN agent] find real hours, in the same exchange
 │   ├── update/              # installs as `wt-update`
 │   │   └── SKILL.md         # [runtime: MAIN agent] progress, blocked, done
-│   └── steward/
-│       └── SKILL.md         # [runtime: STEWARD agent only] the nightly maintenance pass —
+├── agents/
+│   └── steward/             # folder name = agent id → Hermes profile / NanoClaw group / …
+│       ├── AGENTS.md        # [install] frontmatter = wiring (model_class, tools, workspace,
+│       │                    #   skills: work-tracker); body = the steward's system prompt
+│       ├── nightly-steward.md  # the cron's prompt body, beside its agent (§2.1) — a thin
+│       │                    #   kickoff into the steward skill, not a copy
+│       └── skills/steward/
+│           └── SKILL.md     # [runtime: STEWARD agent only] the nightly maintenance pass —
 │                            #   a real loadable skill, so it is also user-triggerable ad
 │                            #   hoc, not reachable only through the schedule
-├── agents/
-│   ├── steward.agent.yaml   # [install] neutral spec → Hermes profile / NanoClaw group / …
-│   └── steward/
-│       └── nightly-steward.md  # the schedule's prompt body, co-located with its agent spec
-│                            #   (§2.1) — a thin kickoff into the steward skill, not a copy
 ├── ONBOARDING.md            # [install + re-runs] frontmatter = typed questions (also validates
 │                            #   MOD.md); body = the interview script. Same shape as CAPABILITY.md
 ├── MOD.example.md           # [install] shipped seed copied to MOD.md before the interview fills it
@@ -89,7 +91,7 @@ upstream/capabilities/work-tracker/
                                       #   verb treats the directory as nonexistent
 ```
 
-Five skills, one agent, one schedule, one zone. **The count is the point of the exhibit**: a
+Five skills, one agent, one cron, one zone. **The count is the point of the exhibit**: a
 usecase capability is small, and everything it needs to say about itself fits in a manifest
 plus an entry skill.
 
@@ -169,14 +171,14 @@ The `{{mod: …}}` slot is a *convention, not a template engine* — it marks wh
 
 | Declaration in CAPABILITY.md | Becomes (per Hermes cheat-sheet) |
 |---|---|
-| `skills: capture, used_by: [main]` | symlink `~/.hermes/skills/wt-capture` → the render, in the **root profile only** |
-| `skills: steward, used_by: [steward]` | symlink in the **steward profile's skills dir only** — the main agent never sees it |
-| `agents: steward.agent.yaml` | `~/.hermes/profiles/aos-steward/` (directory-defined — `hermes profile create`; no config.yaml registry) |
+| `skills/capture/` (a root skill) | symlink `~/.hermes/skills/wt-capture` → the render, in the **root profile only** |
+| `agents/steward/skills/steward/` (a private skill) | symlink in the **steward profile's skills dir only** — the main agent never sees it |
+| `agents/steward/AGENTS.md` | `~/.hermes/profiles/aos-steward/` (directory-defined — `hermes profile create`; no config.yaml registry); its body becomes the profile's identity, and its `skills: work-tracker` line links the entry skill into the profile |
 | `cron: nightly-steward` | entry in `~/.hermes/cron/jobs.json`, name-prefixed `aos:work-tracker:nightly-steward` (§5.3 — `jobs.json`'s own `origin` field means chat provenance, not this), assigned to profile `aos-steward` — **in exactly one harness** (single-owner rule, §5.5) |
 | `kb: zones: actions/**` | **two** things, and missing either is silent: a row appended to the target base's `AGENTS.md` grants table (§4.3) seeded from `kb/zones/actions.AGENTS.md.tmpl`, **and** a `zones:` entry plus its `type` in the base's `.kb/base.yml`. Without the second, every verb treats `actions/` as nonexistent — `find` returns nothing and `lint` says nothing, both at exit 0. The grant rows also need `index.md`, because kb seeds that to the archiver alone and both writing agents rebuild the index |
 | `secrets` in MOD.md frontmatter | values in the Hermes `.env` (root or profile — `auth.json` is Hermes's own provider-credential state, never written by installs); MOD.md holds only `{store, key}` refs |
 
-Skill scoping is the load-bearing row: **`used_by` is what keeps ten capabilities from becoming fifty skills in every agent's context.** The steward carries the maintenance pass; the front agent carries capture, scheduling and updates — the three things that happen while the user is present.
+Skill scoping is the load-bearing row: **placement by presence, with no default grant, is what keeps ten capabilities from becoming fifty skills in every agent's context.** The steward carries the maintenance pass; the front agent carries capture, scheduling and updates — the three things that happen while the user is present.
 
 ## 5. What the lockfile knows
 
@@ -190,10 +192,11 @@ installs:
     source_root: upstream            # which distribution shipped the package
     artifacts:                       # path -> sha256 (render files + native artifacts)
       <HOME>/aos/rendered/work-tracker/skills/wt-capture/SKILL.md: sha256:…
+      <HOME>/aos/rendered/work-tracker/agents/steward/AGENTS.md: sha256:…   # agents render too
       <HOME>/.hermes/profiles/aos-steward/SOUL.md: sha256:…
-    links:                           # harness symlink -> the render it points at
-      <HOME>/.hermes/skills/wt-capture: <HOME>/aos/rendered/work-tracker/skills/wt-capture
-      <HOME>/.hermes/profiles/aos-steward/skills/wt-steward: <HOME>/aos/rendered/work-tracker/skills/wt-steward
+    links:                           # harness symlink -> {target, agent}: every link names its agent
+      <HOME>/.hermes/skills/wt-capture: {target: <HOME>/aos/rendered/work-tracker/skills/wt-capture, agent: main}
+      <HOME>/.hermes/profiles/aos-steward/skills/wt-steward: {target: <HOME>/aos/rendered/work-tracker/skills/wt-steward, agent: steward}
     cron_owned: [nightly-steward]        # single-owner rule: this install runs the pass
     config_keys: []
     env_lines: []

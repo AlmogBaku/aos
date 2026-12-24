@@ -8,7 +8,7 @@ There is no installer binary to download. The kit's README opens with a paste-bl
 
 > Paste into your agent: *"Fork and clone https://github.com/AlmogBaku/aos.git to ~/aos/upstream (a plain clone works too), read ~/aos/upstream/BOOTSTRAP.md, then set me up."*
 
-One file, on purpose: `BOOTSTRAP.md` is a warm stub — it defines the install *experience* (welcome and explain first; tone contract in the capability-lifecycle entry skill's Experience section) and hands the machinery to the capability-lifecycle capability, whose skills carry the contract and load the cheat-sheet (`capabilities/capability-lifecycle/harnesses/<harness-runtime>.md`, §5.2) — the human never has to name their harness.
+One file, on purpose: `BOOTSTRAP.md` is a warm stub — it defines the install *experience* (welcome and explain first; tone contract in the capability-lifecycle entry skill's Experience section) and hands the machinery to the capability-lifecycle capability, whose skills carry the contract and load the cheat-sheet (`capabilities/capability-lifecycle/skills/capability-lifecycle/reference/harness-<harness-runtime>.md`, §5.2) — the human never has to name their harness.
 
 Bootstrap sequence the agent then follows (from `BOOTSTRAP.md`, at the clone root beside the README — the human's door and the agent's door side by side):
 
@@ -40,7 +40,7 @@ sequenceDiagram
     O->>H: [A] MOD.md written (frontmatter answers + prose nuances)
     H->>H: [D] aos-cap render per skill → the installed name, frontmatter name, origin tag
     H->>H: [A] TRANSFORM: fill {{mod}} slots in the render, bake the household path
-    H->>H: [A] translate declarations per cheat-sheet<br/>(agent→profile, schedule→jobs.json, skills scoped by used_by)
+    H->>H: [A] translate declarations per cheat-sheet<br/>(agent→profile, schedule→jobs.json, skills placed per agent)
     H->>U: [D] present full diff of everything about to be written
     U->>H: approve
     H->>HA: [D] aos-cap swap puts the staged render live · create symlinks · write native injections, origin-tagged
