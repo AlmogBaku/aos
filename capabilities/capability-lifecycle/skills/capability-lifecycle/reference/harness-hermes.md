@@ -163,12 +163,10 @@ the profile's default doesn't already fit the class; never hardcode provider nam
 2. **Skills**: `aos-cap skills <cap-dir>` gives the installed name; the render lives once
    at `<aos_home>/rendered/<capability>/skills/<installed-name>/` (contract: written to
    `rendered/.staging/<capability>/`, put live by `aos-cap swap`);
-   create a symlink per the `aos-cap skills` placement — `ln -s <render-dir> ~/.hermes/skills/<installed-name>`
-   (main) or into `profiles/<p>/skills/`. Never copy. Record each link with
-   `aos-cap record … --link <agent>=<linkpath>` (`main` or the profile name). Per `uses` row
-   (`aos-cap manifest`): `ln -s
-   <provider's recorded render dir> ~/.hermes/profiles/<agent>/skills/<installed_name>` for
-   each listed agent, recorded with `--uses-link <agent>=<path>` on **this** capability's entry. Enumerate what is already there for the name gate
+   `aos-cap link <capability>` makes the symlinks, `uses` rows included, and prints the
+   `record` flags. Never copy. `main` is the root profile, `~/.hermes/skills`; when the front
+   agent is another profile, pass `--adopted main=<profile>`, or the links land in somebody
+   else's agent. Enumerate what is already there for the name gate
    with `hermes skills list` (`-p <profile>` per profile), or the dirs themselves:
    `~/.hermes/skills` and `~/.hermes/profiles/*/skills`.
 3. **Cron jobs** (`mapping.cron`). Agent-type entries (`agent` + `prompt_ref`):

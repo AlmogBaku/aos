@@ -3210,6 +3210,15 @@ class SheetCommandTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue((self.user / ".fresh/skills/democap").is_symlink())
 
+    def test_main_may_run_as_a_named_agent_and_a_relink_remembers(self):
+        self.go_live()
+        (self.user / ".hh/profiles/front").mkdir(parents=True)
+        flags = self.cli("link", "democap", "--adopted", "main=front").stdout
+        self.assertIn(f"--link front={self.user}/.hh/profiles/front/skills/democap", flags)
+        self.assertFalse(self.at("democap").exists())
+        self.cli("record", "democap", "--version", "1.0.0", *flags.split())
+        self.assertEqual(self.cli("link", "democap").stdout, flags)
+
     def test_link_never_replaces_a_strangers_entry(self):
         self.go_live()
         self.at("democap-sort").mkdir(parents=True)

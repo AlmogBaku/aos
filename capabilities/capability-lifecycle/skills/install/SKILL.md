@@ -73,7 +73,7 @@ the overlay doctrine, and the Experience rules. Then:
    `rendered/.staging/<id>/`, nothing live yet, plus the exact native command plan —
    agents (an existing one is adopted only on positive evidence it is this capability's,
    never re-created; none → stop and ask — contract), skill and `uses` symlinks (`aos-cap link <id> --dry-run` prints them; exit 19 → a
-   path another entry or a stranger holds, stop; `does not exist` → an agent the plan creates first, or an adopted one: `--adopted <installed name>=<agent>`;
+   path another entry or a stranger holds, stop; `does not exist` → an agent the plan creates first, or an adopted one: `--adopted <installed name>=<agent>`; check that the paths are the agent you install for: `--adopted main=<agent>` when it is not the harness's default one;
    `by hand:` → place that one per the cheat-sheet; container
    harness → verify the `<aos_home>/rendered` mount per the cheat-sheet), cron jobs
    (`aos:<cap>:<cron-id>`, single-owner check first), context blocks (markers), MCP servers (`aos-cap mcps <dir>` → each listed agent, per

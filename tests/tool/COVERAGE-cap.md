@@ -452,6 +452,7 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 - [ ] test_link_gives_a_used_skill_to_the_agent_that_lists_it
 - [ ] test_link_to_another_agent_moves_only_the_root_skills
 - [ ] test_relinking_follows_the_agents_the_lockfile_names
+- [ ] test_main_may_run_as_a_named_agent_and_a_relink_remembers
 - [ ] test_a_new_root_skill_reaches_every_agent_that_holds_the_others
 - [ ] test_a_dry_run_plans_for_an_agent_the_install_creates_later
 - [ ] test_the_main_agent_needs_no_skills_folder_yet

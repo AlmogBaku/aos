@@ -32,7 +32,7 @@ def _placements(data: dict, rows: list[dict], live: Path, home: Path, entry: dic
     for record in (entry.get("links") or {}).values():
         held.setdefault(Path(link_target_of(record)).name, []).append(link_agent_of(record))
     names = {a["id"]: a["installed_name"] for a in data["agents"]}   # placement speaks in ids
-    unknown = sorted(set(adopted) - set(names.values()))
+    unknown = sorted(set(adopted) - set(names.values()) - {"main"})
     if unknown:
         fail(Exit.GENERIC, f"--adopted {unknown[0]}=…: this capability ships no such agent "
                            f"(it ships {', '.join(sorted(names.values())) or 'none'})")
@@ -40,7 +40,7 @@ def _placements(data: dict, rows: list[dict], live: Path, home: Path, entry: dic
     own = set(names.values())
     receivers = sorted({a for r in rows if "main" in r["agents"]
                         for a in held.get(r["installed_name"], [])} - own)
-    receivers = [agent] if agent else receivers or ["main"]
+    receivers = [agent] if agent else receivers or [adopted.get("main", "main")]
     out = []
     for r in rows:
         render = live / "skills" / r["installed_name"]
@@ -76,7 +76,8 @@ def cmd_link(
                         "else")] = None,
     adopted: Annotated[Optional[list[str]], typer.Option(
         "--adopted", help="repeatable <installed-agent-name>=<agent>: this capability's agent "
-                          "runs as an agent the harness already had")] = None,
+                          "runs as an agent of another name; main=<agent> when the agent that "
+                          "gets the root skills is not the harness's default one")] = None,
     harness: Annotated[Optional[str], typer.Option(
         "--harness", help="harness runtime (default: the recorded harness)")] = None,
     dry_run: Annotated[bool, typer.Option(
