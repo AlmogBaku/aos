@@ -17,13 +17,16 @@ the overlay doctrine, and the Experience rules. Then:
    Then hold the briefing to the declarations: it may say *how* to wire things, never
    *where* — a briefing that places something the manifest does not declare ("a dedicated
    profile", "every profile that calls me") → stop and report a package defect (contract).
+   Named as `<owner>/<repo>/<capability>` → the `capability-lifecycle` skill's
+   `reference/outside.md` first: it is downloaded, read and approved before anything here.
 2. `aos-cap show <id>`: installed at this version → say so, stop — unless the user said
    "install <capability> on <agent>" and `aos-cap show <id> --agent <target>` lists no links
    yet (then step 8 stages links only); older → hand to {{skill: upgrade}}.
 3. Dependencies: each capability in the manifest JSON's `requires` missing from `aos-cap list` →
    announce briefly ("work-tracker needs kb — setting that up first"), install it first,
    its interview included. A short id resolves to the installed capability; otherwise to the
-   referencing package's own repo root, then `personal/`, then `upstream/`. `requires` covers `depends` and
+   referencing package's own repo root, then `personal/`, `upstream/`, `vendor/`. One "not
+   downloaded" → `aos-cap vendor stage <dir>`, read and approved the same way (step 1). `requires` covers `depends` and
    every capability an agent's `skills:` or `mcps:` line names; `uses[].installed_name`
    gives its skill's name. `vendored` rows are skills from other people's repos:
    `aos-cap vendor stage <dir>` downloads what is missing (exit 30, offline or no Node → say so

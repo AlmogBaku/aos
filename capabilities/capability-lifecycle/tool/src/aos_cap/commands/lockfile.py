@@ -54,7 +54,7 @@ def cmd_record(
              "capability's skill linked into <agent>")] = None,
     source_root: Annotated[str, typer.Option(
         "--source-root",
-        help="which household root shipped the capability (upstream|personal|<org>)")] = "upstream",
+        help="which household root shipped the capability (upstream|personal|vendor)")] = "upstream",
     job: Annotated[Optional[list[str]], typer.Option(
         "--job", help="repeatable cron job id")] = None,
     config_key: Annotated[Optional[list[str]], typer.Option("--config-key")] = None,

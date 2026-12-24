@@ -472,6 +472,20 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 - [ ] test_two_capabilities_may_need_one_vendored_skill_on_one_agent
 - [ ] test_remove_drops_an_unused_vendored_skill
 
+## `vendor` — capabilities from other repos (capability-lifecycle 0.15.0)
+
+- [ ] test_a_capability_is_staged_alone_and_swapped_live
+- [ ] test_the_review_list_names_everything_that_acts
+- [ ] test_it_brings_the_siblings_and_the_outside_capabilities_it_needs
+- [ ] test_a_household_capability_declares_one_and_uses_it_by_its_id
+- [ ] test_an_id_the_household_has_is_refused
+- [ ] test_the_same_id_from_another_repo_is_refused
+- [ ] test_a_repo_cloned_as_a_household_root_is_used_in_place
+- [ ] test_a_link_out_of_the_capability_is_refused
+- [ ] test_a_missing_repo_ref_or_capability_leaves_nothing_staged
+- [ ] test_an_update_is_staged_and_a_tag_or_commit_stays_put
+- [ ] test_it_installs_like_any_other_and_its_names_are_claimed
+
 ## the rendered tree — `swap` `discard` and the staging guards (capability-lifecycle 0.7.0)
 
 Every render lives at `<aos_home>/rendered/<id>/`; inside the household it is written only to

@@ -3,6 +3,7 @@ import io
 import re
 
 from aos_cap.manifest import validated_manifest
+from aos_cap.outside import parse_repo_capability
 
 from ..constants import (
     CAPABILITY_TAGS_ORDERED, DEGRADED_MODES, DEPENDS_KEYS, HOST_FEATURES_ORDERED,
@@ -88,6 +89,8 @@ def _check_depends(ctx, depends, file) -> None:
     for dep in depends.get("capabilities") or []:
         # Household resolution (§3.1): a personal capability may depend on a shipped one,
         # so a dependency counts if it exists in the linted root OR the kit root.
+        if parse_repo_capability(dep):
+            continue        # another repo's: `aos-cap vendor stage` is what finds out
         roots = [ctx.root, *ctx.dep_roots]
         if not any((r / "capabilities" / str(dep) / "CAPABILITY.md").exists() for r in roots):
             ctx.report("error", "depends/capability", file,

@@ -113,7 +113,7 @@ installing anyway is fine, silently pretending is not:
 | Your KB registry | `~/aos/.aos/kb-registry.yaml` | machine state (per-machine, never committed) |
 | Your KBs | wherever you keep them (each base is its own git repo) | **you** |
 | The kit itself | `~/aos/upstream` | upstream — pristine; also the checkout you'd branch from to contribute |
-| Referenced third-party skills | `~/aos/vendor` (e.g. `skill-creator`) | their authors — pinned, updated behind a diff, never copied into the kit |
+| Skills and capabilities from other repos | `~/aos/vendor` (e.g. `skill-creator`) | their authors — pinned, updated behind a diff, never copied into the kit |
 | Skill links / agents / cron jobs | your harness's own locations (per cheat-sheet; a skill is a symlink to its one render in `rendered/`, never a copy) | your agent, tracked in the lockfile |
 | Install record | `~/aos/.aos/installs.lock.yaml` (household level) | your agent, machine-local |
 | Which harness you run | `~/aos/.aos/harness.yml` — written by `aos-cap harness set` | the tool, machine-local |

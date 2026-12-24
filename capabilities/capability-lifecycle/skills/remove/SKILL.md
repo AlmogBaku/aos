@@ -36,7 +36,8 @@ contract, and the Experience rules.
    contract) → scripts/hooks (revoke each hook's consent record first) →
    its tool (`uv tool uninstall`). A recorded link into `<aos_home>/vendor` is a
    third-party skill: unlink it, and once this entry is gone offer `aos-cap vendor remove <skill>`
-   when `aos-cap vendor list` shows nobody using it.
+   when `aos-cap vendor list` shows nobody using it. A capability with source root `vendor` →
+   offer `aos-cap vendor remove <owner>/<repo>/<capability>` the same way.
    **Its machine-local state under `<aos_home>/.aos/` is not in the lockfile, so nothing walks
    it backwards** — removing kb leaves `kb-principal.yml` and `kb-registry.yaml` behind.
    Offer to delete them, and say what each is: the principal list (who authors writes on

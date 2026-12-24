@@ -38,6 +38,7 @@ backslash-escaped slot stays literal, which is how this sentence survives its ow
 | "promote my tweak" / "this should be for everyone" | {{skill: evolve}} classifies, then hands to {{skill: contribute}} |
 | "review/audit <capability>" · before contributing · "something looks wrong here" | {{skill: review}} — read-only, architecture first |
 | "what's installed?" | `aos-cap list` |
+| install, or name in `depends`, a capability from another repo (`owner/repo/capability`) | `reference/outside.md` |
 | your harness's mapping | `reference/harness-<harness-runtime>.md` — frontmatter `mapping` (one row per aos concept and `depends.host` word) plus the harness's judgment; an aid, not a gate: loaded per operation, never standing context; none → `reference/no-cheatsheet.md` |
 
 Manifest quick facts: CAPABILITY.md frontmatter is strict-typed (`aos-cap manifest <dir>` parses and validates it — its

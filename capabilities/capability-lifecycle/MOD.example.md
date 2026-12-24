@@ -1,6 +1,6 @@
 ---
 capability: capability-lifecycle
-onboarded_version: 0.14.0
+onboarded_version: 0.15.0
 answers:
   user_name: Dana
   timezone: Europe/Lisbon

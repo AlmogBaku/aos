@@ -49,7 +49,7 @@ machine state:
 ├── upstream/    # this clone — the kit, pristine; NOTHING personal ever lands here
 ├── personal/    # the user's ONE private repo: answers, tweaks, private capabilities
 ├── rendered/    # every installed capability's render — unversioned, machine-local
-├── vendor/      # third-party skills aos references, not ships (created on demand)
+├── vendor/      # skills and capabilities from other repos (created on demand)
 └── .aos/        # machine-local state (lockfile, harness record) — created by aos-cap
 ```
 

@@ -20,8 +20,10 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
    branch, and say how to resume upstream updates
    (`git -C <aos_home>/upstream switch main`). A capability
    needs work when its manifest version (`aos-cap manifest`) ≠ its lockfile version.
-   Third-party skills come along: `aos-cap vendor stage --update` prints each new version.
-   Gate it — `diff -ruN <aos_home>/vendor/.agents/skills
+   What comes from other repos comes along: `aos-cap vendor stage --update` prints each new
+   version. An updated capability is read per the `capability-lifecycle` skill's
+   `reference/outside.md`, and after the swap it is one more entry of step 3.
+   Gate skills — `diff -ruN <aos_home>/vendor/.agents/skills
    <aos_home>/vendor/.staging/.agents/skills` — and ask even when the root MOD.md says auto-accept:
    it is a stranger's text your agents will follow, and any script in it will run. Yes →
    `aos-cap vendor swap`; no → `aos-cap vendor discard`. Links and records do not change.

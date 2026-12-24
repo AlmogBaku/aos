@@ -26,7 +26,7 @@ from typing import Iterable, Optional
 import yaml
 
 from .constants import (
-    LOCK_REL, ORIGIN_PATH, RESERVED_NAME_WORDS, SKILL_NAME_MAX, SKILL_NAME_RE,
+    LOCK_REL, ORIGIN_PATH, RESERVED_NAME_WORDS, SKILL_NAME_MAX, SKILL_NAME_RE, SOURCE_ROOTS,
 )
 from .errors import Exit, fail
 from .frontmatter import frontmatter_soft
@@ -108,15 +108,15 @@ def capability_agent_names(cap_dir: Path) -> set[str]:
     return {installed_name(Path(cap_dir).name, prefix, a) for a in declared_agent_ids(cap_dir)}
 
 
-def _household_of(cap_dir: Path) -> Optional[Path]:
+def household_of(cap_dir: Path) -> Optional[Path]:
     """The `<aos_home>/` a capability directory sits inside, or None.
 
     Deliberately NOT `find_home_soft`: that one answers "which household is this
     invocation about", so it reads `--home`, `$AOS_HOME` and the `~/aos` default — any of
     which can name a DIFFERENT household than the package being read. This one answers
     "where does this directory live", which has exactly one honest source: the path
-    itself. A household package lives at `<aos_home>/{upstream,personal}/capabilities/<id>`,
-    so the home is the ancestor whose `upstream/` or `personal/` the package is INSIDE.
+    itself. A household package lives at `<aos_home>/<source root>/capabilities/<id>`, so the
+    home is the ancestor with a source root the package is INSIDE.
 
     Anchored that way rather than by looking for a marker, and deliberately not `.aos/`:
     `.aos/` is machine-local and sits wherever a household was ever initialised, so a
@@ -127,7 +127,7 @@ def _household_of(cap_dir: Path) -> Optional[Path]:
     """
     cap_dir = Path(cap_dir).resolve()
     for cand in cap_dir.parents:
-        for label in ("upstream", "personal"):
+        for label in SOURCE_ROOTS:
             root = cand / label
             if root.is_dir() and root in cap_dir.parents:
                 return cand
@@ -138,7 +138,7 @@ def resolve_capability(cap_id: str, cap_dir: Path) -> tuple[Optional[Path], Opti
     """Resolve a capability id to (dir, manifest, shadowed).
 
     In a household: the root the lockfile records for that id (`source_root`) wins; else
-    the root the referencing capability lives in, then `personal/`, then `upstream/`.
+    the root the referencing capability lives in, then `personal/`, `upstream/` and `vendor/`.
     `shadowed` reports that the id exists in more than one of those roots — information,
     never an error. A directory counts only if it holds a CAPABILITY.md.
 
@@ -146,7 +146,7 @@ def resolve_capability(cap_id: str, cap_dir: Path) -> tuple[Optional[Path], Opti
     sibling directories instead.
     """
     cap_dir = Path(cap_dir).resolve()
-    home = _household_of(cap_dir)
+    home = household_of(cap_dir)
     if home is None:
         sibling = cap_dir.parent / cap_id
         if not (sibling / "CAPABILITY.md").is_file():
@@ -159,13 +159,13 @@ def resolve_capability(cap_id: str, cap_dir: Path) -> tuple[Optional[Path], Opti
             order.append(recorded)
     if cap_dir.parent.name == "capabilities":
         order.append(cap_dir.parent.parent.name)
-    order += ["personal", "upstream"]
+    order += SOURCE_ROOTS
     found = {label: home / label / "capabilities" / cap_id for label in dict.fromkeys(order)
              if (home / label / "capabilities" / cap_id / "CAPABILITY.md").is_file()}
     if not found:
         return None, None, False
     chosen = next(found[label] for label in order if label in found)
-    shadowed = len([label for label in ("personal", "upstream") if label in found]) > 1
+    shadowed = len([label for label in SOURCE_ROOTS if label in found]) > 1
     return chosen, frontmatter_soft(chosen / "CAPABILITY.md"), shadowed
 
 
@@ -176,10 +176,10 @@ def household_owners(root: Path, exclude_cap: str, namer=capability_skill_names,
     `namer` is which namespace to read: `capability_skill_names` (the default, and the
     skill gate's) or `capability_agent_names`. Parameterized rather than copied so the
     two gates cannot drift on what counts as a household claim — the exclude rule, the
-    two roots, and "a directory is a package only if it holds a CAPABILITY.md" are one
+    roots, and "a directory is a package only if it holds a CAPABILITY.md" are one
     implementation."""
     owners: dict[str, str] = {}
-    for label in ("upstream", "personal"):
+    for label in SOURCE_ROOTS:
         caps_dir = root / label / "capabilities"
         if not caps_dir.is_dir():
             continue
@@ -280,14 +280,14 @@ def _household_claims(opts: HasHome, cap_id: str, namer,
     ours: set[str] = set()
     root = find_home_soft(opts)
     if root and not any((root / label / "capabilities").is_dir()
-                        for label in ("upstream", "personal")):
+                        for label in SOURCE_ROOTS):
         # A resolved root with NEITHER capability directory is not a household, and saying
         # so is the point: a `.aos/` is all `find_home_soft` checks, and `~/aos/.aos/`
         # exists as soon as `aos-cap init` has run, before anything is cloned beside it —
         # so checking a kit clone printed "checked: household ~/aos" after consulting a
         # household with zero capabilities in it. A clean-looking gate that checked nothing
         # is the exact failure the label discipline above exists to prevent.
-        # `_household_of` anchors on the same evidence, for the same reason.
+        # `household_of` anchors on the same evidence, for the same reason.
         return None, taken, ours, (
             f"{root} HOLDS A .aos/ BUT NO upstream/ OR personal/ capabilities — not a "
             f"household, so other capabilities and the lockfile were NOT checked "
