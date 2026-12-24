@@ -17,8 +17,7 @@ markdown, and nothing else. The capability ships:
 Skills, by the names they install under (`aos-cap skills` applies the prefix): `kb` (entry
 — the runtime face), `kb-capture` (the sub-5s path when the user fires off a thought),
 `kb-route` (destination resolution), `kb-recall` (cited answers with honest gaps), `kb-init`
-(interview → scaffold → cron jobs), `kb-adopt` (register in place, report divergence, run
-`kb migrate`), `kb-import` (interactive bulk import, source read-only always).
+(interview → scaffold → cron jobs), `kb-adopt` (register in place, report divergence), `kb-import` (interactive bulk import, source read-only always).
 
 Two design notes worth reading before changing anything: **kb knows exactly one thing about
 how long a page lives** (`expires:`, and `kb prune` acts on it — everything else is agent

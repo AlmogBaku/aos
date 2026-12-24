@@ -8,7 +8,7 @@ How a capability proves it works (implements RFC-002).
 (`uv run tests/tool/test_kb.py`), capability-lifecycle's `aos-cap`
 (`uv run tests/tool/test_cap.py`) and session's `aos-session`
 (`uv run tests/tool/test_session.py`, against a fake harness CLI). All three invoke their
-tool's `cli:app` in-process via typer's `CliRunner` (fast: kb's ~220 tests run in ~30s,
+tool's `cli:app` in-process via typer's `CliRunner` (fast: kb's ~210 tests run in ~30s,
 aos-cap's ~150 and aos-session's ~30 in ~2s each), asserting
 on the same stdout/stderr/exit-code surface a real invocation produces — the report text
 is still the contract, not tool internals. A `Result` adapter gives every assertion the
@@ -48,8 +48,8 @@ and these check *content*:
   clause, a negative clause naming a **sibling** skill, and third person. Exemptions are
   deliberately narrow and each states its reason in the file: a short prefix allowlist for
   material that is *historical by nature* (transcripts, the append-only ledger, frozen
-  snapshots, LAYOUT 1 fixtures), a per-file-and-per-token list for source that must NAME the
-  old world in order to migrate it, and a `<!-- retired-ok: <tokens> -->` marker that exempts
+  snapshots), a per-file-and-per-token list for source that must NAME the
+  old world in order to ban it, and a `<!-- retired-ok: <tokens> -->` marker that exempts
   **only the tokens it names** — never the rest of the file.
 - **`aos_lint.gates.coverage`** — every CLI verb is documented (parsed from the tool's own
   `--help`, so the list cannot drift), and every count quoted in prose is the count the

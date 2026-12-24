@@ -1,6 +1,6 @@
 ---
 id: kb
-version: 0.8.3
+version: 0.9.0
 tags: [infra]
 summary: Knowledge infrastructure — a registry of bases, rules-first routing, the deterministic `kb` tool, and one Archiver agent maintaining every base.
 depends:
@@ -104,8 +104,7 @@ the registry, routing, grants, the deterministic `kb` tool (an installable uv pa
   prose execution is the degraded mode (the `kb` skill's `reference/wiring.md`).
 - Shared bases never accept model-routed or unreviewed agent writes (RFC-006's uncontested
   core; the route skill).
-- `layout: 2` — the tool refuses loudly on a mismatch and never path-guesses. A tree on the
-  previous layout converges through `kb migrate`, which the adopt skill drives.
+- `layout: 2` — the tool refuses loudly on a mismatch and never path-guesses.
 - **`expires:` is the only lifetime rule kb has.** Do not add a second one.
 
 ## Contested core — RFC-006

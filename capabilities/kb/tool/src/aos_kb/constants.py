@@ -6,7 +6,7 @@ prose, never this file's Python set literals)."""
 
 import re
 
-VERSION = "0.8.3"
+VERSION = "0.9.0"
 LAYOUT = 2
 # `kb init`'s default template source — a plain, read-only, unauthenticated clone;
 # --template overrides it, --templates (local dir) skips the network step entirely.
@@ -16,7 +16,7 @@ TEMPLATE_REPO_URL = "https://github.com/AlmogBaku/aos-kb-template"
 AOS_VERBS = {
     "create", "promote", "merge", "archive", "flag", "resolve", "sync-conflict",
     "lint", "route", "refuse", "capture", "state", "verify", "bootstrap",
-    "ingest", "pending", "prune", "set", "config", "migrate",
+    "ingest", "pending", "prune", "set", "config",
 }
 UNIVERSAL_FIELDS = {"title", "description", "type", "created", "timestamp", "tags",
                     "aliases", "verified", "origin", "metadata", "expires", "review_by"}

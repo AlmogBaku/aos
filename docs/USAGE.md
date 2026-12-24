@@ -100,7 +100,6 @@ kb prune                         # delete what `expires:` says is over
 # the base itself
 kb init <name> --path <p>        # scaffold + register a new base
 kb adopt <path>                  # register an existing tree; zero writes into it
-kb migrate --base <name>         # carry a layout 1 base to layout 2
 kb import survey <src>           # bulk import a foreign KB (source read-only)
 kb lint                          # the check catalog; report-only
 kb grants --subject <s> --verb write --object <o>   # who may do what

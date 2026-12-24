@@ -64,10 +64,6 @@ Paste into your agent:
    falling back to the templates in `~/aos/upstream` if there's no network. Migrating a
    big existing KB wholesale is its own guided flow (the `kb-import` skill) you can run
    later.
-   - **On an older base**: `kb migrate --base <name>` carries a layout-1 tree to the
-     current layout, `git mv` throughout so `git log --follow` still traces every page.
-     Then `uv tool uninstall aos-base` — the old command name would otherwise sit on your
-     PATH shadowing the new one, and both would appear to work.
 6. **kb installs through the new `capability-install` skill.** The agent reads
    the briefing, checks that no skill name it ships is already taken in your harness,
    renders the skills against your MOD.md (into `~/aos/rendered/kb/`), and materializes

@@ -21,7 +21,7 @@ never by refusing the verb.
 
 ## Verbs
 
-Scaffold and register: `init` · `adopt` · `migrate` (layout 1 → 2, history intact)
+Scaffold and register: `init` · `adopt`
 
 The queue — `.kb/pending/`, one file per item, everything not yet an artifact of its
 own: `pending` (add/list/resolve) · `ingest` (pending capture → `_raw/`) · `refuse` ·
