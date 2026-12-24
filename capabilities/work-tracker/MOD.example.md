@@ -1,6 +1,6 @@
 ---
 capability: work-tracker
-onboarded_version: 0.2.0
+onboarded_version: 0.2.1
 answers:
   capture_channels: ["whatsapp", "chat"]
   reminder_target: "whatsapp"
@@ -8,7 +8,7 @@ answers:
   working_windows: "no blocks before 10:00; Friday afternoons are admin"
   estimate_granularity: "30m"
   steward_hour: "23:00"
-  followup_cadence: "14 days"
+  followup_cadence: 14
   retention_days: 90
   slip_threshold: 3
   action_format: "verb-first"

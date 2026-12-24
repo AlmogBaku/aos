@@ -7,7 +7,7 @@ answers:
   calendar_target: "personal"
   estimate_granularity: "30m"
   steward_hour: "22:47"
-  followup_cadence: "14 days"
+  followup_cadence: 14
   retention_days: 90
   slip_threshold: 3
   action_format: "verb-first"
