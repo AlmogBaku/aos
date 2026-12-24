@@ -8,7 +8,7 @@ from here, so changing a value changes what CI enforces."""
 import re
 from pathlib import Path
 
-VERSION = "0.12.0"                       # tracks the capability-lifecycle version
+VERSION = "0.13.0"                       # tracks the capability-lifecycle version
 LOCK_REL = Path(".aos") / "installs.lock.yaml"
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 CRON5 = re.compile(r"^\S+\s+\S+\s+\S+\s+\S+\s+\S+$")
@@ -31,10 +31,10 @@ KB_KEYS = {"writes", "zones"}
 # `mapping.session` at run time; the lint checks every sheet against these sets.
 CHEATSHEET_KEYS = {"harness", "status", "source", "rules", "files", "mapping"}
 CHEATSHEET_STATUS = {"verified", "research-drafted"}
-# Eleven aos concepts, plus every `depends.host` word that is not already one of them, so a new
+# Twelve aos concepts, plus every `depends.host` word that is not already one of them, so a new
 # host word forces a row on every sheet (cron and secret answer their own word).
 CHEATSHEET_CONCEPTS = ("agent", "main", "skill", "cron", "context_block", "secret", "config",
-                       "hook", "session", "plan_mode", "mcp")
+                       "hook", "session", "one_shot", "plan_mode", "mcp")
 CHEATSHEET_ROWS = CHEATSHEET_CONCEPTS + tuple(sorted(HOST_FEATURES - set(CHEATSHEET_CONCEPTS)))
 # A row is either `primitive:` (the harness has it) or `support:` one of these.
 CHEATSHEET_SUPPORT = {"via", "none", "unknown"}
@@ -45,6 +45,10 @@ SESSION_KEYS = ("open", "continue", "id", "missing")
 # (a template with {server} and {tool}) and optional `sanitize` (a regex of characters to
 # replace with `_` in both parts).
 MCP_KEYS = ("tool_name", "sanitize")
+# What `aos-cap adapt` reads from `mapping.one_shot`: `run`, a command that takes one prompt on
+# stdin and prints the answer. `aos-cap link` reads `mapping.skill.where`: `main` and `agent`
+# paths with <installed> and <agent>, or one path when only `main` has a skills folder.
+ONE_SHOT_KEY = "run"
 HARNESS_REL = Path(".aos") / "harness.yml"
 
 # Agent Skills spec (agentskills.io/specification): the shipped `name` is what a harness

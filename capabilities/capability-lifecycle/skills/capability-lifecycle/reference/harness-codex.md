@@ -42,6 +42,10 @@ mapping:
   mcp:
     support: unknown
     note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
+  one_shot:
+    primitive: codex exec
+    run: codex exec --sandbox read-only --skip-git-repo-check --ephemeral -
+    note: "probed 2026-12-24 with codex-cli 0.154.0; the answer alone goes to stdout"
   plan_mode:
     primitive: native plan mode (when available); prompt-enforce the gate if absent
   calendar.read:

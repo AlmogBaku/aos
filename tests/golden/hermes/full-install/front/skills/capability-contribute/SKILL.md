@@ -11,14 +11,14 @@ description: Evolves a capability's SHIPPED SOURCE — for everyone, not one use
   build — that's capability-build.
 metadata:
   aos:
-    origin: capability-lifecycle@0.10.0
+    origin: capability-lifecycle@0.12.0
 ---
 # capability-contribute
 
 Boundary: this skill edits capability *source* — for everyone who uses the package.
 Whose package decides where that is: the user's own capabilities live in
-`<aos_home>/personal/capabilities/<id>/` (theirs — edit directly); upstream-shipped ones
-live in `<aos_home>/upstream/capabilities/<id>/` and are **never silently edited** — changes
+`<KIT>/tests/.sandbox/aos-home/personal/capabilities/<id>/` (theirs — edit directly); upstream-shipped ones
+live in `<KIT>/tests/.sandbox/aos-home/upstream/capabilities/<id>/` and are **never silently edited** — changes
 to them are contributions, drafted on a branch. Changing how an installed capability
 behaves *for this user* is capability-evolve — the overlay,
 not the source.

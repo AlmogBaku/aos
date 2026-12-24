@@ -14,7 +14,7 @@ description: 'Detects when a request has drifted from a one-off task into buildi
   or capability-evolve (one user''s install).'
 metadata:
   aos:
-    origin: capability-lifecycle@0.10.0
+    origin: capability-lifecycle@0.12.0
 ---
 # capability-build — the detector
 
@@ -74,6 +74,6 @@ in order — **stop for the user between each**:
   every write toward upstream (the contribute question's yes starts a flow whose PR
   still opens only on explicit confirm; never any PR/issue/push without it), and
   anything touching the harness. Build only ever writes into
-  `<aos_home>/personal/capabilities/<id>/`, same as capability-import; Acceptance, on the
+  `<KIT>/tests/.sandbox/aos-home/personal/capabilities/<id>/`, same as capability-import; Acceptance, on the
   user's yes, creates one throwaway agent and a scratch household and removes both;
   installing what gets built for real is the separate, already-specified install flow.

@@ -2979,5 +2979,232 @@ class InstalledScriptTest(unittest.TestCase):
             self.assertIn("democap  1.2.3", r.stdout)
 
 
+class SheetCommandTest(unittest.TestCase):
+    """`adapt` (one harness call per marked unit, edits applied by the tool) and `link` (the
+    placement table turned into symlinks). The harness is a script that prints a canned reply.
+    Mirrors `aos_cap.adapt`, `aos_cap.commands.adapt`, `aos_cap.commands.link`."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.home, self.user = self.root / "home", self.root / "user"
+        (self.home / ".aos").mkdir(parents=True)
+        (self.user / ".hh").mkdir(parents=True)
+        self.cli("init")
+        empty_trash()
+        self.reply, self.asked = self.root / "reply", self.root / "asked"
+        self.fake = self.root / "fakeharness"
+        self.fake.write_text(f"#!/bin/sh\necho call >> {self.root}/calls\ncat > {self.asked}\n"
+                             f"cat {self.reply}\n")
+        self.fake.chmod(0o755)
+        self.sheet(f"  one_shot:\n    primitive: a print-mode call\n    run: {self.fake} -p\n")
+        self.cap = write_cap(self.home, "democap", ["democap", "sort"], agents=["helper"])
+        (self.cap / "skills/sort/SKILL.md").write_text(
+            "---\nname: sort\ndescription: d. Use when d.\n---\nSort by date.\nThen stop.\n")
+        self.mod("Sort by size, not by date.\n")
+        self.staged = self.home / "rendered/.staging/democap"
+        self.live = self.home / "rendered/democap"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def cli(self, *args):
+        return run(["--home", str(self.home), *args], env_extra={"HOME": str(self.user)})
+
+    def sheet(self, one_shot="", skill=None):
+        skill = skill or "{main: ~/.hh/skills/<installed>, agent: ~/.hh/profiles/<agent>/skills/<installed>}"
+        d = self.home / "upstream/capabilities/capability-lifecycle/skills/capability-lifecycle/reference"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "harness-fake.md").write_text(
+            f"---\nharness: fake\nmapping:\n  skill:\n    primitive: a link\n    where: {skill}\n"
+            f"{one_shot}---\n# Fake\n")
+        (self.home / ".aos/harness.yml").write_text("harness: fake\nsheet: /nope\ncli: null\n")
+
+    def mod(self, prose, adapt="[sort]"):
+        p = self.home / "personal/capabilities/democap/MOD.md"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"---\nadapt: {adapt}\n---\n{prose}")
+
+    def render(self):
+        for s in ("democap", "sort"):
+            r = self.cli("render", str(self.cap), s, "--out", str(self.staged / "skills"), "--force")
+            self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.cli("render", str(self.cap), "--agent", "helper", "--out",
+                     str(self.staged / "agents"), "--force")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def answer(self, *edits):
+        self.reply.write_text("Here you go:\n" + json.dumps({"edits": [
+            {"file": f, "old": o, "new": n} for f, o, n in edits]}) + "\nDone.\n")
+
+    def calls(self):
+        p = self.root / "calls"
+        return len(p.read_text().splitlines()) if p.exists() else 0
+
+    def sort_md(self, root=None):
+        return (root or self.staged) / "skills/democap-sort/SKILL.md"
+
+    # -- adapt ----------------------------------------------------------------
+    def test_adapt_applies_the_edits_and_swap_accepts_them(self):
+        self.render()
+        self.answer(("SKILL.md", "Sort by date.", "Sort by size."))
+        r = self.cli("adapt", "democap")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("adapted democap:skills/democap-sort: 1 edit", r.stdout)
+        self.assertIn("Sort by size.\nThen stop.", self.sort_md().read_text())
+        self.assertEqual(self.cli("swap", "democap").returncode, 0)
+
+    def test_adapt_asks_with_the_statements_and_the_body_but_no_other_unit(self):
+        self.render()
+        self.answer()
+        self.cli("adapt", "democap")
+        asked = self.asked.read_text()
+        self.assertIn("Sort by size, not by date.", asked)
+        self.assertIn("Then stop.", asked)
+        self.assertIn("sort -> democap-sort", asked)
+        self.assertEqual(self.calls(), 1)
+
+    def test_a_bad_edit_changes_nothing_and_exits_29_after_one_retry(self):
+        self.render()
+        before = self.sort_md().read_text()
+        for edits in ([("SKILL.md", "Sort by date.", "Sort by size."), ("SKILL.md", "absent", "x")],
+                      [("SKILL.md", "S", "x"), ("SKILL.md", "t", "x")],
+                      [("../../democap/SKILL.md", "a", "x")],
+                      [("SKILL.md", "name: democap-sort", "name: other")]):
+            (self.root / "calls").unlink(missing_ok=True)
+            self.answer(*edits)
+            r = self.cli("adapt", "democap")
+            self.assertEqual(r.returncode, 29, r.stdout + r.stderr)
+            self.assertIn("skills/democap-sort", r.stderr)
+            self.assertEqual(self.sort_md().read_text(), before)
+            self.assertEqual(self.calls(), 2)
+
+    def test_a_reply_without_edits_json_or_a_failing_harness_exits_29(self):
+        self.render()
+        self.reply.write_text("Sorry, no.\n")
+        self.assertEqual(self.cli("adapt", "democap").returncode, 29)
+        self.fake.write_text("#!/bin/sh\necho broke >&2\nexit 3\n")
+        r = self.cli("adapt", "democap")
+        self.assertEqual(r.returncode, 29)
+        self.assertIn("broke", r.stderr)
+
+    def test_adapt_leaves_an_adapted_or_reused_unit_alone(self):
+        self.render()
+        self.answer(("SKILL.md", "Sort by date.", "Sort by size."))
+        self.cli("adapt", "democap")
+        r = self.cli("adapt", "democap")
+        self.assertEqual((r.returncode, self.calls()), (0, 1), r.stderr)
+        self.assertIn("already adapted", r.stdout)
+        self.cli("swap", "democap")
+        self.cli("record", "democap", "--version", "1.0.0", "--artifact", str(self.sort_md(self.live)))
+        self.render()
+        self.cli("adapt", "democap")
+        self.assertEqual(self.calls(), 1)
+
+    def test_adapt_without_statements_asks_nothing(self):
+        self.mod("\n")
+        self.render()
+        r = self.cli("adapt", "democap")
+        self.assertEqual((r.returncode, self.calls()), (0, 0), r.stderr)
+
+    def test_adapt_needs_a_staged_render_and_a_harness_with_a_one_shot_call(self):
+        self.assertEqual(self.cli("adapt", "democap").returncode, 22)
+        self.render()
+        self.sheet("  one_shot:\n    support: none\n    instead: weave by hand\n")
+        r = self.cli("adapt", "democap")
+        self.assertEqual(r.returncode, 29)
+        self.assertIn("by hand", r.stderr)
+
+    # -- link -----------------------------------------------------------------
+    def go_live(self):
+        self.render()
+        self.assertEqual(self.cli("swap", "democap").returncode, 0)
+        (self.user / ".hh/profiles/democap-helper").mkdir(parents=True, exist_ok=True)
+
+    def at(self, name, agent=None):
+        return self.user / ".hh" / (f"profiles/{agent}/skills" if agent else "skills") / name
+
+    def test_link_creates_every_placement_and_prints_the_record_flags(self):
+        write_private_skill(self.cap, "helper", "tidy")
+        self.render()
+        self.cli("render", str(self.cap), "tidy", "--out", str(self.staged / "skills"))
+        self.cli("swap", "democap")
+        (self.user / ".hh/profiles/democap-helper").mkdir(parents=True)
+        dry = self.cli("link", "democap", "--dry-run")
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertFalse(self.at("democap").is_symlink())
+        r = self.cli("link", "democap")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, dry.stdout)
+        self.assertEqual(self.at("democap-sort").resolve(), self.live / "skills/democap-sort")
+        self.assertEqual(self.at("democap-tidy", "democap-helper").resolve(), self.live / "skills/democap-tidy")
+        rec = self.cli("record", "democap", "--version", "1.0.0", *r.stdout.split())
+        self.assertEqual(rec.returncode, 0, rec.stderr)
+        self.assertEqual(self.cli("verify").returncode, 0)
+
+    def test_link_gives_a_used_skill_to_the_agent_that_lists_it(self):
+        write_cap(self.home, "kbx", ["kbx", "recall"])
+        write_agent(self.cap, "helper", front="model_class: balanced\nskills:\n  - kbx/recall\n")
+        self.go_live()
+        r = self.cli("link", "democap")
+        self.assertEqual(r.returncode, 16, r.stdout)          # the provider is not rendered
+        self.assertFalse(self.at("democap").is_symlink())     # ...and nothing was half-done
+        (self.home / "rendered/kbx/skills/kbx-recall").mkdir(parents=True)
+        r = self.cli("link", "democap")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"--uses-link democap-helper={self.at('kbx-recall', 'democap-helper')}", r.stdout)
+
+    def test_link_to_another_agent_moves_only_the_root_skills(self):
+        self.go_live()
+        (self.user / ".hh/profiles/cmo").mkdir(parents=True)
+        r = self.cli("link", "democap", "--agent", "cmo")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(self.at("democap-sort", "cmo").is_symlink())
+        self.assertFalse(self.at("democap-sort").exists())
+
+    def test_relinking_follows_the_agents_the_lockfile_names(self):
+        self.go_live()
+        (self.user / ".hh/profiles/cmo").mkdir(parents=True)
+        flags = self.cli("link", "democap", "--agent", "cmo").stdout.split()
+        self.cli("record", "democap", "--version", "1.0.0", *flags)
+        r = self.cli("link", "democap")
+        self.assertEqual(r.stdout.split(), flags)
+        self.assertFalse(self.at("democap-sort").exists())
+
+    def test_link_never_replaces_a_strangers_entry(self):
+        self.go_live()
+        self.at("democap-sort").mkdir(parents=True)
+        r = self.cli("link", "democap")
+        self.assertEqual(r.returncode, 19, r.stdout)
+        self.assertIn("democap-sort", r.stderr)
+        self.assertFalse(self.at("democap").is_symlink())
+
+    def test_link_refuses_an_agent_that_does_not_exist(self):
+        self.go_live()
+        r = self.cli("link", "democap", "--agent", "ghost")
+        self.assertEqual(r.returncode, 14, r.stdout)
+
+    def test_an_adopted_agent_keeps_its_own_name(self):
+        write_private_skill(self.cap, "helper", "tidy")
+        self.render()
+        self.cli("render", str(self.cap), "tidy", "--out", str(self.staged / "skills"))
+        self.cli("swap", "democap")
+        (self.user / ".hh/profiles/olduncle").mkdir(parents=True)
+        r = self.cli("link", "democap")
+        self.assertEqual(r.returncode, 14)
+        self.assertIn("--adopted democap-helper=", r.stderr)
+        r = self.cli("link", "democap", "--adopted", "democap-helper=olduncle")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"--link olduncle={self.at('democap-tidy', 'olduncle')}", r.stdout)
+        self.assertEqual(self.cli("link", "democap", "--adopted", "ghost=olduncle").returncode, 1)
+
+    def test_a_place_the_sheet_cannot_name_is_left_to_the_installer(self):
+        self.go_live()
+        self.sheet(skill="<workspace>/skills/<installed-name>")
+        r = self.cli("link", "democap")
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        self.assertIn("by hand: main", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

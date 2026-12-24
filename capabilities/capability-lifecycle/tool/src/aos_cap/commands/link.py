@@ -1,0 +1,117 @@
+"""`link` — the skill symlinks of a live render: the placement table (`aos-cap skills`) laid
+over the cheat-sheet's `mapping.skill.where`. Everything is checked before the first link is
+written. Stdout is the `aos-cap record` flags for what now exists."""
+
+import os
+import sys
+from pathlib import Path
+from typing import Annotated, Optional
+
+import typer
+
+from ..constants import LOCK_REL
+from ..errors import Exit, fail
+from ..household import find_home
+from ..lockfile import (
+    link_agent_of, link_target, link_target_of, load_lock, parse_agent_link,
+)
+from ..manifest import skill_rows
+from ..mechanical import source_dir
+from ..rendered import check_id, live_dir
+from ..sheets import load_sheet, skill_place
+
+app = typer.Typer()
+
+
+def _placements(data: dict, rows: list[dict], live: Path, home: Path, entry: dict,
+                agent: Optional[str], adopted: dict[str, str]) -> list[tuple[str, str, Path]]:
+    """[(flag, agent, render)] — root skills go to `agent` when given, else to the agents the
+    lockfile says hold them, else to `main`."""
+    held: dict[str, list[str]] = {}
+    for record in (entry.get("links") or {}).values():
+        held.setdefault(Path(link_target_of(record)).name, []).append(link_agent_of(record))
+    names = {a["id"]: a["installed_name"] for a in data["agents"]}   # placement speaks in ids
+    unknown = sorted(set(adopted) - set(names.values()))
+    if unknown:
+        fail(Exit.GENERIC, f"--adopted {unknown[0]}=…: this capability ships no such agent "
+                           f"(it ships {', '.join(sorted(names.values())) or 'none'})")
+    names = {i: adopted.get(n, n) for i, n in names.items()}
+    own = set(names.values())
+    receivers = sorted({a for r in rows if "main" in r["agents"]
+                        for a in held.get(r["installed_name"], [])} - own)
+    out = []
+    for r in rows:
+        render = live / "skills" / r["installed_name"]
+        for a in r["agents"]:
+            if a == "main":
+                to = [agent] if agent else (
+                    sorted(set(held.get(r["installed_name"], [])) - own)
+                    or (receivers if receivers and "main" not in receivers else ["main"]))
+                out += [("--link", t, render) for t in to]
+            elif agent is None:
+                out.append(("--link", names.get(a, a), render))
+    if agent is None:
+        for u in data["uses"]:
+            render = live_dir(home, u["capability"]) / "skills" / u["installed_name"]
+            out += [("--uses-link", names.get(a, a), render) for a in u["agents"]]
+    return out
+
+
+@app.command("link", help="create the skill symlinks of a live render where the cheat-sheet "
+                          "puts them, and print the `record` flags for them")
+def cmd_link(
+    ctx: typer.Context,
+    capability: Annotated[str, typer.Argument(help="capability id, live after `swap`")],
+    agent: Annotated[Optional[str], typer.Option(
+        "--agent", help="give the capability's root skills to this agent, and link nothing "
+                        "else")] = None,
+    adopted: Annotated[Optional[list[str]], typer.Option(
+        "--adopted", help="repeatable <installed-agent-name>=<agent>: this capability's agent "
+                          "runs as an agent the harness already had")] = None,
+    harness: Annotated[Optional[str], typer.Option(
+        "--harness", help="harness runtime (default: the recorded harness)")] = None,
+    dry_run: Annotated[bool, typer.Option(
+        "--dry-run", help="check and print, create nothing")] = False,
+) -> None:
+    home = find_home(ctx.obj)
+    check_id(capability)
+    source = source_dir(home, capability)
+    if source is None:
+        fail(Exit.NO_ENTRY, f"no source for '{capability}' in personal/ or upstream/")
+    data, rows = skill_rows(source)
+    _, mapping = load_sheet(home, source, harness, "link needs the harness's skills folder")
+    installs = load_lock(home)["installs"] if (home / LOCK_REL).is_file() else {}
+    entry, live = installs.get(capability) or {}, live_dir(home, capability)
+    mine = {**(entry.get("links") or {}), **(entry.get("uses_links") or {})}
+    others = {path: cap for cap, e in installs.items() if cap != capability
+              for path in [*(e.get("links") or {}), *(e.get("uses_links") or {})]}
+
+    plan, taken = [], []
+    for flag, to, render in _placements(data, rows, live, home, entry, agent,
+                                         dict(parse_agent_link("--adopted", a) for a in adopted or [])):
+        # Before `swap` the render is only staged; a dry run is the gate's plan.
+        if not render.is_dir() and not (dry_run and live in render.parents):
+            fail(Exit.ARTIFACT_MISSING, f"{render} is not live — install or `swap` it first")
+        path = skill_place(mapping, to, render.name)
+        if path is None:
+            print(f"by hand: {to} gets {render} ({flag} {to}=<path>)", file=sys.stderr)
+            continue
+        if not path.parent.parent.is_dir():
+            fail(Exit.NO_ENTRY, f"{path.parent.parent} does not exist — create agent '{to}' first, "
+                                f"or name the agent it runs as: --adopted {to}=<agent>")
+        target = link_target(path) if path.is_symlink() else None
+        if target != str(render) and os.path.lexists(path) and not (
+                target and (str(path) in mine or live in Path(target).parents)):
+            taken.append(f"{path} holds something this capability did not put there")
+        elif str(path) in others:
+            taken.append(f"{path} is recorded by '{others[str(path)]}'")
+        plan.append((flag, to, path, render, target))
+    if taken:
+        fail(Exit.LINK_OWNED, "one owner per link:\n  " + "\n  ".join(taken))
+    for flag, to, path, render, target in plan:
+        if not dry_run and target != str(render):
+            path.parent.mkdir(exist_ok=True)
+            if target is not None:
+                path.unlink()
+            path.symlink_to(render)
+        print(f"{flag} {to}={path}")

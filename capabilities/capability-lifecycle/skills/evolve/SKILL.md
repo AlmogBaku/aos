@@ -34,7 +34,7 @@ appended record (the `capability-lifecycle` skill's `reference/overlay.md`).
    the MOD statement lands before anything depends on it), then apply to the render: seed
    `<aos_home>/rendered/.staging/<id>/` with a copy of the live `rendered/<id>/` (leaving
    bytecode behind) and re-render there, with `--force`, each skill or agent the change
-   reaches — a typed answer needs no more, and where it prints `adapt:` you weave the prose
+   reaches — a typed answer needs no more, and where it prints `adapt:` run `aos-cap adapt <id>`
    (overlay.md, The transform). Gate it like any re-render — the diff of
    live against staged, then `aos-cap swap <id>` (and any native artifacts per the
    cheat-sheet — the `capability-lifecycle` skill's

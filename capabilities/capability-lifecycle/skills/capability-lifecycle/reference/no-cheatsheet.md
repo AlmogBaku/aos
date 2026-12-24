@@ -7,13 +7,14 @@ adds your harness's half. Derive it yourself — one frontmatter `mapping` row e
 |---|---|
 | `agent` | isolated persona/workspace primitive (profile, group, agent dir…) |
 | `main` | the assistant the user already talks to |
-| `skill` | where Agent Skills folders load, **per agent** (skill placement is per agent) |
+| `skill` | where Agent Skills folders load, **per agent**: `where: {main: …, agent: …}` with `<installed>` and `<agent>` (`aos-cap link`) |
 | `cron` | native cron/job mechanism |
 | `context_block` | identity/instruction files it actually consumes — never invent filenames |
 | `secret` | native store (env file, vault, keychain) |
 | `config` | settings keys and the command that sets one |
 | `hook` | its consent mechanism (allowlist, prompt, none) and the check that shows a hook approved and active |
 | `session` | `open`/`continue` command templates and the `id`/`missing` patterns `aos-session` runs; `branch`: a way to copy the conversation into a new session and come back, and what a reopened session reloads by itself — skills, agents, context files |
+| `one_shot` | `run`: a command that takes one prompt on stdin and prints the answer, with as few tools as it allows (`aos-cap adapt`) |
 | `plan_mode` | a native plan/read-only mode |
 | `messaging.inbound` · `messaging.outbound` · `voice.stt` · `voice.tts` · `calendar.read` · `calendar.write` · `email` | the `depends.host` words: native, an add-on to install, or absent |
 

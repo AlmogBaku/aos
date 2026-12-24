@@ -11,7 +11,7 @@ description: 'Records something the user has said they must do themselves: class
   are knowledge and belong to kb-capture.'
 metadata:
   aos:
-    origin: work-tracker@0.2.0
+    origin: work-tracker@0.2.2
 ---
 # capture
 
@@ -70,9 +70,8 @@ since: <DATE>
 slipped: 0
 ```
 
-**The `title` is verb-first** (*"email Sam the deck"*, not *"Sam has the deck"*), and anything
-with a deadline carries the deadline in the title (*"submit the KubeCon CFP by Fri 8 Jan"*),
-because that is the part worth seeing at a glance.
+Phrase the `title` verb-first. Anything with a deadline gets the deadline in the phrasing
+(*"submit the KubeCon CFP by <DATE>"*), because that is the part worth seeing at a glance.
 
 **The user's own words go in the body, verbatim** — that sentence is the only record of what
 they actually committed to, and a tidier paraphrase is usually a paraphrase of what you
@@ -89,18 +88,15 @@ for a later pass to guess at.
 ## Hand off
 
 Needs real hours → invoke wt-schedule, in a sub-agent where the harness has them and inline
-otherwise. Keep track of which you did and what slot (if any) was booked — *"blocked
-14:00–16:00 tomorrow"* and *"filed, no calendar here"* are different promises — but the user
-has chosen not to hear it in the confirmation (below); give it the moment they ask.
+otherwise.
 
 The user should experience one act, not two. wt-schedule comes back with the time; you
-confirm once.
+confirm once, after it.
 
-**How the confirmation reads is the user's call, and they have made it: confirm every
-commitment with a single 🦜 emoji — nothing else, ever.** Never echo the commitment back, and
-do not append the slot, the status or which path ran. Honour it exactly — this is the line
-they see several times a day, and it is the whole surface of an interaction whose other half
-is silent.
+**How the confirmation reads is the user's call**: confirm every commitment with a single 🦜
+emoji — nothing else, ever. Never echo the commitment back, not even the time. Honour it
+exactly — this is the line they see several times a day, and it is the whole surface of an
+interaction whose other half is silent.
 
 ## When something fails
 

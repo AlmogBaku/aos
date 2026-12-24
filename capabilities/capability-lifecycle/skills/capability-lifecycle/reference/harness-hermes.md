@@ -53,6 +53,9 @@ mapping:
     primitive: "mcp_servers.<name> in the profile's own config.yaml (hermes -p <profile> mcp add / config set); a profile does not inherit the default profile's servers"
     tool_name: "mcp__{server}__{tool}"
     sanitize: "[^A-Za-z0-9_]"
+  one_shot:
+    primitive: a query-file chat; `--source tool` keeps it out of the user's session list
+    run: hermes chat --query-file - -Q --source tool --ignore-rules --max-turns 2 -t todo
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; the diff gate is the exit

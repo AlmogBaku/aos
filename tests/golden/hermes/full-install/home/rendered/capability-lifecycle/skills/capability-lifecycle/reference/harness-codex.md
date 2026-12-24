@@ -13,7 +13,7 @@ mapping:
     primitive: the current Codex session — shared; no front-agent file is created
     where: ~/
   skill:
-    primitive: Agent Skills folder — a symlink to the render in <aos_home>/rendered
+    primitive: Agent Skills folder — a symlink to the render in <KIT>/tests/.sandbox/aos-home/rendered
     where: ~/.agents/skills/<installed-name>
     unverified: [where]
     note: "research <DATE>: vercel-labs/skills PR #2067 and intellectronica/ruler issue #585 report global skills moved from ~/.codex/skills (legacy) to ~/.agents/skills; confirm against the running build and update this row either way"
@@ -42,6 +42,10 @@ mapping:
   mcp:
     support: unknown
     note: "tool-name pattern not verified — no {{tool: …}} slot resolves against this sheet yet"
+  one_shot:
+    primitive: codex exec
+    run: codex exec --sandbox read-only --skip-git-repo-check --ephemeral -
+    note: "probed <DATE> with codex-cli 0.154.0; the answer alone goes to stdout"
   plan_mode:
     primitive: native plan mode (when available); prompt-enforce the gate if absent
   calendar.read:
@@ -108,9 +112,9 @@ the class; never hardcode provider names.
 
 ## Materialization guide
 
-1. Render each aos skill into `<aos_home>/rendered/.staging/<capability>/skills/`, gate it,
+1. Render each aos skill into `<KIT>/tests/.sandbox/aos-home/rendered/.staging/<capability>/skills/`, gate it,
    and `aos-cap swap <capability>` puts it live at
-   `<aos_home>/rendered/<capability>/skills/<installed-name>/`.
+   `<KIT>/tests/.sandbox/aos-home/rendered/<capability>/skills/<installed-name>/`.
 2. Symlink the whole directory into the skills root at `mapping.skill.where`. Confirm the
    current root on the running build — the legacy `~/.codex/skills` path may still apply.
    Run the `aos-cap skills --check` name gate first. Never copy.
@@ -135,7 +139,7 @@ the class; never hardcode provider names.
   `find <skills-root> -maxdepth 1 -type l`. Confirm `<skills-root>` on the running build
   per `mapping.skill.where`.
 - Context: `cat ~/.codex/AGENTS.md`.
-- aos state: `aos-cap --home <aos_home> list`, `show <id>`, and `verify`.
+- aos state: `aos-cap --home <KIT>/tests/.sandbox/aos-home list`, `show <id>`, and `verify`.
 
 
 ## Secrets

@@ -8,7 +8,7 @@ description: Removes an installed aos capability exactly, walking its lockfile e
   is capability-evolve — and not to retire something upstream, which is capability-contribute.
 metadata:
   aos:
-    origin: capability-lifecycle@0.10.0
+    origin: capability-lifecycle@0.12.0
 ---
 # capability-remove
 
@@ -36,15 +36,15 @@ contract, and the Experience rules.
    the `capability-lifecycle` skill's `reference/harness-<harness-runtime>.md` now), in its
    stated order — typically: jobs →
    skill symlinks (delete the `links` and `uses_links`; then send **only**
-   `<aos_home>/rendered/<id>/` to the OS trash — `gio trash`, `trash-put`, or the
+   `<KIT>/tests/.sandbox/aos-home/rendered/<id>/` to the OS trash — `gio trash`, `trash-put`, or the
    platform's own; never `rm -rf`, never anything under `personal/`, and never the
    `MOD.md` — recoverable from the trash) → marker blocks → config keys → `.env` lines (ask
    first) → agents this capability created and nothing else uses (never an adopted one —
    contract) → scripts/hooks (revoke each hook's consent record first) →
-   its tool (`uv tool uninstall`). A recorded link into `<aos_home>/vendor` is a referenced
+   its tool (`uv tool uninstall`). A recorded link into `<KIT>/tests/.sandbox/aos-home/vendor` is a referenced
    third-party skill: unlink it, and offer to drop the vendor clone only if no other entry
    links into it.
-   **Its machine-local state under `<aos_home>/.aos/` is not in the lockfile, so nothing walks
+   **Its machine-local state under `<KIT>/tests/.sandbox/aos-home/.aos/` is not in the lockfile, so nothing walks
    it backwards** — removing kb leaves `kb-principal.yml` and `kb-registry.yaml` behind.
    Offer to delete them, and say what each is: the principal list (who authors writes on
    this machine) and the registry (the list of every base). Both are the user's, not the

@@ -1,6 +1,6 @@
 ---
 id: capability-lifecycle
-version: 0.12.0
+version: 0.13.0
 tags: [infra]
 summary: The capability lifecycle as one capability — install, upgrade, remove, onboard, import, build, contribute, evolve, and review as skills for the front agent; the MOD.md overlay with its promote/retire exit side; the household layout with unversioned renders under rendered/ and symlink installs; the per-harness cheat-sheets; and the aos-cap tool that owns the lockfile and computes every skill's installed name.
 skill_prefix: capability-
@@ -141,7 +141,7 @@ and `<aos_home>/vendor` for third-party skills this capability references.
   in the entry skill's `reference/overlay.md`.
 - Renders live in **`rendered/`, outside the user's repo**: they are build output, and
   keeping them in `personal/` mixed it with source — the same path was a render for a
-  shipped package and the source for the user's own. Weaving a user's prose into an adapted skill is agentic, so
+  shipped package and the source for the user's own. Weaving a user's prose into an adapted skill takes a model, so
   a render is not exactly reproducible: the gate (live against staged, before
   `aos-cap swap`) is what reviews it, the lockfile's hashes are what catch a hand-edit, and
   the OS trash holds what a swap replaced. Harnesses symlink to the one canonical render —

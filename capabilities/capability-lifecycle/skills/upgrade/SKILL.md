@@ -49,7 +49,7 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       <aos_home>/rendered/.staging/<id>/skills` per skill, and per agent `--agent <agent>
       --out <aos_home>/rendered/.staging/<id>/agents`, plus any other subtree the
       briefing pins (`adapters/`, say, leaving `__pycache__` and `*.pyc` behind). Where the
-      render prints `adapt:`, weave the MOD.md prose into the staged bodies, as install does
+      render prints `adapt:`, run `aos-cap adapt <id>` and read what it wrote, as install does
       (the `capability-lifecycle` skill's `reference/overlay.md`, The transform);
       `adapted: unchanged input` needs nothing. Interview only new or `re_ask` questions, then
       re-render with `--force`. A skill whose installed name changed is simply absent from the staged
@@ -79,10 +79,10 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       makes it re-resolve; the version in the tool's `pyproject.toml` tracks the capability's,
       so a bumped capability is a bumped package.
    f. **Reconcile links, then EXECUTE.** Compare the entry's recorded `links` and
-      `uses_links` with what the fresh package declares — `aos-cap skills`' placement, each
-      manifest `uses` row — plus the cheat-sheet's standing links, and any link a MOD
-      statement sanctions. Placement prints `main` for root skills; the agents they really
-      went to are the ones the recorded `links` name, so compare against those. Declared but missing → stage it. Recorded but not
+      `uses_links` with what the fresh package declares — `aos-cap link <id> --dry-run`, which
+      keeps root skills with the agents the recorded `links` name — plus the cheat-sheet's
+      standing links, and any link a MOD
+      statement sanctions. Declared but missing → `aos-cap link <id>` creates it. Recorded but not
       declared → show it and ask; **never drop or move a link silently** — that is how a
       provider's upgrade once broke a consumer for weeks. Another entry's `uses_links` into
       this capability's render are that entry's: never touch them. A link this entry

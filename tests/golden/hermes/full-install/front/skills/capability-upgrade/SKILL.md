@@ -9,27 +9,27 @@ description: Upgrades installed aos capabilities by folding the user's uncapture
   personalization rather than adding any.
 metadata:
   aos:
-    origin: capability-lifecycle@0.10.0
+    origin: capability-lifecycle@0.12.0
 ---
 # capability-upgrade
 
 Not in context yet? Load the `capability-lifecycle` skill first — the map, the
 contract, the overlay doctrine, and the Experience rules. The model: **MOD.md states
 the user's deltas; upgrade = re-apply them to fresh upstream, into
-`<aos_home>/rendered/.staging/<id>/`.**
+`<KIT>/tests/.sandbox/aos-home/rendered/.staging/<id>/`.**
 The current install is a drift source, never a merge input; the review gate is a diff of
 the live render against the staged one, and only `aos-cap swap` puts a render live.
 
 1. Scope: the named capability, else every entry in `aos-cap list`.
-2. Kit-wide: pull `<aos_home>/upstream` from the canonical remote (`git pull
+2. Kit-wide: pull `<KIT>/tests/.sandbox/aos-home/upstream` from the canonical remote (`git pull
    upstream main` when an `upstream` remote exists, else `git pull`) — it cannot touch
    `personal/`, a different repo. On a non-`main` branch (a contributor dogfooding a
    change, or a self-drafted cheat-sheet branch): skip the pull, say so, name the
    branch, and say how to resume upstream updates
-   (`git -C <aos_home>/upstream switch main`). A capability
+   (`git -C <KIT>/tests/.sandbox/aos-home/upstream switch main`). A capability
    needs work when its manifest version (`aos-cap manifest`) ≠ its lockfile version.
    Referenced third-party skills come along: for each recorded link into
-   `<aos_home>/vendor`, `git -C <vendor-clone> pull --ff-only` (or the harness's plugin update), then re-`record` so the hashes match.
+   `<KIT>/tests/.sandbox/aos-home/vendor`, `git -C <vendor-clone> pull --ff-only` (or the harness's plugin update), then re-`record` so the hashes match.
    Offline or a dirty clone → say so and continue; a stale reference is never a blocker.
 3. Per capability needing work:
    a. `aos-cap verify <id>` — two classes, two responses. *Artifact drift*
@@ -43,35 +43,36 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       is gone (that is a broken install, not an upgrade). A
       fold that reaches beyond the `{{mod}}` slots is mechanism-shaped — note it for
       the promotion judgment (overlay.md, Promote and retire), end of conversation.
-   b. Name gate: `aos-cap --home <aos_home> skills <dir> --check --harness-skills <dir> …`
+   b. Name gate: `aos-cap --home <KIT>/tests/.sandbox/aos-home skills <dir> --check --harness-skills <dir> …`
       (one `--harness-skills` per skills dir this harness reads). Upstream may have renamed or added a skill, so the installed
       names can differ from the recorded links — a rename means drop the old link in
       step d and link the new name in step f. Exit 17 → stop and report; never rename locally. This
       capability's own links are exempt, so a plain re-render is always clean. If it ships
-      `agents/`, gate those too in the same breath: `aos-cap --home <aos_home> agents <dir>
+      `agents/`, gate those too in the same breath: `aos-cap --home <KIT>/tests/.sandbox/aos-home agents <dir>
       --check` — same flat namespace, same exit 17, same never-rename-locally. It checks
       two of three sources and names the third (agents already in the harness — no
       enumeration yet) in capitals.
    c. **Re-render into staging.** A `.staging/<id>` left by an abandoned gate goes first:
       `aos-cap discard <id>`. Then `aos-cap render <dir> <skill-id> --out
-      <aos_home>/rendered/.staging/<id>/skills` per skill, and per agent `--agent <agent>
-      --out <aos_home>/rendered/.staging/<id>/agents`, plus any other subtree the
-      briefing pins (`adapters/`, say, leaving `__pycache__` and `*.pyc` behind). Then apply fresh upstream × this capability's MOD.md
-      (the `capability-lifecycle` skill's `reference/overlay.md`, Which MOD.md) — the same
-      transform as install, household rules included — to the staged copy. Interview only
-      new or `re_ask` questions. A household path you bake names `rendered/<id>/`, never
-      `.staging/`. A skill whose installed name changed is simply absent from the staged
+      <KIT>/tests/.sandbox/aos-home/rendered/.staging/<id>/skills` per skill, and per agent `--agent <agent>
+      --out <KIT>/tests/.sandbox/aos-home/rendered/.staging/<id>/agents`, plus any other subtree the
+      briefing pins (`adapters/`, say, leaving `__pycache__` and `*.pyc` behind). Where the
+      render prints `adapt:`, run `aos-cap adapt <id>` and read what it wrote, as install does
+      (the `capability-lifecycle` skill's `reference/overlay.md`, The transform);
+      `adapted: unchanged input` needs nothing. Interview only new or `re_ask` questions, then
+      re-render with `--force`. A skill whose installed name changed is simply absent from the staged
       tree, and the gate shows it as removed; so does a changed agent body, which is
       rewritten into the identity file for an agent this capability created, never for an
       adopted one. Then STAGE any native-plan changes per the
       cheat-sheet (load it now if not in context).
-   d. GATE: `diff -ruN -x __pycache__ -x '*.pyc' <aos_home>/rendered/<id>
-      <aos_home>/rendered/.staging/<id>` — the live render against the staged one, per
+   d. GATE: `diff -ruN -x __pycache__ -x '*.pyc' <KIT>/tests/.sandbox/aos-home/rendered/<id>
+      <KIT>/tests/.sandbox/aos-home/rendered/.staging/<id>` — the live render against the staged one, per
       file. It shows files the re-render added and files it dropped, including any file
       the user added by hand inside the live render. Bytecode is left out: a live render
       grows it as it runs. Show it with the native plan, and with every recorded link whose
       target the staged tree no longer holds (a dropped or renamed skill) — `aos-cap swap`
-      refuses to leave one dangling (exit 23, naming the target). One in another entry's
+      refuses to leave one dangling (exit 23, naming the target). Exit 28 names an edit outside
+      an adapted body: undo it, or list the skill under `adapt:` when it carries the user's words. One in another entry's
       `uses_links` is that capability's: `aos-cap discard <id>`, stop, and say which
       capability must stop using the skill first. Approve → delete each such link of this
       entry's own and re-`record` the entry without it (the full set from `aos-cap show`,
@@ -86,9 +87,10 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       makes it re-resolve; the version in the tool's `pyproject.toml` tracks the capability's,
       so a bumped capability is a bumped package.
    f. **Reconcile links, then EXECUTE.** Compare the entry's recorded `links` and
-      `uses_links` with what the fresh package declares — `aos-cap skills`' placement, each
-      manifest `uses` row — plus the cheat-sheet's standing links, and any link a MOD
-      statement sanctions. Declared but missing → stage it. Recorded but not
+      `uses_links` with what the fresh package declares — `aos-cap link <id> --dry-run`, which
+      keeps root skills with the agents the recorded `links` name — plus the cheat-sheet's
+      standing links, and any link a MOD
+      statement sanctions. Declared but missing → `aos-cap link <id>` creates it. Recorded but not
       declared → show it and ask; **never drop or move a link silently** — that is how a
       provider's upgrade once broke a consumer for weeks. Another entry's `uses_links` into
       this capability's render are that entry's: never touch them. A link this entry

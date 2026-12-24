@@ -55,23 +55,22 @@ the overlay doctrine, and the Experience rules. Then:
    cheat-sheet's Secrets section) → write `<aos_home>/personal/capabilities/<id>/MOD.md`
    (capability-lifecycle's own: `<aos_home>/personal/MOD.md` — the `capability-lifecycle` skill's
    `reference/overlay.md`, Which MOD.md).
-7. Render into staging, then weave: `aos-cap render <dir> <skill-id> --out
+7. Render into staging, then adapt: `aos-cap render <dir> <skill-id> --out
    <aos_home>/rendered/.staging/<id>/skills` per skill, and per agent `aos-cap render <dir>
    --agent <agent> --out <aos_home>/rendered/.staging/<id>/agents`, plus any other subtree the
    briefing pins (`adapters/`, say, leaving `__pycache__` and `*.pyc` behind) copied to `rendered/.staging/<id>/`. The tool
-   fills names, answers and the household path. Where it prints `adapt:`, and nowhere else,
-   weave this capability's MOD.md prose into the staged bodies per the
-   `capability-lifecycle` skill's `reference/overlay.md`, The transform. `unfilled:` names an
+   fills names, answers and the household path. Where it prints `adapt:`, run
+   `aos-cap adapt <id>` and read what it wrote (the
+   `capability-lifecycle` skill's `reference/overlay.md`, The transform). `unfilled:` names an
    answer the interview still owes, or an optional one the user skipped. Fill the slots of a
    copied `adapters/` subtree yourself. Source files stay untouched.
 8. **STAGE** per the cheat-sheet's Materialization guide: the render sits in
    `rendered/.staging/<id>/`, nothing live yet, plus the exact native command plan —
    agents (an existing one is adopted only on positive evidence it is this capability's,
-   never re-created; none → stop and ask — contract), skill symlinks (the installed name → the render, per the `aos-cap skills` placement; container
-   harness → verify the `<aos_home>/rendered` mount per the cheat-sheet), `uses` links (per
-   manifest `uses` row: the provider's recorded render from `aos-cap show <provider>` →
-   each listed agent's skills location, under `installed_name`; a path another entry or a stranger holds →
-   stop), cron jobs
+   never re-created; none → stop and ask — contract), skill and `uses` symlinks (`aos-cap link <id> --dry-run` prints them; exit 19 → a
+   path another entry or a stranger holds, stop; exit 14 → an agent the plan creates first, or an adopted one: `--adopted <installed name>=<agent>`;
+   `by hand:` → place that one per the cheat-sheet; container
+   harness → verify the `<aos_home>/rendered` mount per the cheat-sheet), cron jobs
    (`aos:<cap>:<cron-id>`, single-owner check first), context blocks (markers), MCP servers (`aos-cap mcps <dir>` → each listed agent, per
    `mapping.mcp`), config
    keys, the capability's own tool install line — plus the cheat-sheet's
@@ -80,7 +79,7 @@ the overlay doctrine, and the Experience rules. Then:
    `reference/overlay.md`). Touch
    no harness file yet.
    Install on another agent (or harness): the capability's root skills go to that agent
-   instead of `main`; stage links and the manifest's own `mcps` servers only (the render exists; tools, cron jobs and the
+   instead of `main` (`aos-cap link <id> --agent <target>`); stage links and the manifest's own `mcps` servers only (the render exists; tools, cron jobs and the
    capability's own agents exist once and are not repeated); cron jobs stay with their
    current owner unless the user reassigns.
 9. **GATE**: show the full plan, payoff-framed — each artifact → what it does
@@ -88,7 +87,8 @@ the overlay doctrine, and the Experience rules. Then:
    <an empty dir> <aos_home>/rendered/.staging/<id>` lists every file). Wait (unless the
    root MOD.md says auto-accept). Declined → `aos-cap discard <id>`, and stop.
 10. **EXECUTE** the approved plan: `aos-cap swap <id>` puts the render live at
-   `rendered/<id>/`, then create the symlinks into it and run the native plan; `kb:`
+   `rendered/<id>/`, create the agents, then `aos-cap link <id>` (its output is the `--link`
+   and `--uses-link` flags of step 11) and the rest of the native plan; `kb:`
    zones → draft grant rows into each target KB's `## Grants` table, user approves.
    A capability's tool may write machine-local files under `<aos_home>/.aos/` — kb writes
    `kb-principal.yml` (`kb init --principal` fills in a missing one, `kb config set

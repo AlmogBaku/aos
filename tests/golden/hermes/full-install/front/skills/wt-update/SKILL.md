@@ -8,7 +8,7 @@ description: 'Updates an existing commitment when the user reports progress: com
   commitment (that is wt-capture) or to find time for one (wt-schedule).'
 metadata:
   aos:
-    origin: work-tracker@0.2.0
+    origin: work-tracker@0.2.2
 ---
 # update
 

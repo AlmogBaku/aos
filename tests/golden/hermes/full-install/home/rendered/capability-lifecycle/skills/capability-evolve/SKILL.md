@@ -9,7 +9,7 @@ description: Changes how an installed aos capability behaves for THIS user and r
   — and not to install, upgrade or remove, which are their own skills.
 metadata:
   aos:
-    origin: capability-lifecycle@0.10.0
+    origin: capability-lifecycle@0.12.0
 ---
 # capability-evolve
 
@@ -32,20 +32,23 @@ appended record (the `capability-lifecycle` skill's `reference/overlay.md`).
      Thursday 17:00–18:00", it does not follow it);
    - the change restores the shipped default → delete the entry; MOD only states
      differences;
-   - nothing covers the subject yet → add one imperative statement;
+   - nothing covers the subject yet → add one imperative statement, and list each skill or
+     agent whose instructions it changes under `adapt:` in the frontmatter;
    - actually an upstream bug or explicitly for *everyone* → the capability-contribute
      skill owns it: it changes the shipped source (building mode, approval-gated). Say so
      and hand over — nothing lands in MOD.
 3. Write the MOD.md change **first** (the `capability-lifecycle` skill's
    `reference/overlay.md`, Capture and fold —
    the MOD statement lands before anything depends on it), then apply to the render: seed
-   `<aos_home>/rendered/.staging/<id>/` with a copy of the live `rendered/<id>/` (leaving
-   bytecode behind), apply the change there, and gate it like any re-render — the diff of
+   `<KIT>/tests/.sandbox/aos-home/rendered/.staging/<id>/` with a copy of the live `rendered/<id>/` (leaving
+   bytecode behind) and re-render there, with `--force`, each skill or agent the change
+   reaches — a typed answer needs no more, and where it prints `adapt:` run `aos-cap adapt <id>`
+   (overlay.md, The transform). Gate it like any re-render — the diff of
    live against staged, then `aos-cap swap <id>` (and any native artifacts per the
    cheat-sheet — the `capability-lifecycle` skill's
    `reference/harness-<harness-runtime>.md`, load it now; native edit verbs where they
    exist), through the STAGE→GATE→EXECUTE phases. **Declined** → `aos-cap discard <id>`,
-   then take back the MOD edit you just wrote — only that edit (`git -C <aos_home>/personal
+   then take back the MOD edit you just wrote — only that edit (`git -C <KIT>/tests/.sandbox/aos-home/personal
    diff -- <the MOD file>` shows it; a MOD file this change created is deleted). Nothing
    is committed before step 4. Say nothing changed, and stop.
 4. `aos-cap rehash <id>` — refresh the recorded hashes in place so `verify`

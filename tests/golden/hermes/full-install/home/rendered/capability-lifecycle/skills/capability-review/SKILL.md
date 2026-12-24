@@ -11,7 +11,7 @@ description: 'Reviews a capability as architecture and then as prose — traces 
   that is capability-contribute upstream, or capability-evolve for one user.'
 metadata:
   aos:
-    origin: capability-lifecycle@0.10.0
+    origin: capability-lifecycle@0.12.0
 ---
 # capability-review
 
@@ -92,7 +92,7 @@ component graph, resources in subgraphs.
 **Derive the graph from the skills and the tool first, then diff it against any diagram the
 capability already ships — a mismatch is a finding, and the shipped one is usually the stale
 side.** Reading an existing diagram first tells you what someone believed, which is exactly what
-you are testing. For shape only (not content), `<aos_home>/upstream/capabilities/kb/docs/design.md`
+you are testing. For shape only (not content), `<KIT>/tests/.sandbox/aos-home/upstream/capabilities/kb/docs/design.md`
 is a worked example.
 
 Drawing is the point, not decoration: a flow you cannot draw is a flow you do not understand yet,

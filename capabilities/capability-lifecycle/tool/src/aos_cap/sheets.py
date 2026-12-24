@@ -1,5 +1,6 @@
-"""The recorded harness's MCP tool-name pattern — `mapping.mcp.tool_name` (and optional
-`sanitize`) of its cheat-sheet, read by `render` for `{{tool: <server>/<tool>}}` slots.
+"""What the tool reads from a harness's cheat-sheet: the MCP tool-name pattern (`mapping.mcp`,
+for `render`'s `{{tool: <server>/<tool>}}` slots), the one-shot command (`mapping.one_shot`, for
+`adapt`) and where a skill goes (`mapping.skill.where`, for `link`).
 
 Which sheet: `--harness <runtime>` names the kit's `harness-<runtime>.md`; otherwise the
 household's `.aos/harness.yml` names the installed `sheet` (what `aos-session` reads), falling
@@ -34,16 +35,15 @@ def _kit_sheet(runtime: str, home: Optional[Path], cap_dir: Path) -> Optional[Pa
     return next((p for p in (r / SHEET_REL / name for r in roots) if p.is_file()), None)
 
 
-def load_tool_names(home: Optional[Path], cap_dir: Path, runtime: Optional[str]) -> ToolNames:
-    """Exit 20 when no harness is known or no sheet exists for it; exit 18 when the sheet
-    carries no `mapping.mcp.tool_name` (the harness has no known MCP tool-name pattern)."""
+def load_sheet(home: Optional[Path], cap_dir: Path, runtime: Optional[str],
+               need: str) -> tuple[Path, dict]:
+    """(sheet path, its `mapping`). Exit 20 when no harness is known or it has no sheet."""
     sheet = None
     if runtime is None:
         record = harness_record(home) if home else None
         if record is None:
-            fail(Exit.NO_HARNESS, "a {{tool: …}} slot needs the harness's tool-name pattern, "
-                                  "and no harness is known — pass --harness <runtime> or run "
-                                  "`aos-cap harness set <runtime>`")
+            fail(Exit.NO_HARNESS, f"{need}, and no harness is known — pass --harness <runtime> "
+                                  f"or run `aos-cap harness set <runtime>`")
         runtime = str(record["harness"])
         recorded = Path(str(record.get("sheet") or "")).expanduser()
         sheet = recorded if recorded.is_file() else None
@@ -52,7 +52,15 @@ def load_tool_names(home: Optional[Path], cap_dir: Path, runtime: Optional[str])
     sheet = sheet or _kit_sheet(runtime, home, cap_dir)
     if sheet is None:
         fail(Exit.NO_HARNESS, f"no cheat-sheet harness-{runtime}.md for harness '{runtime}'")
-    row = ((frontmatter_soft(sheet) or {}).get("mapping") or {}).get("mcp")
+    return sheet, (frontmatter_soft(sheet) or {}).get("mapping") or {}
+
+
+def load_tool_names(home: Optional[Path], cap_dir: Path, runtime: Optional[str]) -> ToolNames:
+    """Exit 18 when the sheet carries no `mapping.mcp.tool_name` (the harness has no known
+    MCP tool-name pattern)."""
+    sheet, mapping = load_sheet(home, cap_dir, runtime,
+                                "a {{tool: …}} slot needs the harness's tool-name pattern")
+    row = mapping.get("mcp")
     template = row.get("tool_name") if isinstance(row, dict) else None
     if not (isinstance(template, str) and "{server}" in template and "{tool}" in template):
         fail(Exit.SLOT_UNRESOLVABLE,
@@ -60,3 +68,19 @@ def load_tool_names(home: Optional[Path], cap_dir: Path, runtime: Optional[str])
              f"tool-name pattern, so a {{{{tool: …}}}} slot cannot resolve")
     sanitize = row.get("sanitize")
     return ToolNames(template, sanitize if isinstance(sanitize, str) else None)
+
+
+def skill_place(mapping: dict, agent: str, name: str) -> Optional[Path]:
+    """Where `agent` reads the skill `name`, from `mapping.skill.where`; None when the sheet
+    does not give that place as one path."""
+    where = (mapping.get("skill") or {}).get("where")
+    if isinstance(where, dict):
+        where = where.get("main" if agent == "main" else "agent")
+    elif agent != "main":
+        where = None
+    if not isinstance(where, str):
+        return None
+    for token, value in (("<installed>", name), ("<installed-name>", name), ("<agent>", agent)):
+        where = where.replace(token, value)
+    path = Path(where).expanduser()
+    return None if "<" in where or not path.is_absolute() else path

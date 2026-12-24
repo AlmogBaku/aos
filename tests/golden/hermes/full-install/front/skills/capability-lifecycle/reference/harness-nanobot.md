@@ -17,7 +17,7 @@ mapping:
     primitive: the default instance
     where: {config: ~/.nanobot/config.json, workspace: ~/.nanobot/workspace/}
   skill:
-    primitive: Agent Skills folder — a symlink to the render in <aos_home>/rendered; dir name is the identity
+    primitive: Agent Skills folder — a symlink to the render in <KIT>/tests/.sandbox/aos-home/rendered; dir name is the identity
     where: <workspace>/skills/<installed-name>/
     note: "read wall: tools.restrictToWorkspace: true or any tools.exec.sandbox makes read_file resolve the link and refuse a target outside the workspace — check both before linking; if either is on, stop and say so (never fall back to copying)"
   cron:
@@ -45,6 +45,9 @@ mapping:
   mcp:
     primitive: tools.mcpServers.<name> in config.json — stdio {command, args, env, cwd} or HTTP {url, headers}
     tool_name: "mcp_{server}_{tool}"
+  one_shot:
+    support: none
+    instead: no one-shot call confirmed — weave the MOD.md statements into the staged bodies by hand
   plan_mode:
     support: none
     instead: prompt-enforced — declare "planning — no writes until approval" and hold it; the diff gate is the exit
@@ -148,7 +151,7 @@ service manager (`gateway install-service`), or a rerun in its terminal (foregro
    empty) and record that `SOUL.md` as an `--artifact` — the record that marks the instance
    as created by this capability.
 2. **Skills**: `aos-cap skills <cap-dir>` gives the installed name; the render lives once
-   at `<aos_home>/rendered/<capability>/skills/<installed-name>/` (contract); per the `aos-cap skills` placement,
+   at `<KIT>/tests/.sandbox/aos-home/rendered/<capability>/skills/<installed-name>/` (contract); per the `aos-cap skills` placement,
    `ln -s <render-dir> <workspace>/skills/<installed-name>` in that agent's instance. Never
    copy. Record each link with `aos-cap record … --link <agent>=<linkpath>`; a `skills:` grant
    is one more link into the grantee's `skills/`, recorded with `--uses-link <agent>=<linkpath>`. Name gate: pass
@@ -223,7 +226,7 @@ There is no uninstall command — drive everything from the lockfile entry, in o
    `# aos:<cap>:<id>` line.
 2. Skills: delete every symlink the entry's `links` and `uses_links` list, and drop the
    names from `agents.defaults.disabledSkills` if listed; the render,
-   `<aos_home>/rendered/<capability>/`, goes to the OS trash once its links are gone (`gio trash` / `trash-put`, never `rm -rf`) (contract). Never anything under
+   `<KIT>/tests/.sandbox/aos-home/rendered/<capability>/`, goes to the OS trash once its links are gone (`gio trash` / `trash-put`, never `rm -rf`) (contract). Never anything under
    `personal/`: it holds the MOD and, for the user's own package, its source.
 3. Context blocks: strip the `<!-- aos:<capability>… -->` marker blocks.
 4. Config keys: remove each recorded key path from `config.json` (JSON merge, diff gate).

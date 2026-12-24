@@ -17,14 +17,15 @@ Verbs: `manifest <dir>` · `skills <dir> [--check] [--harness-skills DIR]× [--j
 `record <cap> --version … --source-root upstream|personal|<org> --artifact …× --link <agent>=<path>× --uses-link <agent>=<path>× --job …× --config-key …× --env-line …× --script …×` ·
 `rehash <cap>` (refresh recorded hashes in place) · `verify [<cap>]` · `show <cap> [--agent <agent>]` ·
 `list` · `remove <cap>` · `harness set <runtime> [--source PATH] [--sheet PATH]` · `harness show` ·
-`swap <cap>` · `discard <cap>`. Household discovery: `--home` > `$AOS_HOME` > `~/aos`. Exit codes: 0 ok · 1 generic (init over an existing lockfile) · 12 manifest
+`adapt <cap> [--harness <runtime>]` · `swap <cap>` · `discard <cap>` ·
+`link <cap> [--agent <agent>] [--adopted <name>=<agent>]× [--harness <runtime>] [--dry-run]`. Household discovery: `--home` > `$AOS_HOME` > `~/aos`. Exit codes: 0 ok · 1 generic (init over an existing lockfile) · 12 manifest
 invalid · 13 drift · 14 no such entry · 15 no home · 16 artifact missing / not a symlink ·
 17 skill- or agent-name collision · 18 unresolvable `{{skill:}}`/`{{agent:}}`/`{{tool:}}` slot ·
 19 a link another entry already records · 20 no harness recorded (or none known for a `{{tool:}}` slot) · 21 not a capability id,
 or a symlinked render directory · 22 nothing staged · 23 the staged render bakes its own
 staging path or drops a linked target · 24 a path the layout forbids there · 26 an
 interrupted swap was put back · 27 `remove` while another entry still links into the render ·
-28 `swap` of a staged file edited where nothing may be adapted.
+28 `swap` of a staged file edited where nothing may be adapted · 29 `adapt` got no usable edits.
 
 ## The rendered tree — `swap`, `discard`
 
@@ -48,6 +49,12 @@ it, judged on the recorded path.
   A `.replaced/<id>` left by a crash is trashed when a live render exists, and put back live
   (**26**) when none does.
 - `discard <id>` sends the staged render to the trash; the live one is untouched.
+
+`link <id>` turns the placement table into symlinks at the cheat-sheet's `mapping.skill.where`,
+and prints the matching `record` flags. Root skills go to `--agent`, else to the agents the
+lockfile names, else to `main`. It checks everything first and writes nothing when a path holds
+what this capability did not put there (**19**), an agent's folder is missing (**14**; `--adopted` names the existing agent it runs as) or a
+provider is not live (**16**). A place the sheet does not give as one path is printed `by hand:`.
 
 ## The harness record
 
@@ -110,7 +117,11 @@ path (never under a `templates/` folder), and prints `unfilled:` with the keys n
 It prints `adapt:` when the user's prose still has to be woven in — the skill declares
 `metadata.aos.adapt: true`, or MOD.md lists it under `adapt:` — and `adapted: unchanged input`
 when the live text was kept, because the lockfile's `adapted` digest (source + MOD prose)
-still matches. `swap` re-renders and refuses (**28**) any other difference. Re-running
+still matches. `adapt <cap>` weaves it in: for each staged unit that is still the plain render,
+one call of the cheat-sheet's `mapping.one_shot.run` gets the `*.md` bodies and the MOD.md
+statements on stdin and answers with exact replacements, which the tool applies. A unit's edits
+all apply or none does; an unusable answer is asked for once more, then exit **29** with the unit
+unchanged. `swap` re-renders and refuses (**28**) any other difference. Re-running
 with `--force` is byte-identical; without it, a non-empty destination is an error.
 
 ## Name slots — `{{skill:}}` and `{{agent:}}`
