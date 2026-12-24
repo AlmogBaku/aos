@@ -50,8 +50,8 @@ Paste into your agent:
      you; a second copy would just drift). Agents aos *creates* later are a different case —
      it writes those files whole, so the vocabulary goes in inline.
    - **`skill-creator`, by reference.** Anthropic's skill-authoring skill is linked from
-     `~/aos/vendor` (or installed via your harness's plugin mechanism) and kept current —
-     never copied into the kit. Best-effort: no network, no plugin, no problem.
+     `~/aos/vendor`, downloaded by the [skills.sh](https://skills.sh) CLI after you approve it —
+     never copied into the kit. Best-effort: no network, no Node, no problem.
 4. **The global interview.** Identity, timezone, working hours, sacred time, red lines.
    Your answers become `~/aos/personal/MOD.md` — typed answers in frontmatter, your phrasing and
    nuances in prose. Anything marked secret goes to your harness's secret store; only a
@@ -113,7 +113,7 @@ installing anyway is fine, silently pretending is not:
 | Your KB registry | `~/aos/.aos/kb-registry.yaml` | machine state (per-machine, never committed) |
 | Your KBs | wherever you keep them (each base is its own git repo) | **you** |
 | The kit itself | `~/aos/upstream` | upstream — pristine; also the checkout you'd branch from to contribute |
-| Referenced third-party skills | `~/aos/vendor` (e.g. `skill-creator`) | their authors — kept current, never copied into the kit |
+| Referenced third-party skills | `~/aos/vendor` (e.g. `skill-creator`) | their authors — pinned, updated behind a diff, never copied into the kit |
 | Skill links / agents / cron jobs | your harness's own locations (per cheat-sheet; a skill is a symlink to its one render in `rendered/`, never a copy) | your agent, tracked in the lockfile |
 | Install record | `~/aos/.aos/installs.lock.yaml` (household level) | your agent, machine-local |
 | Which harness you run | `~/aos/.aos/harness.yml` — written by `aos-cap harness set` | the tool, machine-local |

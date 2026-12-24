@@ -25,7 +25,9 @@ the overlay doctrine, and the Experience rules. Then:
    its interview included. A short id resolves to the installed capability; otherwise to the
    referencing package's own repo root, then `personal/`, then `upstream/`. `requires` covers `depends` and
    every capability an agent's `skills:` or `mcps:` line names; `uses[].installed_name`
-   gives its skill's name.
+   gives its skill's name. `vendored` rows are skills from other people's repos:
+   `aos-cap vendor stage <dir>` downloads what is missing (exit 30, offline or no Node → say so
+   and go on without it).
 4. Your harness is the program hosting you. When `aos-cap --home <aos_home> harness show`
    exits 20 (none recorded), record it: `aos-cap --home <aos_home> harness set <harness-runtime>`;
    a household that records another harness keeps it (the one `aos-session` drives). Load your
@@ -84,9 +86,13 @@ the overlay doctrine, and the Experience rules. Then:
    current owner unless the user reassigns.
 9. **GATE**: show the full plan, payoff-framed — each artifact → what it does
    for the user — with the staged render's contents (`diff -ruN -x __pycache__ -x '*.pyc'
-   <an empty dir> <aos_home>/rendered/.staging/<id>` lists every file). Wait (unless the
+   <an empty dir> <aos_home>/rendered/.staging/<id>` lists every file). Downloaded skills are shown
+   the same way, `<aos_home>/vendor/.agents/skills` against
+   `<aos_home>/vendor/.staging/.agents/skills`, with their repos named, and always wait for a yes:
+   it is a stranger's text and code. Declined → `aos-cap vendor discard`, and install without them. Wait (unless the
    root MOD.md says auto-accept). Declined → `aos-cap discard <id>`, and stop.
-10. **EXECUTE** the approved plan: `aos-cap swap <id>` puts the render live at
+10. **EXECUTE** the approved plan: `aos-cap vendor swap` when skills were downloaded,
+   `aos-cap swap <id>` puts the render live at
    `rendered/<id>/`, create the agents, then `aos-cap link <id>` (its output is the `--link`
    and `--uses-link` flags of step 11) and the rest of the native plan; `kb:`
    zones → draft grant rows into each target KB's `## Grants` table, user approves.

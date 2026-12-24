@@ -1,6 +1,6 @@
 ---
 id: capability-lifecycle
-version: 0.13.0
+version: 0.14.0
 tags: [infra]
 summary: The capability lifecycle as one capability — install, upgrade, remove, onboard, import, build, contribute, evolve, and review as skills for the front agent; the MOD.md overlay with its promote/retire exit side; the household layout with unversioned renders under rendered/ and symlink installs; the per-harness cheat-sheets; and the aos-cap tool that owns the lockfile and computes every skill's installed name.
 skill_prefix: capability-
@@ -81,29 +81,12 @@ and `<aos_home>/vendor` for third-party skills this capability references.
      a third case: their identity file is written whole, by us, so the concept text goes in
      inline rather than inside markers — there is no foreign text to protect.
 5. **`skill-creator`, by reference — never copied in.** Anthropic's skill-authoring
-   skill (`github.com/anthropics/skills`, Apache-2.0) is what `capability-build` and
-   `capability-contribute` lean on for generic skill craft. Install it the way the
-   harness prefers, and make sure it is current:
-   - The repo is a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`) —
-     where the harness has a plugin mechanism, use it (`/plugin marketplace add
-     anthropics/skills`, then install `skill-creator`).
-   - Otherwise: `git clone --depth 1 https://github.com/anthropics/skills
-     <aos_home>/vendor/anthropic-skills` and symlink `skills/skill-creator/` into the front
-     agent's skills dir — never a copy, the same rule our own renders follow. Updating is
-     `git -C <aos_home>/vendor/anthropic-skills pull --ff-only`; the clone's
-     `git rev-parse HEAD` is its version, so nothing new is recorded in the lockfile
-     schema.
-   - Record it under **this** capability so `verify` sees drift, `remove` unlinks it, and
-     the collision gate recognizes the name as ours on the next install instead of
-     reporting a conflict against itself. The clone path records both (`--link` the
-     symlink, `--artifact` the vendored `SKILL.md`); the plugin path creates no symlink of
-     ours, so record the harness's installed `SKILL.md` as an `--artifact` and say in the
-     summary that the harness owns its lifecycle.
-   - **Best-effort, never a gate**: no network, no git, or a declined plugin install →
-     say so in the install summary and carry on. Our procedure stands on its own; this is
-     an aid, exactly as a cheat-sheet is.
-   - It is **not** a render: no `{{mod}}` slots, no `metadata.aos.origin` stamp (it is not ours
-     to tag), and it does not live under `rendered/`.
+   skill (Apache-2.0) is what `capability-build` and `capability-contribute` lean on for
+   generic skill craft; both name it in `metadata.aos.requires`. `aos-cap vendor stage
+   <this directory>` downloads it with the `skills` CLI (needs Node), the gate shows it, `aos-cap vendor
+   swap` puts it live, and `aos-cap link` gives it to the agent that got those two skills.
+   **Best-effort, never a gate**: no network or no Node (exit 30) → say so in the install
+   summary and carry on. It is not a render: no `{{mod}}` slots and no origin stamp.
 6. Nothing else: no agents, no cron jobs, no KB zones.
 
 ## Why it is shaped this way
@@ -194,7 +177,7 @@ and `<aos_home>/vendor` for third-party skills this capability references.
 
 `aos-cap show capability-lifecycle` → delete the ten skill symlinks and the
 `skill-creator` link, then send `rendered/capability-lifecycle/` to the OS trash → remove the
-`aos:capability-lifecycle:*` context blocks → `<aos_home>/vendor/anthropic-skills` if nothing
-else uses it → `uv tool uninstall aos-cap` → the lockfile entry is the last thing
+`aos:capability-lifecycle:*` context blocks → `aos-cap vendor remove skill-creator` (refused while
+something else links it) → `uv tool uninstall aos-cap` → the lockfile entry is the last thing
 standing. Removing this capability last, after every other capability is removed, is the
 only safe order — the other removals need its skills and its tool.

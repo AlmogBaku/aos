@@ -19,6 +19,7 @@ from ..manifest import skill_rows
 from ..mechanical import source_dir
 from ..rendered import check_id, live_dir
 from ..sheets import load_sheet, skill_place
+from ..vendor import vendor_dir, vendored_dir
 
 app = typer.Typer()
 
@@ -54,6 +55,15 @@ def _placements(data: dict, rows: list[dict], live: Path, home: Path, entry: dic
         for u in data["uses"]:
             render = live_dir(home, u["capability"]) / "skills" / u["installed_name"]
             out += [("--uses-link", names.get(a, a), render) for a in u["agents"]]
+    for v in data["vendored"]:
+        folder = vendored_dir(home, v["skill"])
+        # An aid, never a gate: offline, the capability still installs without it.
+        if not folder.is_dir():
+            print(f"not downloaded: {v['source']}/{v['skill']} — run `aos-cap vendor stage`",
+                  file=sys.stderr)
+            continue
+        out += [("--uses-link", agent if agent and a == "main" else names.get(a, a), folder)
+                for a in v["agents"] if agent is None or a == "main"]
     return out
 
 
@@ -104,6 +114,9 @@ def cmd_link(
                 target and (str(path) in mine or live in Path(target).parents)):
             taken.append(f"{path} holds something this capability did not put there")
         elif str(path) in others:
+            if target == str(render) and vendor_dir(home) in render.parents:
+                print(f"already linked by '{others[str(path)]}': {path}", file=sys.stderr)
+                continue
             taken.append(f"{path} is recorded by '{others[str(path)]}'")
         plan.append((flag, to, path, render, target))
     if taken:

@@ -331,9 +331,9 @@ it. Four mechanisms keep it honest:
   `personal/` git history for everything you wrote.
 
 A skill the kit doesn't own is referenced, never vendored in: `capability-lifecycle` keeps
-Anthropic's [`skill-creator`](https://github.com/anthropics/skills) under `vendor/` (or via
-your harness's plugin mechanism) and links to it — recorded like anything else, so removal
-is exact. It's best-effort: no network, no `skill-creator`, no drama.
+Anthropic's [`skill-creator`](https://github.com/anthropics/skills) under `vendor/` and links to it — recorded like anything else, so removal
+is exact. Any capability names such a skill as `owner/repo/skill`; it is pinned to a commit, and
+a download or an update waits for your yes. It's best-effort: no network, no `skill-creator`, no drama.
 
 If a host feature is missing (no cron, no `uv`), the capability **degrades, declared**:
 cron jobs become invocable run-cards, tools fall back to prose procedures — each
@@ -373,7 +373,7 @@ is. When building reveals the spec is wrong, the spec gets fixed.
 | **base** | One KB instance == one git repo, registered in `kb-registry.yaml` |
 | **materialize** | The installer writing a capability's artifacts into your harness |
 | **render** | A capability's files with your `MOD.md` applied, at `rendered/<id>/` — staged, gated, then swapped live; your harness symlinks to it |
-| **vendor** | `~/aos/vendor` — third-party skills the kit references and keeps current, never copies into itself |
+| **vendor** | `~/aos/vendor` — third-party skills your capabilities name, pinned and updated behind a diff |
 | **context block** | A marked (`aos:<capability>:<block-id>@<version>`) passage aos maintains inside an agent's own file |
 | **cheat-sheet** | `capabilities/capability-lifecycle/skills/capability-lifecycle/reference/harness-<harness-runtime>.md` — the harness half of the mapping (frontmatter `mapping` + markdown), loaded per operation |
 | **lockfile** | `.aos/installs.lock.yaml` — the honest record of what was installed |

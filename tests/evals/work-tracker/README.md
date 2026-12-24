@@ -28,7 +28,7 @@ Two rules these sets follow, both from the
 Same invocation as kb's sets — see `tests/evals/kb/README.md`:
 
 ```bash
-cd <aos_home>/vendor/anthropic-skills/skills/skill-creator
+cd <aos_home>/vendor/.agents/skills/skill-creator
 python -m scripts.run_eval \
   --eval-set <aos_home>/upstream/tests/evals/work-tracker/commitment-space.json \
   --skill-path <aos_home>/upstream/capabilities/work-tracker/skills/capture \

@@ -107,7 +107,7 @@ private remote; only `.aos/` is machine-local.
    symlinks to `--link` (a symlink passed as `--artifact` fails: exit 16).
 5. Then the briefing's remaining items: the **mode-boundary context block** on your identity file,
    the **global bootstrap interview** (§3 runs it), and **`skill-creator`** — referenced,
-   not copied, and best-effort: if the clone or plugin install fails, say so and continue.
+   not copied, and best-effort: if the download fails, say so and continue.
 
 ## 3. Hand over
 
