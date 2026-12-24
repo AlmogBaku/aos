@@ -24,18 +24,21 @@ statements about how this capability should behave.
 Work each statement into the instructions it changes, and nothing else:
 - Skip a statement that these files do not act on, that the text already says, or that only \
 concerns how other parts are set up (channels, schedules, configuration files, credentials). A \
-command, account or tool these instructions use is not setup: name it where they use it.
+command, account or tool these instructions use is not setup: name it where they use it. Nor is a \
+rule about something these instructions decide, even when a configuration file could hold it too.
 - Where a statement contradicts the text, change the text, so the file never says both.
 - Keep exact values, names, commands and quoted texts from the statements exactly as written.
 - Where a statement names one of the skills or agents listed below by its short name, write its \
 installed name.
 - Do not reword, reorder or tidy anything a statement does not touch.
+- Leave nothing out in silence: every sentence or rule you skip, also half of a statement, goes \
+in "skipped" with the reason.
 
 Answer with one JSON object and nothing else:
 {"edits": [{"file": "<path>", "old": "<text that occurs exactly once in that file>", "new": \
-"<its replacement>"}]}
+"<its replacement>"}], "skipped": ["<the statement>: <why>"]}
 To insert, repeat a short piece of the neighbouring text in "old" and "new". No change needed: \
-{"edits": []}.
+"edits": [].
 """
 
 
@@ -69,7 +72,7 @@ def _bodies(unit: Path) -> dict[str, tuple[str, str]]:
             if "templates" not in p.relative_to(unit).parts[:-1]}
 
 
-def _answer(command: list[str], env: dict, prompt: str) -> list:
+def _answer(command: list[str], env: dict, prompt: str) -> dict:
     with tempfile.TemporaryDirectory(prefix="aos-cap-") as empty:   # no project files to read
         try:
             p = subprocess.run(command, input=prompt, capture_output=True, text=True,
@@ -87,13 +90,14 @@ def _answer(command: list[str], env: dict, prompt: str) -> list:
         except ValueError:
             found = None
         if isinstance(found, dict) and isinstance(found.get("edits"), list):
-            return found["edits"]
+            return found
         at = p.stdout.find("{", at + 1)
     raise Unusable("the answer holds no {\"edits\": [...]} object")
 
 
-def adapt_unit(package: Package, unit: str, staged: Path, command: list[str], env: dict) -> int:
-    """Weave the MOD.md statements into `staged`; the number of edits applied. Asks once more
+def adapt_unit(package: Package, unit: str, staged: Path, command: list[str], env: dict
+               ) -> tuple[int, list[str]]:
+    """Weave the MOD.md statements into `staged`; (edits applied, statements skipped). Asks once more
     when an answer cannot be applied, then raises Unusable with `staged` unchanged."""
     files = _bodies(staged)
     names = [f"{Path(src).name} -> {installed or u.split('/')[1]}"
@@ -104,7 +108,8 @@ def adapt_unit(package: Package, unit: str, staged: Path, command: list[str], en
     problem = Unusable("")
     for _ in range(2):
         try:
-            edits = _answer(command, env, prompt)
+            answer = _answer(command, env, prompt)
+            edits, skipped = answer["edits"], answer.get("skipped")
             new = {f: body for f, (_, body) in files.items()}
             for e in edits:
                 f, old, to = (e.get(k) for k in ("file", "old", "new")) if isinstance(e, dict) else (None,) * 3
@@ -119,5 +124,5 @@ def adapt_unit(package: Package, unit: str, staged: Path, command: list[str], en
         for f, body in new.items():
             if body != files[f][1]:
                 (staged / f).write_text(files[f][0] + body)
-        return len(edits)
+        return len(edits), [str(s) for s in skipped] if isinstance(skipped, list) else []
     raise problem

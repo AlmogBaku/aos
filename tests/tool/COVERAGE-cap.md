@@ -441,6 +441,7 @@ consumer's link away; the consumer's jobs failed silently for two weeks.
 ## `adapt` and `link` — the harness call and the symlinks (capability-lifecycle 0.13.0)
 
 - [ ] test_adapt_applies_the_edits_and_swap_accepts_them
+- [ ] test_adapt_prints_what_the_model_left_out
 - [ ] test_adapt_asks_with_the_statements_and_the_body_but_no_other_unit
 - [ ] test_a_bad_edit_changes_nothing_and_exits_29_after_one_retry
 - [ ] test_a_reply_without_edits_json_or_a_failing_harness_exits_29

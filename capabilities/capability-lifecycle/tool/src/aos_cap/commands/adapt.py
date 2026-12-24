@@ -62,7 +62,10 @@ def cmd_adapt(
                 failed = True
                 print(f"aos-cap: adapt: {unit}: {result}", file=sys.stderr)
             else:
-                print(f"adapted {capability}:{unit}: {result} edit{'' if result == 1 else 's'}")
+                edits, skipped = result
+                print(f"adapted {capability}:{unit}: {edits} edit{'' if edits == 1 else 's'}")
+                for statement in skipped:
+                    print(f"  skipped: {statement}")
     if failed:
         fail(Exit.ADAPT_FAILED, "the units above are unchanged — run `aos-cap adapt` again, or "
                                 "weave the statements into their *.md bodies by hand")

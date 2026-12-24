@@ -3063,6 +3063,11 @@ class SheetCommandTest(unittest.TestCase):
         self.assertIn("Sort by size.\nThen stop.", self.sort_md().read_text())
         self.assertEqual(self.cli("swap", "democap").returncode, 0)
 
+    def test_adapt_prints_what_the_model_left_out(self):
+        self.render()
+        self.reply.write_text(json.dumps({"edits": [], "skipped": ["Sort by size: the text says so"]}))
+        self.assertIn("skipped: Sort by size: the text says so", self.cli("adapt", "democap").stdout)
+
     def test_adapt_asks_with_the_statements_and_the_body_but_no_other_unit(self):
         self.render()
         self.answer()
