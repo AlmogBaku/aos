@@ -163,10 +163,6 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   it; removing it disconnects it and is never blocked by it.
 - **An agent gets exactly the skills its `AGENTS.md` lists, plus its own.** Nothing is
   granted by default.
-- **Standing links.** A harness's cheat-sheet may name links that every install of a given
-  provider adds to one harness-level agent — on Hermes, the AOS Agent creator. They are the
-  provider's own `links`, recorded on the provider's entry, and its upgrade keeps them as it
-  keeps its skill links.
 - **An agent that already exists is adopted, not re-created — on positive evidence only.**
   When an agent's computed name is already a harness agent, adopt it only if something shows
   it is this capability's: the lockfile already has this capability's entry (an upgrade), or

@@ -9,7 +9,7 @@ description: Upgrades installed aos capabilities by folding the user's uncapture
   personalization rather than adding any.
 metadata:
   aos:
-    origin: capability-lifecycle@0.16.0
+    origin: capability-lifecycle@0.17.0
 ---
 # capability-upgrade
 
@@ -95,8 +95,7 @@ the live render against the staged one, and only `aos-cap swap` puts a render li
       so a bumped capability is a bumped package.
    f. **Reconcile links, then EXECUTE.** Compare the entry's recorded `links` and
       `uses_links` with what the fresh package declares — `aos-cap link <id> --dry-run`, which
-      keeps root skills with the agents the recorded `links` name — plus the cheat-sheet's
-      standing links, and any link a MOD
+      keeps root skills with the agents the recorded `links` name — plus any link a MOD
       statement sanctions. Declared but missing → `aos-cap link <id>` creates it; the same for an
       `aos-cap mcps <dir>` row it lacks (a `preferred` capability installed since). Recorded but not
       declared → show it and ask; **never drop or move a link silently** — that is how a

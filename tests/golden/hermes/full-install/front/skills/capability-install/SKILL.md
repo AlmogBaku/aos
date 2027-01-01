@@ -11,7 +11,7 @@ description: 'Installs an aos capability into this harness: reads its briefing, 
   to capability-onboard.'
 metadata:
   aos:
-    origin: capability-lifecycle@0.16.0
+    origin: capability-lifecycle@0.17.0
 ---
 # capability-install
 
@@ -92,8 +92,7 @@ the overlay doctrine, and the Experience rules. Then:
    harness → verify the `<KIT>/tests/.sandbox/aos-home/rendered` mount per the cheat-sheet), cron jobs
    (`aos:<cap>:<cron-id>`, single-owner check first), context blocks (markers), MCP servers (`aos-cap mcps <dir>` → each listed agent, per
    `mapping.mcp`), config
-   keys, the capability's own tool install line — plus the cheat-sheet's
-   standing links, and whatever the root MOD's household
+   keys, the capability's own tool install line — plus whatever the root MOD's household
    rules add to each agent this install creates or adopts (the `capability-lifecycle` skill's
    `reference/overlay.md`). Touch
    no harness file yet.
