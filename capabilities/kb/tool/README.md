@@ -1,6 +1,6 @@
 # aos-kb — the kb capability's tool
 
-Capability-shipped deterministic executor (ARCHITECTURE §2.4; RFC-004's outcome).
+Capability-shipped deterministic executor.
 Installed at capability-install time:
 
     uv tool install --from <aos_home>/upstream/capabilities/kb/tool aos-kb
@@ -16,7 +16,7 @@ Judgment-free by contract: never calls an LLM, never invokes an agent; files and
 codes are the interface. `kb lint` is report-only by default — the report is for an
 LLM to judge, not a verdict the tool hands down (`--ci` is the falsifiable exception,
 for a hook or unattended runner that needs an exit code). No LLM-routed write may ever
-reach an `audience: shared` base (§4.5 layer 2) — that's enforced by routing *method*,
+reach an `audience: shared` base — that's enforced by routing *method*,
 never by refusing the verb.
 
 ## Verbs
@@ -43,4 +43,4 @@ someone, `work/` in progress, `cache/` rebuildable and gitignored. `_raw/` is fl
 immutable once ingested; `entities/ concepts/ projects/ profile/` are wiki zones,
 current-truth only. `expires:` is the only lifetime rule the tool knows.
 
-See the `kb` entry skill and `design/kb-methodology.md` §9.
+See the `kb` entry skill and [docs/reference.md](../docs/reference.md).

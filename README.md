@@ -6,7 +6,6 @@
 
 [![CI](https://github.com/AlmogBaku/aos/actions/workflows/ci.yml/badge.svg)](https://github.com/AlmogBaku/aos/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
-[![Spec](https://img.shields.io/badge/spec-ARCHITECTURE%20v0.1-001F5C.svg?style=flat-square)](https://github.com/AlmogBaku/aos/tree/spec)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](CONTRIBUTING.md)
 
 [Install](#install) • [What's included](#whats-included) • [The capability](#the-capability) • [Harnesses](#harnesses) • [Docs](#docs)
@@ -111,7 +110,7 @@ engine, no retrieval and no installer of its own, because the two infra capabili
 have those. Its steward calls `kb find --where status=next` as a shell command.
 
 Where this sits next to curated packs like gstack, and the 26-project survey behind `kb`:
-[prior-art.md](https://github.com/AlmogBaku/aos/blob/spec/prior-art.md).
+[prior-art.md](https://github.com/AlmogBaku/aos/blob/spec-archive/prior-art.md).
 
 ## Harnesses
 
@@ -157,14 +156,11 @@ docs/                 concepts, install and usage guides, testing, the gap ledge
 tools/ · tests/       the lint, the gates, and the golden-render checks CI runs
 ```
 
-The [`spec` branch](https://github.com/AlmogBaku/aos/tree/spec) is the other half:
-[ARCHITECTURE.md](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md) (normative), the
-open [RFCs](https://github.com/AlmogBaku/aos/tree/spec/rfcs), capability one-pagers and design
-deep-dives. Main is the kit you install; spec is the paper it's built against.
+The first design paper, with ideas that were never built, is kept under the
+[`spec-archive`](https://github.com/AlmogBaku/aos/tree/spec-archive) tag.
 
 > [!NOTE]
-> `aos` is a placeholder name — [RFC-001](https://github.com/AlmogBaku/aos/blob/spec/rfcs/RFC-001-naming.md)
-> picks the real one.
+> `aos` is a placeholder name.
 
 ## Docs
 

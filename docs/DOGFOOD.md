@@ -8,9 +8,7 @@ starts on purpose; none runs from CI or from an implementation agent's own initi
       user's own answers (not fixtures) — capability-lifecycle + kb + work-tracker.
 - [ ] **`kb adopt` report on the production KB** — report-only; nothing committed, nothing rewritten.
 - [ ] **2-week live routing replay** — hand-labeled real captures vs router decisions;
-      misroute rate < 5% (ARCHITECTURE Appendix B #2). Evidence feeds RFC-006.
-- [ ] **RFC-005 evidence**: run private-fork vs gitignored+backup overlay persistence side by side;
-      count incidents.
+      misroute rate < 5%. The evidence sets the router's confidence bar.
 - [ ] Next live render: verify no literal `<aos_home>` survives in *transformed*
   capabilities' materialized copies (one bake miss shipped in the 2026-07-24 goldens —
   kb entry skill); add a forbid-sentinel to expectations with that render
@@ -21,7 +19,7 @@ starts on purpose; none runs from CI or from an implementation agent's own initi
       real attention window). The skill exists for exactly this session.
 - [ ] **State cap + eviction tuning**: dogfood `state.max_items` (default 20) and the
       42-day staleness window against real attention churn.
-- [ ] **A month of a real two-person base** (RFC-010 Q1's own decision method): per-principal
+- [ ] **A month of a real two-person base**: per-principal
       curation, `kb lint` run by hand or by each member's automation, counting what the
       pending queue actually accumulates and what a human had to fix. If per-principal
       curation keeps the queue drainable, CI curation is unnecessary rather than deferred.

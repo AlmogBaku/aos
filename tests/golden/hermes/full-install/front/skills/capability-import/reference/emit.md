@@ -3,7 +3,7 @@
 Write under the user's personal root — every path below is relative to
 `<KIT>/tests/.sandbox/aos-home/personal/capabilities/<id>-draft/`:
 
-- the directory itself — full §2.1 skeleton: `CAPABILITY.md`, `README.md` (support
+- the directory itself — full package skeleton: `CAPABILITY.md`, `README.md` (support
   matrix: this harness only, this user as runner), `skills/`, `agents/`, `ONBOARDING.md`,
   `MOD.example.md` (invented placeholder answers, zero personal data), `kb/` templates.
 - `MOD.md` — the user's actual nuances (overlay family: never in a PR).

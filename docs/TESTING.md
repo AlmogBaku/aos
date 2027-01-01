@@ -1,6 +1,6 @@
 # Testing
 
-How a capability proves it works (implements RFC-002).
+How a capability proves it works.
 
 ## Tier 0 — capability tool tests (blocking)
 
@@ -36,7 +36,7 @@ The whole toolchain is Python, in the `tools/aos_lint` package — **`uv` is the
 prerequisite**, and every invocation below is prefixed with
 `uv run --quiet --project tools/aos_lint python -m`.
 
-Runs `aos_lint.cli` (84 checks in 16 code families over the §2/§3/§5 contracts — the
+Runs `aos_lint.cli` (84 checks in 16 code families over the package, overlay and install contracts — the
 schema/contract linter, useful any time you're authoring a capability, not just for
 testing), the lint selftest (`aos_lint.selftest` — every contract code must fire
 on a planted-violation fixture, and a code that fires without being listed is also a
@@ -109,7 +109,7 @@ Equivalence judging for re-renders: [`tests/golden/RUBRIC.md`](../tests/golden/R
 
 - **Routing replay**: a subagent executes `capabilities/kb/skills/route/SKILL.md` over
   `tests/fixtures/routing-replay/cases.yaml`. Hard gates: all non-LLM cases exact; zero
-  LLM routes into a shared KB. LLM-case misroutes are indicative RFC-006 evidence.
+  LLM routes into a shared KB. LLM-case misroutes are indicative evidence for the confidence bar.
 - **Interview round-trip**: fresh interview from
   `tests/fixtures/interview/onboarding.answers.yaml` → MOD.md; re-run must be a no-op;
   `--refresh` must show an empty diff for unchanged answers.
@@ -125,4 +125,4 @@ inside the `aos-e2e`/`aos-*` namespace, with prestate snapshots proving the rest
 Named paths here are Hermes' (`~/.hermes`) because Hermes is the first harness and the only
 one with a live e2e; the rule is about the namespace, so a second harness inherits it and
 owes its own `prestate.sh`.
-The 2-week live routing replay is post-build (`docs/DOGFOOD.md` → RFC-006).
+The 2-week live routing replay is post-build (`docs/DOGFOOD.md`).

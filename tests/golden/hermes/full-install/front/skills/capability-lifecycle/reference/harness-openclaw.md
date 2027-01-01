@@ -87,8 +87,8 @@ OpenClaw. The aos half is the `capability-lifecycle` entry skill's install contr
 sheet is only the OpenClaw half.
 
 > [!WARNING]
-> Research-drafted: no aos e2e install has run on OpenClaw yet (support-matrix honesty,
-> ARCHITECTURE §5.3). Verify each mapping against the live install; fix and PR anything
+> Research-drafted: no aos e2e install has run on OpenClaw yet.
+> Verify each mapping against the live install; fix and PR anything
 > wrong. The project renamed twice (Clawdbot → Moltbot → OpenClaw, Jan 2026) — legacy
 > `clawdbot`/`moltbot` paths and env prefixes may survive in older setups.
 

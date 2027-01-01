@@ -18,7 +18,7 @@ contract, and the Experience rules.
    keep everything else), then step 6's verify scoped to that harness. The lockfile
    entry and the MOD file both stay. Skip step 5. Step 3's dependents check still applies **scoped to this harness** (a
    capability installed here that depends on this one). Note the lockfile's
-   `cron_owned` is a flat id list with no harness dimension (§5.5), so identify
+   `cron_owned` is a flat id list with no harness dimension, so identify
    *this* harness's jobs by introspecting the harness, not by reading the lockfile.
    **Whole removal** continues below.
 3. Dependents check: another entry in `aos-cap list` whose manifest

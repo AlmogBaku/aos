@@ -75,7 +75,7 @@ Paste into your agent:
 
 > [!IMPORTANT]
 > **You approve every write.** Before anything lands in your harness, the agent shows
-> the full diff and waits. This is the spec's diff gate — if your agent skips it,
+> the full diff and waits. This is the diff gate — if your agent skips it,
 > that's a bug, not a feature.
 
 ## After bootstrap

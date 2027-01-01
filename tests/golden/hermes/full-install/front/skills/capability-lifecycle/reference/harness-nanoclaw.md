@@ -95,8 +95,8 @@ surface differs it splits inline as "v2: `ncl …` · v1: ask the main agent / e
 files".
 
 > [!WARNING]
-> Research-drafted: no aos e2e install has run on NanoClaw yet (support-matrix honesty,
-> ARCHITECTURE §5.3). Verify each mapping against the live install as you use it, and
+> Research-drafted: no aos e2e install has run on NanoClaw yet.
+> Verify each mapping against the live install as you use it, and
 > fix-and-PR anything wrong.
 
 **Rule zero** (`rules`): never hand-edit generated files or the state DB. v2's

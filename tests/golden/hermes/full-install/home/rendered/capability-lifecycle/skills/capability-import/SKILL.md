@@ -9,7 +9,7 @@ description: 'Imports a use case the user already built in this harness into an 
   draft upstream, which is capability-contribute.'
 metadata:
   aos:
-    origin: capability-lifecycle@0.17.0
+    origin: capability-lifecycle@0.17.1
 ---
 # capability-import
 
@@ -55,7 +55,7 @@ point the computed names are the ones a harness will see.
 
 - May freely: survey/inventory the harness, cluster, map, split, and emit a draft under
   `capabilities/<id>-draft/`.
-- Report-only: `GAP.md` findings — every gap is a proposal (spec fix, cheat-sheet
+- Report-only: `GAP.md` findings — every gap is a proposal (contract fix, cheat-sheet
   addition, or documented limit), never a silent decision.
 - Ask first: nothing needs to ask-first — this skill only ever writes to a draft
   directory it owns; it never touches the live setup and never opens the PR itself.

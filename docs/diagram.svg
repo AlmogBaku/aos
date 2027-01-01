@@ -115,5 +115,5 @@
   <path class="flow" d="M670 568 L 670 610" marker-end="url(#arr)"/>
 
   <text x="480" y="686" class="caption">shared repo ships templates · your harness runs pages · MOD.md is the difference</text>
-  <text x="480" y="702" class="caption">aos (placeholder, RFC-001) · architecture v0.1 · 2026-07-29 · MIT</text>
+  <text x="480" y="702" class="caption">aos · architecture v0.1 · 2026-07-29 · MIT</text>
 </svg>

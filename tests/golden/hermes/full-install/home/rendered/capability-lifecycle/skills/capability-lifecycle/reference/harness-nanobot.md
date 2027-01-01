@@ -88,7 +88,7 @@ agent in the same space as OpenClaw). The aos half is the `capability-lifecycle`
 skill's install contract; this sheet is only the Nanobot half.
 
 > [!WARNING]
-> Research-drafted: no aos e2e install has run on this harness yet (ARCHITECTURE §5.3).
+> Research-drafted: no aos e2e install has run on this harness yet.
 > Drafted from source and docs at `HKUDS/nanobot@v0.3.5` (commit `1bb712d`). Nanobot is
 > Alpha and releases often, so verify every mapping below against the running build during
 > install — and fix-and-PR anything that turned out wrong.

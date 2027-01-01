@@ -13,7 +13,7 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
 
 ## The household, and where everything lives
 
-- **The household is the ground truth of where things live** (§3.1): `<aos_home>` — the
+- **The household is the ground truth of where things live**: `<aos_home>` — the
   aos home: `--home`/`AOS_HOME`, else `~/aos` (not your home directory) — contains
   `upstream/` (the kit clone — pristine, never anything personal, not
   even untracked files), `personal/` (the user's one private git repo: MOD files at
@@ -39,7 +39,7 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
 ## The diff gate · MOD.md authorship · contribution approval
 
 - **The diff gate is never optional.** Nothing lands in the harness until the user has
-  seen the full diff of what you are about to write and approved it (§5.4). The three
+  seen the full diff of what you are about to write and approved it. The three
   phases are explicit: **STAGE** (render the personalized artifacts into
   `<aos_home>/rendered/.staging/<id>/` and compute the exact native command plan — move
   nothing live, touch no harness file), **GATE** (show contents + plan; the gate is
@@ -188,7 +188,7 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   the safety net for what the user wrote; rollback is `git revert`. Renders are not
   committed anywhere: `rendered/` is build output, its safety net is the gate before a swap
   and the OS trash after one.
-- **Cron jobs** are named `aos:<capability>:<cron-id>` and single-owner (§5.5): check
+- **Cron jobs** are named `aos:<capability>:<cron-id>` and single-owner: check
   across agents first — exists elsewhere → ask the user to reassign, never duplicate.
   **An exec-type entry names no agent, so it is hosted by the agent that owns the
   capability's other cron jobs** — the archiver for kb's `sync`, for instance — and by the
@@ -216,7 +216,7 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
 
 ## Removal, and how references resolve
 
-- **Removal** walks the lockfile entry backwards; `MOD.md` is never deleted (§3.3), and
+- **Removal** walks the lockfile entry backwards; `MOD.md` is never deleted, and
   the render, `<aos_home>/rendered/<id>/` only, goes to the OS trash once its links are
   gone — never `rm -rf`, and never anything under `personal/`. A consumer's `uses_links` go with it; a provider is not removed while another
   entry's `uses` (`aos-cap manifest`) still names it. Verify by
