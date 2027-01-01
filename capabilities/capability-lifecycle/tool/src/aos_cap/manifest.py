@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .constants import (
     AGENT_KEYS, CAPABILITY_TAGS, CRON5, DEGRADED, HOST_FEATURES, HOST_LEVELS, KB_KEYS,
-    CRON_KEYS, MANIFEST_KEYS, SEMVER, SKILL_NAME_RE, SKILL_PREFIX_RE,
+    CRON_KEYS, LOCK_REL, MANIFEST_KEYS, SEMVER, SKILL_NAME_RE, SKILL_PREFIX_RE,
 )
 from .errors import Exit, fail
 from .frontmatter import frontmatter, frontmatter_body, frontmatter_soft
@@ -18,6 +18,7 @@ from .names import (
     declared_agent_ids, discovered_skills, effective_prefix, installed_name, name_errors,
     household_of, resolve_capability,
 )
+from .lockfile import load_lock
 from .mcps import mcp_rows
 from .outside import parse_repo_capability, same_repo, source_of
 from .vendor import parse_repo_skill
@@ -50,7 +51,7 @@ def validated_manifest(cap_dir: Path) -> dict:
         errs.append("depends must be a mapping")
         depends = {}
     for key in depends:
-        if key not in ("capabilities", "host"):
+        if key not in ("capabilities", "preferred", "host"):
             errs.append(f"depends: unknown key '{key}'")
     host = depends.get("host") or {}
     if not isinstance(host, dict):
@@ -84,6 +85,8 @@ def validated_manifest(cap_dir: Path) -> dict:
         elif dep_dir is None:
             errs.append(f"depends.capabilities: '{dep}' has no capabilities/{dep}/CAPABILITY.md "
                         f"in personal/ or upstream/")
+    preferred = _preferred_rows(cap_dir, depends.get("preferred"), dep_ids, errs)
+    absent = {p["id"] for p in preferred if not p["installed"]}
     if not (cap_dir / "README.md").is_file():
         errs.append("README.md is required")
     if (cap_dir / "ONBOARDING.md").is_file() and not (cap_dir / "MOD.example.md").is_file():
@@ -137,11 +140,11 @@ def validated_manifest(cap_dir: Path) -> dict:
     prefix = effective_prefix(data, cap_dir.name)
 
     skills = _skill_rows(cap_dir, prefix, errs)
-    agents, uses, listed = _agent_rows(cap_dir, prefix, skills, errs)
+    agents, uses, listed = _agent_rows(cap_dir, prefix, skills, absent, errs)
     vendored = _vendored_rows(cap_dir, skills, uses, listed, errs)
 
     mcps, mcp_caps = mcp_rows(cap_dir, data.get("mcps"),
-                              {a["id"]: a["mcps"] for a in agents if "mcps" in a}, errs)
+                              {a["id"]: a["mcps"] for a in agents if "mcps" in a}, absent, errs)
 
     kb = data.get("kb") or {}
     if not isinstance(kb, dict):
@@ -164,9 +167,39 @@ def validated_manifest(cap_dir: Path) -> dict:
         for e in errs:
             print(f"aos-cap: manifest: {e}", file=sys.stderr)
         sys.exit(Exit.MANIFEST_INVALID)
-    requires = sorted(dep_ids | {u["capability"] for u in uses} | mcp_caps)
+    requires = sorted((dep_ids | {u["capability"] for u in uses} | mcp_caps)
+                      - {p["id"] for p in preferred})
     return {**data, "skills": skills, "agents": agents, "uses": uses, "mcps": mcps,
-            "vendored": vendored, "requires": requires}
+            "vendored": vendored, "requires": requires, "preferred": preferred}
+
+
+def _preferred_rows(cap_dir: Path, declared, required: set[str], errs: list[str]) -> list[dict]:
+    """[{id, name, installed}] for `depends.preferred`, `name` as written. Installed is the
+    lockfile's word: a source nobody installed has no render to link. In no household, a
+    sibling directory counts. While one is not installed, every line that names it is left out."""
+    if declared is not None and not isinstance(declared, list):
+        errs.append("depends.preferred must be a list")
+        return []
+    home = household_of(cap_dir)
+    installs = load_lock(home)["installs"] if home and (home / LOCK_REL).is_file() else {}
+    rows: dict[str, dict] = {}
+    for dep in declared or []:
+        full = parse_repo_capability(dep)
+        cap_id = full["id"] if full else str(dep)
+        where = f"depends.preferred: '{dep}'"
+        if not SKILL_NAME_RE.match(cap_id):
+            errs.append(f"{where} is not <capability> or <owner>/<repo>/<capability>[@<tag>]")
+        elif cap_id == cap_dir.name:
+            errs.append(f"{where} names this capability")
+        elif cap_id in required or cap_id in rows:
+            errs.append(f"{where} is already in depends")
+        else:
+            found, _, _ = resolve_capability(cap_id, cap_dir)
+            installed = found is not None and (home is None or cap_id in installs)
+            if installed and home and full and not same_repo(source_of(found), full["source"]):
+                installed = False       # another repo's capability of the same name
+            rows[cap_id] = {"id": cap_id, "name": str(dep), "installed": installed}
+    return list(rows.values())
 
 
 def _skill_rows(cap_dir: Path, prefix: str, errs: list[str]) -> list[dict]:
@@ -194,11 +227,11 @@ def _skill_rows(cap_dir: Path, prefix: str, errs: list[str]) -> list[dict]:
     return rows
 
 
-def _agent_rows(cap_dir: Path, prefix: str, skills: list[dict],
+def _agent_rows(cap_dir: Path, prefix: str, skills: list[dict], absent: set[str],
                 errs: list[str]) -> tuple[list[dict], list[dict], dict[str, list[str]]]:
     """(agent rows, uses rows, {agent: its `owner/repo/skill` lines}). Validates each `agents/<agent>/AGENTS.md`, resolves its
     `skills:` references, and grants root skills to the agents that list them (mutating
-    `skills`' `agents`)."""
+    `skills`' `agents`). A line that names an `absent` capability is skipped."""
     agents_dir = cap_dir / "agents"
     if agents_dir.is_dir():
         for child in sorted(agents_dir.iterdir()):
@@ -254,6 +287,8 @@ def _agent_rows(cap_dir: Path, prefix: str, skills: list[dict],
             cap_id, skill_id = parts
             if cap_id == cap_dir.name:
                 errs.append(f"{where}: names this capability — use '{skill_id}'")
+                continue
+            if cap_id in absent:
                 continue
             p_dir, p_mf, _ = resolve_capability(cap_id, cap_dir)
             if p_dir is None:

@@ -50,11 +50,12 @@ def definition_errors(defn: dict, where: str) -> list[str]:
     return errs
 
 
-def mcp_rows(cap_dir: Path, manifest_mcps, agent_mcps: dict, errs: list[str]
-             ) -> tuple[list[dict], set[str]]:
+def mcp_rows(cap_dir: Path, manifest_mcps, agent_mcps: dict, absent: set[str],
+             errs: list[str]) -> tuple[list[dict], set[str]]:
     """(rows, referenced capability ids). `agent_mcps` maps agent id -> its raw `mcps`
     (the type of the mapping itself is checked by the caller). Every problem is appended
-    to `errs`; rows are `{name, agents, definition, source}`, sorted by name."""
+    to `errs`; a reference to an `absent` capability is skipped; rows are
+    `{name, agents, definition, source}`, sorted by name."""
     cap_id = cap_dir.name
     found: dict[str, dict] = {}
     referenced: set[str] = set()
@@ -74,6 +75,8 @@ def mcp_rows(cap_dir: Path, manifest_mcps, agent_mcps: dict, errs: list[str]
                 if bad:
                     continue
                 defn, source = raw, cap_id
+            elif isinstance(raw, str) and raw.split("/")[0] in absent:
+                continue
             elif isinstance(raw, str):
                 resolved = _reference(raw, cap_dir, where, errs)
                 if resolved is None:

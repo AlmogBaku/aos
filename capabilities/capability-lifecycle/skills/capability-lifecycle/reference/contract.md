@@ -157,6 +157,10 @@ Binds every lifecycle operation, on every harness, with or without a cheat-sheet
   capability with `--uses-link`. The provider's install, upgrade and removal never create,
   move or delete it. A harness that scopes skills by config rather than by directory
   records the grant the way its cheat-sheet records a skill's placement.
+- **`depends.preferred` is a capability this one works better with.** Its `skills:` and `mcps:`
+  lines count only while the lockfile has that capability; `aos-cap manifest` prints
+  `preferred[].installed`, and `requires` never holds it. Installing it later offers to connect
+  it; removing it disconnects it and is never blocked by it.
 - **An agent gets exactly the skills its `AGENTS.md` lists, plus its own.** Nothing is
   granted by default.
 - **Standing links.** A harness's cheat-sheet may name links that every install of a given

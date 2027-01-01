@@ -2330,6 +2330,56 @@ class UsesTest(unittest.TestCase):
         self.assertEqual(r.returncode, 12)
         self.assertIn("capability 'ghostcap'", r.stderr)
 
+    # -- preferred ---------------------------------------------------------
+    def prefers(self, name="provcap", extra=""):
+        cap = self.consumer()
+        write_agent(cap, "scribe", front="skills: [provcap/share]\nmcps: {desk: provcap/desk}\n")
+        cm, pm = cap / "CAPABILITY.md", self.prov / "CAPABILITY.md"
+        cm.write_text(cm.read_text().replace("tags:", f"depends: {{preferred: [{name}]{extra}}}\ntags:", 1))
+        if "mcps:" not in pm.read_text():
+            pm.write_text(pm.read_text().replace("tags:", "mcps: {desk: {command: npx}}\ntags:", 1))
+        return cap
+
+    def rows(self, cap):
+        r = self.manifest(cap)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        m = json.loads(r.stdout)
+        return m["preferred"][0]["installed"], len(m["uses"]), len(m["mcps"]), m["requires"]
+
+    def test_a_preferred_capability_counts_only_while_it_is_installed(self):
+        cap = self.prefers()
+        self.assertEqual(self.rows(cap), (False, 0, 0, []))     # a source alone is not an install
+        self.assertEqual(self.cap_cmd("record", "provcap", "--version", "1.0.0").returncode, 0)
+        self.assertEqual(self.rows(cap), (True, 1, 1, []))
+        self.assertEqual(self.cap_cmd("remove", "provcap").returncode, 0)
+        self.assertEqual(self.rows(cap), (False, 0, 0, []))
+
+    def test_a_preferred_capability_may_have_no_source_and_is_never_downloaded(self):
+        cap = self.prefers("alice/caps/provcap")
+        shutil.rmtree(self.prov)
+        self.assertEqual(self.rows(cap), (False, 0, 0, []))
+        r = self.cap_cmd("vendor", "stage", str(cap))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("nothing to stage", r.stdout)
+
+    def test_the_same_name_from_another_repo_is_not_the_preferred_one(self):
+        cap = self.prefers("alice/caps/provcap")
+        self.cap_cmd("record", "provcap", "--version", "1.0.0")
+        self.assertEqual(self.rows(cap), (False, 0, 0, []))
+
+    def test_a_bad_line_still_fails_once_the_preferred_one_is_installed(self):
+        cap = self.prefers()
+        write_agent(cap, "scribe", front="skills: [provcap/nosuch]\n")
+        self.cap_cmd("record", "provcap", "--version", "1.0.0")
+        r = self.manifest(cap)
+        self.assertEqual(r.returncode, 12)
+        self.assertIn("ships no root skill 'nosuch'", r.stderr)
+
+    def test_required_and_preferred_at_once_is_refused(self):
+        r = self.manifest(self.prefers(extra=", capabilities: [provcap]"))
+        self.assertEqual(r.returncode, 12)
+        self.assertIn("already in depends", r.stderr)
+
     # -- lockfile ----------------------------------------------------------
     def test_uses_link_roundtrip_and_damage_is_drift(self):
         target = self.prov / "skills" / "share"
