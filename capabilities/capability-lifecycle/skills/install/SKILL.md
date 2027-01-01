@@ -31,6 +31,10 @@ the overlay doctrine, and the Experience rules. Then:
    gives its skill's name. `vendored` rows are skills from other people's repos:
    `aos-cap vendor stage <dir>` downloads what is missing (exit 30, offline or no Node → say so
    and go on without it).
+   `preferred` rows are capabilities this one works better with. `installed: true` → its skill and
+   MCP lines are in `uses` and `mcps`; follow its briefing for each agent that gets its server.
+   `false` → never a stop and never installed unasked: its lines are left out, and the summary
+   names it with what it would add.
 4. Your harness is the program hosting you. When `aos-cap --home <aos_home> harness show`
    exits 20 (none recorded), record it: `aos-cap --home <aos_home> harness set <harness-runtime>`;
    a household that records another harness keeps it (the one `aos-session` drives). Load your
@@ -125,4 +129,9 @@ the overlay doctrine, and the Experience rules. Then:
     {{skill: upgrade}}, months from now. Hooks get the same check from the harness side:
     each one consented and active per the cheat-sheet (its doctor, where the harness has
     one) — a hook the harness skips fails silently.
-13. Celebrate specifically: what, where, which cron jobs, degraded modes in effect.
+13. **Who prefers this one?** For each other entry in `aos-cap list` whose manifest `preferred`
+    names `<id>`: say what it gains, and ask. Yes → `aos-cap link <that id>`, its new `aos-cap mcps`
+    rows per this capability's briefing, its own briefing's wiring for this one, then re-`record` **that** entry with
+    the full set (start from `aos-cap show`) and `verify` it. No → leave it; its next upgrade
+    offers again.
+14. Celebrate specifically: what, where, which cron jobs, degraded modes in effect.

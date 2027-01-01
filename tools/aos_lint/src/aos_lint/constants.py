@@ -64,7 +64,7 @@ OVERLAY_EXEMPT_PREFIXES = ["tests/fixtures/", "tests/golden/"]
 # ARCHITECTURE §2.2 — the lint's own halves of the manifest schema. These two are lint-only
 # (aos_cap validates `depends`/`kb.zones` structurally without naming the key sets), so they
 # stay here rather than being pushed into the shipped tool for one reader.
-DEPENDS_KEYS = ["capabilities", "host"]
+DEPENDS_KEYS = ["capabilities", "preferred", "host"]
 KB_ZONE_KEYS = ["path", "owner_agent"]
 MAIN_AGENT = "main"  # §2.2: `main` = the front agent
 

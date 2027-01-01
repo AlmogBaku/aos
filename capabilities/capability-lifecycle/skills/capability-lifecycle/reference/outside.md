@@ -25,7 +25,8 @@ bring jobs, servers and a tool that run as the user. So it is read before it is 
    with `--source-root vendor`. No → `aos-cap vendor discard`, and stop.
 
 A repo that is the household's own `upstream/` or `personal/` clone is used in place, and
-nothing is fetched. A package names an outside capability once, in `depends.capabilities`; its
+nothing is fetched. A package names an outside capability once, in `depends.capabilities` or
+`depends.preferred` (never downloaded for it); its
 `skills:`, `mcps:` and slots use the id.
 
 Never edit `<aos_home>/vendor/capabilities/`: the next update replaces it. The user's changes go in

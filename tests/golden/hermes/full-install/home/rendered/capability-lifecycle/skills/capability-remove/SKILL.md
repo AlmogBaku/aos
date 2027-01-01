@@ -8,7 +8,7 @@ description: Removes an installed aos capability exactly, walking its lockfile e
   is capability-evolve — and not to retire something upstream, which is capability-contribute.
 metadata:
   aos:
-    origin: capability-lifecycle@0.15.1
+    origin: capability-lifecycle@0.16.0
 ---
 # capability-remove
 
@@ -32,6 +32,10 @@ contract, and the Experience rules.
    JSON `requires` names this one → say so; stop unless the user insists
    (then remove dependents first). A dependent's `uses_links` point into this render, so
    removing it first is what keeps them from dangling.
+   An entry that only names it in `preferred` with `installed: true` does not stop the removal. Say
+   what it loses, then disconnect it: delete its `uses_links` into this render and the config keys
+   and env lines it holds for this one's MCP servers, undo what its briefing wires for this one,
+   and re-`record` it without them.
 4. Un-write per the cheat-sheet's Removal section (load
    the `capability-lifecycle` skill's `reference/harness-<harness-runtime>.md` now), in its
    stated order — typically: jobs →

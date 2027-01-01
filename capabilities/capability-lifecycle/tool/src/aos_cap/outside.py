@@ -81,16 +81,21 @@ def _fronts(cap_dir: Path) -> list[dict]:
 
 def needs(cap_dir: Path) -> list[str]:
     """Every capability the package names: `depends.capabilities` as written, then the ids its
-    `skills:` and `mcps:` references imply. Read loosely; `manifest` is what validates."""
+    `skills:` and `mcps:` references imply, without the preferred ones.
+    Read loosely; `manifest` is what validates."""
     fronts = _fronts(cap_dir)
     depends = fronts[0].get("depends")
     names = depends.get("capabilities") if isinstance(depends, dict) else None
     out = [str(n) for n in names] if isinstance(names, list) else []
+    preferred = depends.get("preferred") if isinstance(depends, dict) else None
+    skip = {str(n).split("@")[0].split("/")[-1]
+            for n in (preferred if isinstance(preferred, list) else [])}
     for front in fronts:
         skills, mcps = front.get("skills"), front.get("mcps")
         refs = [*(skills if isinstance(skills, list) else []),
                 *(mcps.values() if isinstance(mcps, dict) else [])]
-        out += [r.split("/")[0] for r in refs if isinstance(r, str) and r.count("/") == 1]
+        out += [r.split("/")[0] for r in refs if isinstance(r, str) and r.count("/") == 1
+                and r.split("/")[0] not in skip]
     return list(dict.fromkeys(out))
 
 

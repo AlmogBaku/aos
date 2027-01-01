@@ -30,6 +30,11 @@ were merely narrow and it would otherwise have no terminal, granting one for the
 part of what the user approves; an agent whose tools were restricted *to contain it* is
 sandboxed (below), and does not get them by default.
 
+**A capability it can work without** goes in `depends.preferred`, not `depends.capabilities`. The
+agent's `skills:` and `mcps:` lines name it as usual and count only while it is installed. The
+prose must hold in both cases: say "if you have a browser", with no `{{skill:}}` or `{{tool:}}`
+slot for it, and let the briefing say what to wire when it is there.
+
 **An agent that reads content other people write** can be steered by those people even
 though only the user talks to it. It gets the two `capability-lifecycle` lines as above, but
 the three kb lines only after the user answers yes to an open item naming the combination —
