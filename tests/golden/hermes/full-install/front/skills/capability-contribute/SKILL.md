@@ -13,7 +13,7 @@ metadata:
   aos:
     requires:
     - anthropics/skills/skill-creator
-    origin: capability-lifecycle@0.17.0
+    origin: capability-lifecycle@0.17.1
 ---
 # capability-contribute
 
@@ -61,7 +61,7 @@ calibrate against, not a checklist to satisfy mechanically.
 
 - **Small**: apply where the feedback actually lives, and make it take effect now —
   a personalization answer changes through the capability-onboard skill (the only MOD.md
-  writer), then the live render is synced to match (the §3.3 round-trip: overlay and
+  writer), then the live render is synced to match (the round-trip: overlay and
   install stay consistent, MOD.md stays the source of truth);
   a package-level tweak: **whose package is it?** The user's own
   (`personal/capabilities/`, built here or an importer draft) — edit it directly; it

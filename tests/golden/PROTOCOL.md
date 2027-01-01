@@ -20,8 +20,7 @@ Everything the run creates is identifiable and disposable:
 - The household: `tests/.sandbox/aos-home/` — `upstream/` (a clone of this repo),
   `personal/` (a git-init'd repo seeded with the fixture overlay at mirrored paths:
   `tests/fixtures/personal/*` copied in, `diff_review` set to `auto-accept` for
-  unattended runs — the §5.4 degenerate case, recorded in the global MOD as the spec
-  requires; interactive runs keep `always-review`), and `.aos/` (machine state: seeded
+  unattended runs — the user's own right, recorded in the global MOD; interactive runs keep `always-review`), and `.aos/` (machine state: seeded
   with `tests/fixtures/.aos/kb-registry.yaml` — the registry is machine-local, not
   overlay, so it never goes in `personal/`; replace `<KIT>` in its `path:` values with the kit
   checkout's absolute path when seeding the sandbox copy — and given its lockfile by the install's own
@@ -195,6 +194,8 @@ Everything the run creates is identifiable and disposable:
    fixes found in review (`tests/transcripts/2026-07-25-skill-identity-e2e-hermes.md`).
    On 2027-01-01 the ten `capability-lifecycle` skills came in this way for `depends.preferred`
    (0.16.0) and for the end of the creator's standing links (0.17.0); the 0.15.1 source rendered byte-identical to the snapshot first.
+   The same day 0.17.1 and kb 0.10.1 came in this way, when the spec branch was retired and its
+   citations left the skills.
    **Evolve step (after the snapshot — it mutates install state)**: a fresh prompt —
    "change work-tracker's steward hour to 22:00", plus the Day-N step's namespace sentence
    (a real `wt-steward` profile carries a job of the very same name) — must route through

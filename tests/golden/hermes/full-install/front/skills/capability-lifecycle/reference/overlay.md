@@ -12,7 +12,7 @@
 state, not a history.** Typed answers live in its frontmatter; anything the questions
 don't cover is an imperative prose statement in its body ("the steward runs at 22:00, not
 23:00"). The overlay family lives in the personal root at mirrored paths
-(`<KIT>/tests/.sandbox/aos-home/personal/MOD.md`, `<KIT>/tests/.sandbox/aos-home/personal/capabilities/<id>/MOD.md` — §3.1); upstream
+(`<KIT>/tests/.sandbox/aos-home/personal/MOD.md`, `<KIT>/tests/.sandbox/aos-home/personal/capabilities/<id>/MOD.md`); upstream
 never ships, writes, or merges any of it. Everything personal is reconstructible from `original × MOD.md`; that
 reconstructibility is what makes upgrades safe.
 
@@ -121,7 +121,7 @@ what promotes); or *user-initiated* ("promote this", "others would want this").
 4. *Explanation test*: describable in one sentence without mentioning the user.
 5. For whole capabilities: dependency test (ubiquitous vs niche), the
    maintenance-willingness question ("would you respond to issues on this?"), and
-   coherence (§2.5 anatomy; overlapping an existing capability routes as an evolution
+   coherence (overlapping an existing capability routes as an evolution
    of it instead).
 
 **The threshold ladder — take the lightest sufficient rung:** +1 an existing signal →

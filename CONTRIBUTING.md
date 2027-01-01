@@ -1,24 +1,12 @@
 # Contributing
 
-The fastest way to move anything here is to build against it — **a working PR outranks
-an RFC comment**. This page is the mechanics; the [README](README.md) is the why.
-
-## The two branches
-
-| Branch | What lives there | How it changes |
-|---|---|---|
-| `main` | The built kit: capabilities, cheat-sheets, docs, tooling, tests | PRs, gated by CI |
-| [`spec`](https://github.com/AlmogBaku/aos/tree/spec) | The paper: ARCHITECTURE.md, RFCs, one-pagers, design deep-dives | Firm-position discipline + RFCs (below) |
-
-Spec docs are never copied onto `main`; artifacts on `main` link to them. When building
-reveals the spec is wrong, the spec gets fixed — artifact-side fixes land in the same
-`main` commit, spec-side fixes land on `spec`.
+The fastest way to move anything here is to build it — **a working PR outranks a
+comment**. This page is the mechanics; the [README](README.md) is the why.
 
 ## One way of working: you contribute from the clone you installed from
 
 If you use aos, you are already set up to contribute — that's the point of the
-household layout
-([spec §3.1](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#31-the-overlay-the-personal-root-mirrored-paths)).
+household layout.
 Two roots, two jobs:
 
 - `~/aos/upstream` is **the aos source** — the clone your install reads from, and the
@@ -38,7 +26,7 @@ Two roots, two jobs:
   contribution preflight both trip over.
 - **PRs always.** Branch from canonical `main`, push to a PR-capable remote (your
   fork; canonical if you have push rights), PR + green CI. Self-merge where the
-  merge policy allows is still a PR; `main` and `spec` are branch-protected —
+  merge policy allows is still a PR; `main` is branch-protected —
   maintainers included. Team and outsiders run the identical flow.
 - **Dogfood before you PR**: with your branch checked out, run a per-capability
   upgrade — the version bump makes the upgrader see it, and you're now living on
@@ -101,8 +89,7 @@ Two things CI enforces that bite people:
 
 ## Contributing a capability
 
-The shape is fixed and lint-enforced
-([spec §2](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#2-the-capability-package)):
+The shape is fixed and lint-enforced:
 
 ```text
 capabilities/<id>/
@@ -114,12 +101,11 @@ capabilities/<id>/
   agents/<name>/AGENTS.md + job prompts       # only if it needs its own agent
   ONBOARDING.md + MOD.example.md              # as a pair, or neither
   kb/ · tool/ · adapters/<harness>/           # only if needed (tool/ = an installable
-                                              #   uv package, spec §2.4)
+                                              #   uv package)
 ```
 
-Start from the worked example: **work-tracker** is walked file-by-file in
-[design/capability-anatomy.md](https://github.com/AlmogBaku/aos/blob/spec/design/capability-anatomy.md),
-and its manifest is the spec's own example. Or don't hand-roll at all — the kit's
+Start from the worked example, [**work-tracker**](capabilities/work-tracker/). Or don't
+hand-roll at all — the kit's
 **`capability-import`** skill wraps what's already in your harness: ask your agent to import
 it, review the draft + `GAP.md` it emits, open the PR.
 
@@ -131,12 +117,23 @@ House rules the linter can't fully check:
   its `skills:`; otherwise capabilities compose through the shared `main` agent or a tool
   on PATH.
 - **Shipped software is judgment-free.** A capability tool is standalone, behind a
-  process boundary: files and exit codes, no LLM calls inside
-  ([spec §2.4](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#24-harness-native-code-capabilities-ship-software)).
+  process boundary: files and exit codes, no LLM calls inside. The one
+  exception is `aos-cap adapt`: text in, a list of exact replacements out.
 - **No program anywhere.** `install`/`update`/`remove`/`import` are conversations the
   harness agent performs. Per-harness support is a cheat-sheet, never adapter code.
+- **Everything outside `skills/` and `adapters/` is harness-neutral.** An agent's `AGENTS.md`
+  names no provider, model or harness setting.
+- **Hook first, patch last.** When a capability must change a harness, the logic is a
+  standalone program and `adapters/<harness>/` holds only a thin shim that calls it. Patch the
+  harness only where it has no hook, link the upstream PR beside the patch, and delete the
+  patch when that PR merges.
+- **Capabilities compose.** Use the kb, the sessions and the global `MOD.md` that exist; do not
+  ship a second store, scheduler or user profile. The kit has no registry, marketplace or search.
+- **Two context blocks on the user's own agent, no more.** A third must say something only aos
+  can know. The user's own facts stay in `MOD.md`.
 - **Rule of two.** A manifest field must have two in-repo machine consumers or stay
-  prose. Don't "helpfully" add fields.
+  prose. Don't "helpfully" add fields. Left out on purpose: a `provides` graph, a hook or event
+  vocabulary, per-capability permission grants, model or cost hints.
 - **The overlay is user-owned.** Never ship, write, or merge any `MOD.md`
   (fixtures and golden snapshots are the one exemption). `kb-registry.yaml` is
   machine-local in `.aos/` — not overlay, and equally excluded from the kit.
@@ -154,8 +151,7 @@ House rules the linter can't fully check:
 One document adds a harness: `capabilities/capability-lifecycle/skills/capability-lifecycle/reference/harness-<harness-runtime>.md`
 (flat, named for the harness runtime, lowercase — `harness-hermes.md`, `harness-nanoclaw.md`, …):
 a frontmatter (`harness`, `status`, `source`, `rules`, `files`, and a `mapping` row for every
-aos concept and `depends.host` word — lint `cheatsheet/key` checks it) plus the six sections of
-[spec §5.2](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#52-cheat-sheets-the-adapter-is-knowledge-not-code)
+aos concept and `depends.host` word — lint `cheatsheet/key` checks it) plus the six sections
 (primitive mapping, materialization, introspection, secrets, removal, feature notes).
 [`reference/harness-hermes.md`](capabilities/capability-lifecycle/skills/capability-lifecycle/reference/harness-hermes.md) is the reference. Keep it lean: the shared aos
 install contract lives in the capability-lifecycle entry skill's `reference/contract.md`
@@ -165,26 +161,23 @@ correct install.
 
 Your own agent may have already drafted one mid-install (BOOTSTRAP's no-cheat-sheet
 path) — a self-drafted sheet verified by a real install is a ready-made PR. A merged
-sheet is not "supported" until someone e2e-runs the harness (spec §5.3's support-matrix
-honesty); until then it ships `status: research-drafted`.
+sheet is not "supported" until someone e2e-runs the harness; until then it ships
+`status: research-drafted`.
 
 ## Changing a decision
 
-Check [spec §8](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#8-decision-index)
-first — every decision is one of two kinds:
-
-- **Firm position** → open an issue naming the section, **with a counter-proposal**.
-  Quietly rewording the spec is not a move.
-- **Open RFC** (`rfcs/RFC-00N-*.md`) → comment on the RFC before its auto-accept
-  deadline. RFCs are never resolved inside ARCHITECTURE or a capability page; builds
-  proceed but defer the contested behavior to the RFC.
+`main` is the only source of truth. A rule lives in one place: this page, the
+capability-lifecycle entry skill's `reference/` (`contract.md`, `naming.md`, `overlay.md`), or
+the capability that owns it. To change one, open an issue **with a counter-proposal**, then
+change the rule and the code in the same PR. Do not settle an open question quietly inside a
+skill.
 
 ## PR checklist
 
 - [ ] `bash tools/check.sh` is green
 - [ ] Capability files changed → `version` bumped
 - [ ] Install output changed → goldens re-rendered (real run, not simulated)
-- [ ] Spec mismatch discovered → spec-branch fix if spec-side
+- [ ] A rule changed → the text and the code changed together
 - [ ] Nothing personal in any committed file (the scrub — see the WARNING above)
 - [ ] Commits DCO-signed (`git commit -s`); agent assistance disclosed in the body
 - [ ] Nothing personal, no secrets, no real KB content

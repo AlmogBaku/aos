@@ -248,7 +248,7 @@ the profile the job would have owned; `inline` ⇒ `mapping.cron.edit`.
 
 Safety rails to route through: the gate before every `aos-cap swap` and the OS trash after
 it (renders), the `personal/` git history (MOD files — revert = rollback), then Hermes-native: `hermes backup --quick` (pre-install),
-`state-snapshots/` (pre-update), `hermes doctor`, `hermes skills diff` (feeds the §3.3
+`state-snapshots/` (pre-update), `hermes doctor`, `hermes skills diff` (feeds the
 round-trip; note stock-vs-modified tracking sees through links to the render),
 `hermes profile export` (before risky surgery).
 

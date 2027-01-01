@@ -9,7 +9,7 @@ description: Explains how the user's knowledge bases are laid out and which kb s
   base for a write already in hand (that is kb-route).
 metadata:
   aos:
-    origin: kb@0.10.0
+    origin: kb@0.10.1
 ---
 # kb — the base system in one page
 
@@ -91,7 +91,8 @@ agents create deeper subdirectories — and a wikilink survives that where a pat
 link breaks in every page that wrote it. The link graph is one regex because of it, and an
 unresolved `[[Acme Corp]]` is a designed signal meaning "mentioned, not yet a page".
 Anything outside the base is an ordinary markdown link, which the graph ignores by
-construction.
+construction. A link to **another base** is an absolute URL: a wikilink resolves only in its own
+base, and a relative path breaks because bases need not sit side by side on disk.
 
 ## Which skill
 

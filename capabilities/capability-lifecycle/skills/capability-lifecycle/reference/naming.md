@@ -75,7 +75,7 @@ installs under that prefix, exactly as a skill would — and in prose you name i
 `\{{agent: archiver}}`, never the computed result. The single-owner rule is the same rule, and so is
 **never rename at install time** — the name belongs to the package.
 
-**Why agents reuse `skill_prefix` and there is no `agent_prefix`.** §2.2's rule of two: a
+**Why agents reuse `skill_prefix` and there is no `agent_prefix`.** The rule of two: a
 manifest field exists only once **two** in-repo capabilities need it machine-read. Today
 neither `kb` nor `work-tracker` wants its agents under a different prefix than its skills —
 one prefix per capability is what both namespaces want — so a second field would be a
@@ -88,7 +88,7 @@ answer, and adding `agent_prefix` reflexively skips the conversation it should h
 
 Harnesses keep **one flat skill namespace**, and a second flat one for agents. Two skills —
 or two agents — with one name is a silent override, so both names are single-owner: the same
-rule cron jobs have (§5.5).
+rule cron jobs have.
 
 - In the kit, two capabilities computing the same installed name is an error.
   (`skills/installed-collision`)

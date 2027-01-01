@@ -9,7 +9,7 @@ description: 'Creates a new knowledge base: interviews the user for purpose, zon
   kb-import.'
 metadata:
   aos:
-    origin: kb@0.10.0
+    origin: kb@0.10.1
 ---
 # init
 
@@ -25,6 +25,8 @@ owner-approved `.kb/base.yml` edit.
 
 - **Name, path** (default `~/<name>-base`), **remote** (optional), **audience**
   (`private` default, or `shared`), **sync** (`rebase-5min` or `manual`).
+- **A shared base has no private area.** Everyone who can clone it can read all of it, `_raw/`
+  included; grants do not hide anything. Say so, and put private material in a private base.
 - **`rebase-5min` requires a remote, and nothing enforces that** — stop and get one if the
   user wants it. `kb init --sync rebase-5min` with no `--remote` succeeds, and the resulting
   cron then reports `synced (no remote)` and exits 0 every five minutes forever, syncing

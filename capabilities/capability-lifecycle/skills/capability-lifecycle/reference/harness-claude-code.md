@@ -85,7 +85,7 @@ half.
 
 > [!WARNING]
 > Research-drafted: outside harness-gw's acp runtime, no aos e2e install has run on this
-> harness yet (ARCHITECTURE §5.3).
+> harness yet.
 > Verify each mapping against the running build during install, and fix-and-PR anything that
 > turned out wrong. Claude Code ships frequently, so treat a mapping that disagrees with
 > what you observe as the sheet being stale, not the harness being wrong.

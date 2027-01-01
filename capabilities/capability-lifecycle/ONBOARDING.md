@@ -45,7 +45,7 @@ Script:
    messages as you? spend money? touch the calendar? contact specific people?" These are
    behavioral constraints every capability inherits.
 6. **`diff_review`** — options are exactly `always-review` or `auto-accept`. Recommend
-   `always-review`; note that `auto-accept` is their right (§5.4) and is recorded here as
+   `always-review`; note that `auto-accept` is their right and is recorded here as
    the standing answer the diff gate reads.
 7. Close by reading back a one-paragraph summary, then draft MOD.md and show it.
 

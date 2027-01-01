@@ -1,6 +1,6 @@
 ---
 id: capability-lifecycle
-version: 0.17.0
+version: 0.17.1
 tags: [infra]
 summary: The capability lifecycle as one capability — install, upgrade, remove, onboard, import, build, contribute, evolve, and review as skills for the front agent; the MOD.md overlay with its promote/retire exit side; the household layout with unversioned renders under rendered/ and symlink installs; the per-harness cheat-sheets; and the aos-cap tool that owns the lockfile and computes every skill's installed name.
 skill_prefix: capability-
@@ -45,8 +45,8 @@ and `<aos_home>/vendor` for third-party skills this capability references.
    immediately afterwards, from the same capability.
 4. **Two context blocks** on the front agent's identity file (on Hermes: `SOUL.md`), each
    inside its own marker pair per `reference/contract.md`:
-   - `aos:capability-lifecycle:mode-boundary@<ver>` — the MARS building-mode boundary
-     (ARCHITECTURE §9), materialized verbatim:
+   - `aos:capability-lifecycle:mode-boundary@<ver>` — the MARS building-mode boundary,
+     materialized verbatim:
 
      > Mode boundary (MARS): before creating any cron job, scheduled task, recurring
      > reminder, persona, or standing automation in response to a conversational
@@ -97,7 +97,7 @@ and `<aos_home>/vendor` for third-party skills this capability references.
   `personal/capabilities/<id>/`, never install, never open the PR — and `capability-build`'s
   mechanism/nuance split is `capability-import`'s in reverse. Four documents describing
   one flow is a seam that costs more than it buys.
-- **Building mode is still a boundary; it is just not a package boundary** (§9). Its teeth
+- **Building mode is still a boundary; it is just not a package boundary**. Its teeth
   are the push-context block above plus the detector skill, and both survive the merge
   intact. The honest cost: the boundary now reaches consume-only users too, because
   BOOTSTRAP installs this capability for everyone.
@@ -115,8 +115,7 @@ and `<aos_home>/vendor` for third-party skills this capability references.
   so `archiver` ships as `kb-archiver` and `aos-cap agents --check` gates it under the same
   exit 17, against the household and the lockfile (harness enumeration is deferred, and the
   report says so).
-- The ten skills are the runtime face of ARCHITECTURE §5–§6 and §9 plus
-  design/install-flow.md §2–§4; the entry skill carries the shared depth (`reference/`)
+- The ten skills are the whole procedure; the entry skill carries the shared depth (`reference/`)
   and the Experience rules every lifecycle interaction obeys.
 - **`capability-evolve` is a two-way door**: personalization flows in (the MOD), and
   generally-useful mechanism flows out — promotion (signal-gated) to `capability-contribute`,
@@ -133,18 +132,18 @@ and `<aos_home>/vendor` for third-party skills this capability references.
   reads the recorded one's `mapping.session`); each is lean — a schema-checked `mapping`
   frontmatter plus the harness half's judgment — and points back at `reference/contract.md`
   for the aos half.
-- `aos-cap` is deterministic bookkeeping only (§2.4): manifest parse/validate, installed
+- `aos-cap` is deterministic bookkeeping only: manifest parse/validate, installed
   names and the collision gate, the mechanical render, the harness record, and the lockfile
   verbs. Judgment stays with you; hashes and names never do.
 
 ## Contracts to preserve
 
 - **Ten skills scoped to `main`** is deliberate: every one of them is a front-agent skill,
-  and §2.2's anti-pollution rule is about bodies an agent never uses. The cost is ten descriptions in the front agent's
+  and the anti-pollution rule is about bodies an agent never uses. The cost is ten descriptions in the front agent's
   context, which is what the entry skill's map is for.
 - **Only `capability-onboard` writes `MOD.md` files.** Re-runs ask only unanswered or
   `re_ask` questions; `--refresh` re-asks all and shows a diff before writing. Nothing
-  self-deletes (§3.2). Secret values live in the harness store, never inline.
+  self-deletes. Secret values live in the harness store, never inline.
 - **`capability-import` and `capability-build` are read-only on the live harness** and
   write only into drafts they own — no file moves, no cleanups, ever. Build's acceptance
   run is the one exception, and it stays outside the user's setup: a throwaway
@@ -162,7 +161,7 @@ and `<aos_home>/vendor` for third-party skills this capability references.
   flow's PR opens only on the user's explicit confirm. `capability-evolve`'s small path is
   the one deliberate exception to "materialize, don't install": it adjusts the user's own
   overlay answers (through `capability-onboard`, the only MOD.md writer) and syncs the live
-  artifact those answers personalize — the §3.3 round-trip, not an install.
+  artifact those answers personalize — the round-trip, not an install.
 - **Building mode is a procedural mode-switch `main` enforces on itself**, not a
   materialized agent. Where the harness can branch a conversation (cheat-sheet
   `mapping.session`, its `branch` — Claude Code's `/branch`, today) the build runs in the

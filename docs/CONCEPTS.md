@@ -1,16 +1,16 @@
 # Concepts — the mental model
 
-This page *explains*; it never *specifies*. Every contract mentioned here is normative
-only in [ARCHITECTURE.md on the `spec`
-branch](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md) — section links
-below. If this page and the spec ever disagree, the spec wins (and that's a bug).
+This page *explains*. The rules themselves live with the capability that applies them: the
+[install contract](../capabilities/capability-lifecycle/skills/capability-lifecycle/reference/contract.md),
+[naming](../capabilities/capability-lifecycle/skills/capability-lifecycle/reference/naming.md) and
+[the overlay](../capabilities/capability-lifecycle/skills/capability-lifecycle/reference/overlay.md).
+If this page disagrees with one of them, this page is wrong.
 
 ## The big picture
 
 ![aos architecture diagram](diagram.svg)
 
-The layering borrows Brad Frost's atomic design
-([§1.2](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#12-mental-model-atomic-design)):
+The layering borrows Brad Frost's atomic design:
 **skills** are the atoms, **infra capabilities** (kb, capability-lifecycle, session) the molecules,
 **use-case capabilities** (work-tracker) the organisms. The kit ships **templates** —
 generic structure, personalization slots empty. Your harness runs **pages** — the same
@@ -19,13 +19,12 @@ where the whole product lives.
 
 ## Capability
 
-*A distro package for your agent* ([§2](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#2-the-capability-package)).
+*A distro package for your agent*.
 Installing one does many things — places skills, creates an agent, registers cron jobs,
 sometimes installs a tool — and, like a good package, it **declares** all of it so the
 installer can perform, record, and reverse it.
 
-A capability is a directory composing five building blocks
-([§2.5](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#25-the-capability-lifecycle-briefing-then-building-blocks)):
+A capability is a directory composing five building blocks:
 
 | Block | What it is | Shipped as |
 |---|---|---|
@@ -64,7 +63,6 @@ Two files have special roles:
 
 ## The household — where aos lives on your machine
 
-([§3.1](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#31-the-overlay-the-personal-root-mirrored-paths))
 Everything aos touches sits in one directory — the **household**, `~/aos` by default (a
 plain directory, not itself a repo). Skills and docs write it as `<aos_home>` — the aos
 home: `--home`/`AOS_HOME`, else `~/aos` (not your home directory):
@@ -97,8 +95,7 @@ hashes notice, and your agent folds the edit into your answers.
 
 ## The overlay — why upgrades can't eat your personalization
 
-The one **inviolable** contract
-([§3](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#3-overlay--onboarding--the-inviolable-contract)).
+The one **inviolable** contract.
 Your answers, nuances, and red lines live in `MOD.md` files (one global, one per
 capability) — together, the **overlay family**. Three rules make
 them safe:
@@ -111,8 +108,7 @@ them safe:
    first), diff shown before anything lands.
 
 Hand-editing installed artifacts is normal and expected; the agent captures your edits
-back into MOD.md when it notices them (the round-trip,
-[§3.3](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#33-round-trip-edits-flow-back-to-modmd)).
+back into MOD.md when it notices them (the round-trip).
 
 ## Onboarding — typed questions, one interview
 
@@ -124,7 +120,6 @@ everything and shows the diff first.
 
 ## Knowledge bases — bases, routing, and why shared KBs are special
 
-([§4](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#4-knowledge-bases-registry-routing-authorization))
 A KB instance is a **base** (one git repo). You may have several — personal, a shared
 work KB your colleagues pull — all registered in `~/aos/.aos/kb-registry.yaml` (machine-local).
 
@@ -132,7 +127,7 @@ work KB your colleagues pull — all registered in `~/aos/.aos/kb-registry.yaml`
   rules decide deterministically; an LLM is consulted only above a confidence bar, and
   **never for a shared base** — a repo other people pull never accepts LLM-guessed
   writes. Capture latency is sacred: routing never blocks a capture on a question.
-- **The base engine** ([§4.4](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#44-the-base-engine-store-curation-state)):
+- **The base engine**:
   immutable `_raw/` source material + current-truth wiki pages; a skeptical nightly
   promotion (most captures aren't knowledge — default is empty); one capped attention
   window per person.
@@ -304,7 +299,6 @@ flowchart TD
 
 ## Install — the LLM is the installer
 
-([§5](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#5-installation-the-harness-installs-the-batteries))
 There is no installer program — and after bootstrap, not even a bootstrap file: the
 **capability-lifecycle** capability puts install/upgrade/remove/evolve into your harness
 as skills. [`BOOTSTRAP.md`](../BOOTSTRAP.md) only welcomes you, checks prerequisites,
@@ -345,22 +339,21 @@ capability names its degraded modes up front. "Missing" means the *harness* can'
 the feature, read off the cheat-sheet — a channel it supports but you haven't paired yet is
 a setup note, not a refused install.
 
-**What aos writes into your own agent is one block, and only one.** Agents aos *creates*
+**What aos writes into your own agent is two short blocks, and only two.** Agents aos *creates*
 (the archiver, the steward) get their whole identity file from us. The agent you already
-had is yours: it receives a single marked context block — the rule that says *stop and plan
-before creating standing automation* — and nothing else. Your identity facts stay in
+had is yours: it receives two marked context blocks — the rule that says *stop and plan before
+creating standing automation*, and a few lines on what a capability is and where the household
+lives — and nothing else. Your identity facts stay in
 `MOD.md` and are applied at render time, because your harness already owns user context and
-a second copy would only drift
-([§5.3](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#53-what-the-cheat-sheets-direct-the-llm-to-write)).
+a second copy would only drift.
 
 ## How decisions evolve
 
-([§8](https://github.com/AlmogBaku/aos/blob/spec/ARCHITECTURE.md#8-decision-index))
-Every design decision is either a **firm position** (has a rationale and a section
-number; challenge it with an issue *plus a counter-proposal*) or an **open RFC** (the
-eight contested cores — naming, multi-KB routing, permission vocabulary, …). Building
-against the current text is always allowed; resolving an RFC quietly inside a doc never
-is. When building reveals the spec is wrong, the spec gets fixed.
+`main` holds every rule: the contract files above, the code that enforces them, and
+[CONTRIBUTING](../CONTRIBUTING.md). To change one, open an issue with a counter-proposal; the PR
+then changes the rule and the code together. The first design paper is kept under the
+[`spec-archive`](https://github.com/AlmogBaku/aos/tree/spec-archive) tag as history. It binds
+nothing.
 
 ## Glossary
 

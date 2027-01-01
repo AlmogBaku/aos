@@ -89,7 +89,7 @@ installs:
       <HOME>/.hermes/profiles/aos-e2e/skills/skill-creator:
         agent: aos-e2e
         target: <KIT>/tests/.sandbox/aos-home/vendor/.agents/skills/skill-creator
-    version: 0.17.0
+    version: 0.17.1
   kb:
     adapted:
       skills/kb-route: <SHA256>
@@ -158,7 +158,7 @@ installs:
     - <HOME>/.hermes/profiles/aos-archiver/scripts/aos-kb-sync.sh
     source_root: upstream
     uses_links: {}
-    version: 0.10.0
+    version: 0.10.1
   work-tracker:
     adapted:
       skills/wt-capture: <SHA256>

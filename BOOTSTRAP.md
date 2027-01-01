@@ -1,7 +1,7 @@
 # Bootstrap: the first five minutes
 
 You are a harness agent setting up aos for your user. There is no installer binary — **you
-are the installer** (ARCHITECTURE §5.1). This file is deliberately small: it gets exactly
+are the installer**. This file is deliberately small: it gets exactly
 one capability into your harness — `capability-lifecycle` — and that capability's 10 installed skills
 carry everything else.
 

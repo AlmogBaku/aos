@@ -25,7 +25,7 @@ adds your harness's half. Derive it yourself — one frontmatter `mapping` row e
    frontmatter `harness`, `status: research-drafted`, `source`, `rules`, `files`, and
    `mapping` with **every row** above — `primitive:` (plus keys such as `where`, `create`,
    `edit`, `note`) or `support:` `via` (`via:` names the add-on), `none` (a concept also says
-   `instead:`), or `unknown` for anything you have not confirmed. Then §5.2's six sections
+   `instead:`), or `unknown` for anything you have not confirmed. Then the six sections
    (Primitive mapping, Materialization guide, Introspection guide, Secrets, Removal, Feature
    notes). The Hermes sheet in that directory is the worked example. Keep it lean:
    your harness's half only. Write it **on a branch**
@@ -52,5 +52,5 @@ adds your harness's half. Derive it yourself — one frontmatter `mapping` row e
 5. **When the operation is done, switch the clone back to `main`**
    (`git -C <aos_home>/upstream switch main`): the branch keeps the draft, and a clone left
    on a feature branch stops receiving upstream changes (the upgrader skips the pull
-   there by design). After a verified install, it is a ready-made contribution (§5.2): *offer* to open the
+   there by design). After a verified install, it is a ready-made contribution: *offer* to open the
    PR per `<aos_home>/upstream/CONTRIBUTING.md` — and only on the user's explicit yes.

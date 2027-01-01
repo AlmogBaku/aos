@@ -9,7 +9,7 @@ description: Upgrades installed aos capabilities by folding the user's uncapture
   personalization rather than adding any.
 metadata:
   aos:
-    origin: capability-lifecycle@0.17.0
+    origin: capability-lifecycle@0.17.1
 ---
 # capability-upgrade
 

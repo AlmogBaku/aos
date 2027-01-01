@@ -1,6 +1,6 @@
 # aos-cap
 
-Deterministic lifecycle bookkeeping (ARCHITECTURE §2.4 capability tool): CAPABILITY.md
+Deterministic lifecycle bookkeeping: CAPABILITY.md
 parse/validate and the lockfile. **The lockfile is this tool's file — agents call verbs,
 never read or write the YAML directly.**
 
@@ -66,7 +66,7 @@ is recorded. `render` ships every cheat-sheet: one household can serve several h
 of the harness launcher, resolved here from the first word of the kit sheet's `mapping.session.open`,
 so a caller with a reduced PATH still reaches the harness. Run `harness set` again if it moves.
 
-## Skill names (§2.5)
+## Skill names
 
 `skills` prints each declared skill's **installed name** — the identity it ships under, and
 the only name a harness ever sees. It is computed, never authored:
@@ -115,7 +115,7 @@ Harnesses keep agents in a flat per-harness namespace too (`~/.hermes/profiles/<
 `~/.claude/agents/<name>.md`), so two capabilities shipping `archiver` silently override each
 other. `agents <dir>` prints each `agents/<agent>/`'s **installed name**, computed by the
 identical three lines above from the capability's `skill_prefix` — `archiver` in `kb` ships as
-`kb-archiver`. There is no `agent_prefix` field: §2.2's rule of two, and no in-repo capability
+`kb-archiver`. There is no `agent_prefix` field: the rule of two, and no in-repo capability
 wants divergent prefixes.
 
 `--check` is the same single-owner gate under the same exit **17** — one code for one hazard,

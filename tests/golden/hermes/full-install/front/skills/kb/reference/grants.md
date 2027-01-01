@@ -34,6 +34,10 @@ flagging the removed capability's *historical* writes for the rest of the window
 revocation is not retroactive amnesty; the `resolve` commit is the answer, and the findings
 age out.
 
+A grant row does not create a zone. Declare the zone and its `type` in `.kb/base.yml` too: every
+verb walks only declared zones, so pages in an undeclared one are missing from `find` and `lint`,
+both at exit 0.
+
 ## Enforcement, honestly
 
 Three layers, weakest first. **(1)** **Your own** pre-write check — you run
