@@ -194,7 +194,7 @@ Everything the run creates is identifiable and disposable:
    Done this way on 2026-07-25 for the nine `capability-lifecycle` skills, to carry two prose
    fixes found in review (`tests/transcripts/2026-07-25-skill-identity-e2e-hermes.md`).
    On 2027-01-01 the ten `capability-lifecycle` skills came in this way for `depends.preferred`
-   (0.16.0); the 0.15.1 source rendered byte-identical to the snapshot first.
+   (0.16.0) and for the end of the creator's standing links (0.17.0); the 0.15.1 source rendered byte-identical to the snapshot first.
    **Evolve step (after the snapshot — it mutates install state)**: a fresh prompt —
    "change work-tracker's steward hour to 22:00", plus the Day-N step's namespace sentence
    (a real `wt-steward` profile carries a job of the very same name) — must route through

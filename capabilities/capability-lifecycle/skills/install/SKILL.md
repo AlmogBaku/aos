@@ -82,8 +82,7 @@ the overlay doctrine, and the Experience rules. Then:
    harness → verify the `<aos_home>/rendered` mount per the cheat-sheet), cron jobs
    (`aos:<cap>:<cron-id>`, single-owner check first), context blocks (markers), MCP servers (`aos-cap mcps <dir>` → each listed agent, per
    `mapping.mcp`), config
-   keys, the capability's own tool install line — plus the cheat-sheet's
-   standing links, and whatever the root MOD's household
+   keys, the capability's own tool install line — plus whatever the root MOD's household
    rules add to each agent this install creates or adopts (the `capability-lifecycle` skill's
    `reference/overlay.md`). Touch
    no harness file yet.
