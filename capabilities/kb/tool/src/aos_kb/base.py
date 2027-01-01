@@ -21,7 +21,7 @@ from .identity import (
     today, die, agent_email, is_repo, agent_subject, resolve_principal,
     principal_name,
 )
-from .registry import load_registry
+from .registry import load_registry, registry_path
 
 
 class GrantRow(NamedTuple):
@@ -37,6 +37,7 @@ class Base:
 
     def __init__(self, root: Path, check_layout: bool = True):
         self.root = root.resolve()
+        self.registered_shared = False   # set by resolve_base from the registry
         cfg_path = self.root / ".kb" / "base.yml"
         if not cfg_path.exists():
             die(f"{self.root} has no .kb/base.yml — not a base (adopt it first?)", 10)
@@ -93,7 +94,8 @@ class Base:
 
     # -- identity ----------------------------------------------------------
     def audience(self) -> str:
-        return self.cfg.get("audience", "private")
+        """The more restrictive of base.yml and this machine's registry."""
+        return "shared" if self.registered_shared else self.cfg.get("audience", "private")
 
     def curation(self) -> str:
         """`self` (default) or `designated`. A mode the grants table already expressed:
@@ -272,6 +274,17 @@ class Base:
 
 
 def resolve_base(args) -> Base:
+    base = _find_base(args)
+    # A base named by path needs no registry, so a missing one is not an error here.
+    if registry_path(args).exists():
+        base.registered_shared = any(
+            kb.get("audience") == "shared" and kb.get("path")
+            and Path(kb["path"]).expanduser().resolve() == base.root
+            for kb in load_registry(args)["kbs"])
+    return base
+
+
+def _find_base(args) -> Base:
     if getattr(args, "base", None):
         name_or_path = args.base
         p = Path(name_or_path).expanduser()

@@ -2196,6 +2196,22 @@ class CurationTest(unittest.TestCase):
         self.assertIn("no LLM-routed write may ever land here",
                       self.b("lint", who=self.ALICE).stdout)
 
+    def test_a_base_only_the_registry_calls_shared_is_linted_as_shared(self):
+        self.b("capture", "--text", "routed by a classifier", who=self.ALICE)
+        cap = next((self.root / ".kb" / "pending").glob("*.md"))
+        cap.write_text(cap.read_text().replace(
+            "kind: capture",
+            "kind: capture\nkb_routing:\n  method: llm\n  confidence: 0.9\n"
+            "  status: routed"))
+        cfg = self.root / ".kb" / "base.yml"
+        cfg.write_text(cfg.read_text().replace("audience: shared", "audience: private"))
+        self.assertIn("audience: shared", self.reg.read_text())
+        self.assertIn("no LLM-routed write may ever land here",
+                      self.b("lint", who=self.ALICE).stdout)
+        self.reg.write_text(self.reg.read_text().replace(
+            "audience: shared", "audience: private"))
+        self.assertIn("Critical (0)", self.b("lint", who=self.ALICE).stdout)
+
 
 class PackagingTest(unittest.TestCase):
     """The command is `kb`, because `base<TAB>` is ambiguous against base32/base64/

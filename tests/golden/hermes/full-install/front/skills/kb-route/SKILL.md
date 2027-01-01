@@ -10,7 +10,7 @@ description: Decides which of the user's knowledge bases a piece of content shou
   an excuse to ask the user 'work or personal?' mid-capture.
 metadata:
   aos:
-    origin: kb@0.10.1
+    origin: kb@0.10.2
 ---
 # route
 

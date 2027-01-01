@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# aos:kb:sync — exec job from kb@0.10.1, no model in the loop.
+# aos:kb:sync — exec job from kb@0.10.2, no model in the loop.
 # Runs `kb sync --all` every 5 minutes; silent on success, prints the tool's
 # output (delivered locally by the scheduler) only when the sync fails.
 export AOS_HOME=<KIT>/tests/.sandbox/aos-home
