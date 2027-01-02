@@ -3596,6 +3596,16 @@ class OutsideCapabilityTest(unittest.TestCase):
         self.assertIn(f"alice/caps/crm\talice/caps\t{head}\t-", self.ok("vendor", "list"))
         self.assertIn("nothing to stage", self.ok("vendor", "stage", "alice/caps/crm"))
 
+    def test_the_rest_of_a_large_repo_is_not_downloaded(self):
+        self.git("config", "uploadpack.allowFilter", "true")
+        (self.repo / "models").mkdir()
+        (self.repo / "models/big.bin").write_text("a large file")
+        self.commit()
+        blob = self.git("rev-parse", "HEAD:models/big.bin")
+        (self.repo / ".git/objects" / blob[:2] / blob[2:]).unlink()     # asking for it fails
+        self.install()
+        self.assertTrue((self.live / "crm/CAPABILITY.md").is_file())
+
     def test_the_review_list_names_everything_that_acts(self):
         cm = self.crm / "CAPABILITY.md"
         cm.write_text(cm.read_text().replace("tags:", """mcps:

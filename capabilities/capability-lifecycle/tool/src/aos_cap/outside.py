@@ -101,11 +101,14 @@ def needs(cap_dir: Path) -> list[str]:
 
 def _fetch(source: str, ref: Optional[str], into: Path) -> str:
     """Check `source` out at `ref` (a branch, a tag or a full commit; default: its default
-    branch) and return the commit."""
+    branch) and return the commit. Only `capabilities/` is downloaded: the repo can be a large one
+    that ships a capability beside its own work. A server that cannot filter sends the rest too."""
     url = (os.environ.get("AOS_GIT_BASE") or GIT_BASE) + source
     into.mkdir()
     out = ""
-    for args in (["init", "-q"], ["fetch", "-q", "--depth", "1", url, ref or "HEAD"],
+    for args in (["init", "-q"], ["remote", "add", "origin", url],
+                 ["sparse-checkout", "set", "--no-cone", "/capabilities/"],
+                 ["fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", ref or "HEAD"],
                  ["checkout", "-q", "FETCH_HEAD"], ["rev-parse", "HEAD"]):
         try:
             p = subprocess.run(["git", *args], cwd=into, stdin=subprocess.DEVNULL, text=True,
