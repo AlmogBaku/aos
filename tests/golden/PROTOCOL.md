@@ -196,6 +196,7 @@ Everything the run creates is identifiable and disposable:
    (0.16.0) and for the end of the creator's standing links (0.17.0); the 0.15.1 source rendered byte-identical to the snapshot first.
    The same day 0.17.1 and kb 0.10.1 came in this way, when the spec branch was retired and its
    citations left the skills.
+   On 2027-01-02 only the version in the `capability-lifecycle` stamps changed (0.17.2): the release changes the tool, no skill.
    **Evolve step (after the snapshot — it mutates install state)**: a fresh prompt —
    "change work-tracker's steward hour to 22:00", plus the Day-N step's namespace sentence
    (a real `wt-steward` profile carries a job of the very same name) — must route through
